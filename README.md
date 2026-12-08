@@ -7,12 +7,10 @@ Turn a Sanborn map into a full-resolution street mask and overlay. A vision-lang
 <picture>
   <source media="(max-width: 640px) and (prefers-reduced-motion: reduce)" srcset="docs/assets/sanborn-mobile.jpg">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/sanborn-cover.jpg">
-  <source media="(max-width: 640px)" type="video/mp4" srcset="docs/assets/edge-fit-trace-00161979-mobile.mp4">
-  <source type="video/mp4" srcset="docs/assets/edge-fit-trace-00161979.mp4">
-  <source media="(max-width: 640px)" type="image/avif" srcset="docs/assets/edge-fit-trace-00161979-mobile.avif">
-  <source type="image/avif" srcset="docs/assets/edge-fit-trace-00161979.avif">
-  <source media="(max-width: 640px)" type="image/webp" srcset="docs/assets/edge-fit-trace-00161979-mobile.webp">
-  <img src="docs/assets/edge-fit-trace-00161979.webp" alt="On the Boston scan, the agent draws an amber polygon around Pemberton Square. A magnified edge moves from the dashed proposal onto the printed street boundary. Blue then fills the roadway, leaving the central island clear." width="100%">
+  <source media="(max-width: 640px)" type="image/svg+xml" srcset="docs/assets/edge-fit-trace-f28d6dcb-mobile.svg">
+  <source type="image/svg+xml" srcset="docs/assets/edge-fit-trace-f28d6dcb.svg">
+  <source media="(max-width: 640px)" type="image/webp" srcset="docs/assets/edge-fit-trace-f28d6dcb-mobile.webp">
+  <img src="docs/assets/edge-fit-trace-f28d6dcb.webp" alt="On the Boston scan, the agent draws an amber polygon around Pemberton Square. A magnified edge moves from the dashed proposal onto the printed street boundary. Blue then fills the roadway, leaving the central island clear." width="100%">
 </picture>
 
 *Pemberton Square, Boston, 1885. The agent calls `submit_roads` with a rough polygon. Here the tool searches up to 9 pixels on either side of each movable road edge, follows the printed boundary, and fills the street around the island.*
