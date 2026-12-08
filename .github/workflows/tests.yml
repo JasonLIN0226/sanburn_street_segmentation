@@ -1,0 +1,24 @@
+name: Offline tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Prepare the workflow environment
+        run: |
+          brew list --versions python@3.12 >/dev/null || brew install python@3.12
+          "$(brew --prefix python@3.12)/bin/python3.12" -m venv ../.venv
+          ../.venv/bin/python -m pip install -r requirements.txt
+      - name: Run offline integration and unit tests
+        run: ../.venv/bin/python -m unittest discover -s tests -v
