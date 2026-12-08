@@ -13,7 +13,7 @@ Turn a Sanborn map into a full-resolution street mask and overlay. A vision-lang
   <img src="docs/assets/edge-fit-flow-7fc6ba40.webp" alt="On the Boston scan, the agent draws an amber polygon around Pemberton Square. In the magnifier, a blue line follows the printed street edge from top to bottom while the dashed proposal stays visible. Blue then fills the street around the central island." width="100%">
 </picture>
 
-*Pemberton Square, Boston, 1885. The agent calls `submit_roads` with a rough polygon. Here the tool searches up to 9 pixels on either side of each movable road edge, follows the printed boundary, and fills the street around the island.*
+*Pemberton Square, Boston, 1885.*
 
 ## Workflow
 
