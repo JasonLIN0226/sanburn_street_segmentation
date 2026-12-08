@@ -1,6 +1,6 @@
 # Sanborn Street Masks
 
-Turn a Sanborn map into a full-resolution street mask and overlay. On historical fire insurance sheets, streets share the page with building outlines, lot boundaries and utility lines. This tool uses a vision-language agent to identify the street area and exports a first pass for human annotation.
+Turn a Sanborn map into a full-resolution street mask and overlay. A vision-language agent reads historical fire insurance sheets, distinguishes streets from lot boundaries and utility lines, and produces an annotation you can edit in LabelMe.
 
 [Workflow](#workflow) · [Quick start](#quick-start) · [Results](#results)
 
@@ -16,7 +16,9 @@ Turn a Sanborn map into a full-resolution street mask and overlay. On historical
 ## Workflow
 
 <picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/assets/street-workflow-dark-mobile.png">
   <source media="(max-width: 640px)" srcset="docs/assets/street-workflow-mobile.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/street-workflow-dark.png">
   <img src="docs/assets/street-workflow.png" alt="Source sheet and overlapping tiles → vision agent → mask tool → exported mask, overlay and LabelMe JSON → human review in LabelMe. MAX adds visual review before export." width="100%">
 </picture>
 
@@ -47,7 +49,9 @@ Open <http://127.0.0.1:8765> and select the included Atlanta sheet, or add a sca
 Blue marks the unedited Initial Mask. Each pair shows the same area of the scan, from the narrow Welsh Street connection in Camden to the streets around Boston’s courthouse and the diagonal streets in Nevada City.
 
 <picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/assets/map-results-dark-mobile.jpg">
   <source media="(max-width: 640px)" srcset="docs/assets/map-results-mobile.jpg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/map-results-dark.jpg">
   <img src="docs/assets/map-results.jpg" alt="Matched source and overlay crops from Camden in 1885, Boston in 1885 and Nevada City in 1898. Blue marks street pixels before human review." width="100%">
 </picture>
 
