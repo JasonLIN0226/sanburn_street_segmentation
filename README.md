@@ -6,6 +6,6 @@
 
 Turn a Sanborn map into a full-resolution street mask and overlay. 
 
-**[Try the sample →](examples/README.md#edit-the-camden-sample)**　 [Run locally](docs/usage.md#local-setup)　 [View overlays](examples/README.md#map-overlays)
+**[Get started →](docs/usage.md)**
 
 macOS · Python 3.11+ · [MIT (code)](LICENSE)
