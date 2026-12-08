@@ -1,11 +1,60 @@
+# Sanborn Street Masks
+
+Turn a Sanborn map into a full-resolution street mask and overlay. A vision-language agent reads historical fire insurance sheets, distinguishes streets from lot boundaries and utility lines, and produces an annotation you can edit in LabelMe.
+
+[Workflow](#workflow) · [Quick start](#quick-start) · [Results](#results)
+
 <picture>
-  <source media="(max-width: 600px)" srcset="docs/assets/sanborn-mobile.jpg">
+  <source media="(max-width: 640px) and (prefers-reduced-motion: reduce)" srcset="docs/assets/sanborn-mobile.jpg">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/sanborn-cover.jpg">
-  <img src="docs/assets/sanborn-reveal.gif" alt="Sanborn Street Masks. A Boston map from 1885 with the predicted streets highlighted in teal." width="100%">
+  <source media="(max-width: 640px)" srcset="docs/assets/sanborn-reveal-mobile.gif">
+  <img src="docs/assets/sanborn-reveal.gif" alt="Boston, 1885. A locator marks Pemberton Square. The detail shows the scan, the agent’s submitted road and island outlines, the binary mask, and the blue overlay." width="100%">
 </picture>
 
-Turn a Sanborn map into a full-resolution street mask and overlay. 
+*Pemberton Square, Boston, 1885. The agent traces the roadway and the central island separately. The island appears as a hole in the resulting street mask.*
 
-**[Get started →](docs/usage.md)**
+## Workflow
 
-macOS · Python 3.11+ · [MIT (code)](LICENSE)
+<picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/assets/street-workflow-dark-mobile.png">
+  <source media="(max-width: 640px)" srcset="docs/assets/street-workflow-mobile.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/street-workflow-dark.png">
+  <img src="docs/assets/street-workflow.png" alt="Source sheet and overlapping tiles → vision agent → mask tool → exported mask, overlay and LabelMe JSON → human review in LabelMe. MAX adds visual review before export." width="100%">
+</picture>
+
+The agent reads the whole sheet, then inspects overlapping tiles for street names, mapped widths and block frontages. It sends road polygons, fixed edges and exclusions to the mask tool. The tool aligns movable edges to the map ink, joins streets at intersections and cuts out obstacles.
+
+**Initial Mask** exports the first successful mask after the agent inspects every source tile. **MAX** adds a visual review and can revise the result. In either mode, a reviewer can paint or erase street pixels in LabelMe.
+
+## Quick start
+
+**Try a mask offline.** Open the bundled Camden example to inspect and edit an existing mask without an API key. [LabelMe sample walkthrough](docs/usage.md#edit-the-camden-sample)
+
+**Run your own scan.** Use macOS, zsh, Python 3.11+ installed outside your home directory, and an OpenAI API key with access to `gpt-6.2-sol`. Starting a run makes paid API requests.
+
+```sh
+mkdir -p ~/sanborn-project && cd ~/sanborn-project
+git clone https://github.com/JasonLIN0226/sanburn_street_segmentation.git
+cd sanburn_street_segmentation
+python3 -m venv ../.venv
+../.venv/bin/python -m pip install -r requirements.txt
+read -rs 'OPENAI_API_KEY?OpenAI API key: ' && export OPENAI_API_KEY
+./openUI.command
+```
+
+Open <http://127.0.0.1:8765> and select the included Atlanta sheet, or add a scan under `maps/<city>/` and refresh. Start **Initial Mask**. The default uses medium reasoning effort and saves `mask.png`, `overlay.jpg` and `labelme.json` in `runs/<case>/`. Keep `source.png` beside the JSON when opening it in LabelMe.
+
+## Results
+
+Blue marks the unedited Initial Mask. Each pair shows the same area of the scan, from the narrow Welsh Street connection in Camden to the streets around Boston’s courthouse and the diagonal streets in Nevada City.
+
+<picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/assets/map-results-dark-mobile.jpg">
+  <source media="(max-width: 640px)" srcset="docs/assets/map-results-mobile.jpg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/map-results-dark.jpg">
+  <img src="docs/assets/map-results.jpg" alt="Matched source and overlay crops from Camden in 1885, Boston in 1885 and Nevada City in 1898. Blue marks street pixels before human review." width="100%">
+</picture>
+
+Full-sheet overlays · [Camden](docs/assets/camden-overlay.jpg) · [Boston](docs/assets/boston-overlay.jpg) · [Nevada City](docs/assets/nevada-overlay.jpg)
+
+[User guide](docs/usage.md) · [MIT license for project code](LICENSE)
