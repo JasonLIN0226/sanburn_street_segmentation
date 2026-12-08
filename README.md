@@ -4,7 +4,7 @@
   <img src="docs/assets/sanborn-reveal.gif" alt="Sanborn Street Masks. A Boston map from 1885 with the predicted streets highlighted in teal." width="100%">
 </picture>
 
-Turn a Sanborn map into a full-resolution street mask and overlay. Open the mask in LabelMe to paint or erase street pixels.
+Turn a Sanborn map into a full-resolution street mask and overlay. 
 
 **[Try the sample →](examples/README.md#edit-the-camden-sample)**　 [Run locally](docs/usage.md#local-setup)　 [View overlays](examples/README.md#map-overlays)
 
