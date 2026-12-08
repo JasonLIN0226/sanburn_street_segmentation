@@ -38,4 +38,6 @@ The previews are reduced copies of complete Initial Mask overlays. The Camden ex
 
 The 25-sheet batch used `gpt-6.2-sol` with medium reasoning effort. The CSV contains one row per sheet with API request counts, recorded token counts and the project’s estimated API cost in USD. Input tokens include cached input. [Per-sheet usage](run-costs.csv) · [Cost calculation](../ui/usage.py)
 
+The maps were published by the Sanborn Map Company. The Library of Congress Geography and Map Division catalogs the corresponding editions. [Camden, June 1885](https://www.loc.gov/item/sanborn05436_001/) · [Boston, 1885, volume 1](https://www.loc.gov/item/sanborn03693_002/) · [Nevada City, October 1898](https://www.loc.gov/item/sanborn00711_003/)
+
 The project’s MIT code license excludes the historical scans and example data.
