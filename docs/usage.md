@@ -4,7 +4,19 @@
 
 ## Local setup
 
-Follow the [quick start](../README.md#run-on-your-own-maps). Clone inside your home directory and keep the workflow environment at `../.venv` relative to the checkout. The runner uses macOS `sandbox-exec` to isolate case tools. Use a Python installation outside your home directory, such as Homebrew Python, so the isolated process can load the interpreter and standard library.
+On macOS, use Python 3.11 or later and an API key with access to `gpt-6.2-sol`. Run these commands in zsh. The runner expects the workflow environment at `../.venv` and uses macOS `sandbox-exec`. Clone inside your home directory and use a Python installation outside it, such as Homebrew Python.
+
+```sh
+mkdir -p ~/sanborn-project && cd ~/sanborn-project
+git clone https://github.com/JasonLIN0226/sanburn_street_segmentation.git
+cd sanburn_street_segmentation
+python3 -m venv ../.venv
+../.venv/bin/python -m pip install -r requirements.txt
+read -rs 'OPENAI_API_KEY?OpenAI API key: ' && export OPENAI_API_KEY
+./openUI.command
+```
+
+Open <http://127.0.0.1:8765>, select the included Atlanta map and start **Initial Mask**. The default uses medium reasoning effort and exports the first successful mask after the agent inspects all source tiles. **MAX** adds a visual review and can revise that mask. Starting a run sends images to the API and incurs charges.
 
 The runner uses `OPENAI_API_KEY` or reads a key from `secrets/openai_api_key.txt`. The environment variable takes precedence. Keep that file private. Git ignores the secrets directory, local runs and UI state.
 

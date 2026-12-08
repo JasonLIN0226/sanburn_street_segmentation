@@ -14,7 +14,7 @@ Open an [issue](https://github.com/JasonLIN0226/sanburn_street_segmentation/issu
 | LabelMe export and editing | [Exporter](export_labelme.py) · [Brush](labelme_brush.py) |
 | Local UI and job scheduling | [Server](ui/server.py) · [Worker](ui/worker.py) |
 
-After [setting up the environment](README.md#run-on-your-own-maps), run the offline tests from the repository root.
+After [setting up the environment](docs/usage.md#local-setup), run the offline tests from the repository root.
 
 ```sh
 ../.venv/bin/python -m unittest discover -s tests -v
