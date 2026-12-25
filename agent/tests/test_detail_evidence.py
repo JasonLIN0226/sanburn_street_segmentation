@@ -54,3 +54,64 @@ def test_bounded_archive_crop_replay_is_a_capacity_check_only():
             assert 0 <= measured <= raw["a031_large_seen_by_first_n_archive_crops"][str(n)]
             covered[i] += measured
     assert [round(100 * x / area, 1) for x in covered] == [33.8, 38.8, 55.8, 63.0]
+
+
+def test_grouped_replay_retains_plans_and_splits_source_transmission():
+    spec = json.loads((EVAL / "trials/boston-a033.json").read_bytes())
+    report = json.loads((EVAL / "reports/boston-a033.json").read_bytes())
+    live = json.loads((EVAL / "reports/boston-a032-live.json").read_bytes())
+    assert spec["previous"] == live["trial"]["workflow"]
+    assert report["trial"] == {k: spec[k] for k in report["trial"]}
+    assert report["replay_api_calls"] == 0
+    assert [r["sheet"] for r in report["rows"]] == spec["sample"]
+    for row, prior in zip(report["rows"], live["rows"], strict=True):
+        assert row["sheet"] == prior["sheet"]
+        assert row["unchanged_plan"] and row["native_different_px"] == 0
+        assert row["original_actual_json_bytes"] == prior["transport"]["attempted_json_bytes"]
+        assert row["images"][:5] == [5, 5, 4, 4, 0]
+        assert all(1 <= n <= 4 for n in row["images"][5:])
+        assert sum(row["images"][5:]) == prior["crops"]
+        assert row["simulated_json_bytes"] > 0
+        for (u, v), (w, h) in row["fitted"]:
+            assert max(u, v) == 2304 and 2304 < max(w, h) <= 3072 and w * h <= 2304**2
+            assert abs(w * v - h * u) <= max(w, h) / 2
+
+
+def check_first_drafts(run):
+    spec = json.loads((EVAL / f"trials/{run}.json").read_bytes())
+    measured = json.loads((EVAL / f"reports/{run}-live.json").read_bytes())
+    assert measured["trial"] == {k: spec[k] for k in measured["trial"]}
+    rows = measured["rows"]
+    assert [r["sheet"] for r in rows] == spec["sample"][: len(rows)]
+    ss = measured["summary"]
+    assert len(rows) == ss["attempts"] == ss["delivered"] and len(rows) > 0
+    for field in (
+        "usd",
+        "seconds",
+        "calls",
+        "crops",
+        "large_px",
+        "detail_rounds",
+        "extra_patch_px",
+        "miss_patch_px",
+    ):
+        assert sum(r[field] for r in rows) == pytest.approx(ss[field])
+    for field in ("iou", "bf15"):
+        assert mean(r[field] for r in rows) == pytest.approx(ss[field])
+    assert sum(r["transport"]["attempted_json_bytes"] for r in rows) == ss["attempted_json_bytes"]
+    for r in rows:
+        assert r["trace_and_manifest_verified"] and r["calls"] == r["matched_request_signatures"]
+        assert 0 < r["usd"] <= spec["cap_usd_per_sheet"]
+        assert r["detail_rounds"] <= spec["max_rounds"]
+        assert r["crops"] <= r["detail_rounds"] * spec["max_crops_per_round"]
+        assert r["large_px"] == r["extra_patch_px"] + r["miss_patch_px"]
+        assert r["generation_images"] and len(r["generation_images"]) == r["calls"]
+        assert r["bf10"] <= r["bf15"] <= r["bf20"] <= 1
+        assert 0 <= r["iou"] <= 1
+    return measured
+
+
+def test_a032_paired_measurements():
+    measured = check_first_drafts("boston-a032")
+    assert measured["summary"]["attempts"] == 3
+    assert all(row["transport"]["fallbacks"] > 0 for row in measured["rows"])

@@ -222,8 +222,8 @@ class Gateway:
 
     def _prepare(self, step, body, content, max_tokens):
         session = self.session
-        if session and session.parent and step.startswith("sheet.") and step.endswith(".0"):
-            extra, allowance = session.parent.followup(body)
+        if session and session.parent and step.startswith("sheet.") and step.endswith((".0", ".1")):
+            extra, allowance = session.parent.followup(body, repair=step.endswith(".1"))
             amount = preflight(allowance, max_tokens)
             self.store.trace(
                 self.job,
@@ -244,7 +244,7 @@ class Gateway:
             self.store.trace(self.job, self.token, "http_fallback", {"reason": "handshake"})
         elif session:
             # A checkpoint restores a proposal, never the connection that produced it.
-            # A validator repair also rebuilds its own complete, independent prompt.
+            # Without a live parent even a validator repair needs a full independent prompt.
             session.close()
             self.store.trace(
                 self.job, self.token, "http_fallback", {"reason": "independent_prompt"}
@@ -325,6 +325,8 @@ class Gateway:
         signature = fingerprint([body, max_tokens, options])
         cached = self.store.cached(self.job, step, signature)
         if cached is not None:
+            if self.session and self.session.parent:
+                self.session.close()
             self.store.trace(self.job, self.token, "checkpoint_reused", {"step": step})
             return cached
         session, extra, amount = self._prepare(step, body, content, max_tokens)
@@ -408,9 +410,11 @@ class Gateway:
                         "Charge exceeded preflight. Inference disabled for this ledger."
                     )
                 self.store.check(self.job, self.token)
-                if session and name == "view_source_details":
-                    session.parent = Parent.capture(body, obj, calls[0], usage)
-                elif session:
-                    session.close()
+                if session:
+                    session.parent = Parent.capture(
+                        body, obj, calls[0], usage, repaired=step.endswith(".1")
+                    )
+                    if session.parent is None:
+                        session.close()
                 return result
         raise ProviderFailure("Rate limit exhausted")

@@ -8,28 +8,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-from streetops.contracts import exact_ids, tiles
-
-PAIR = re.compile(
-    r"\[\s*([0-9]{1,6})\s*,\s*([0-9]{1,6})\s*\]|\(\s*([0-9]{1,6})\s*,\s*([0-9]{1,6})\s*\)"
-)
-
-
-def native_pairs(text, box):
-    """Count distinct explicit [x,y] and (x,y) pairs in a half-open native window."""
-    left, top, right, bottom = box
-    pairs = set()
-    for a, b, c, d in PAIR.findall(text):
-        x, y = int(a or c), int(b or d)
-        if left <= x < right and top <= y < bottom:
-            pairs.add((x, y))
-    return pairs
+from streetops.contracts import exact_ids, native_pairs, tiles
 
 
 def audit(inventory, width, height, tolerance=15):

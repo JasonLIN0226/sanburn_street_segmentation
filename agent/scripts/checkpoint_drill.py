@@ -44,6 +44,7 @@ class ReadCheckpoints(Gateway):
         self.store = store
         self.job = item["id"]
         self.token = item["lease"]
+        self.session = None
 
     def _count(self, payload):
         raise RuntimeError("Missing checkpoint. Offline only.")

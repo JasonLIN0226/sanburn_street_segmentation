@@ -16,7 +16,9 @@ from .contracts import (
     ReviewBatch,
     Sheet,
     Verdict,
+    check_batch,
     check_plan,
+    detail_size,
     exact_ids,
     function_tool,
     tiles,
@@ -61,8 +63,20 @@ def valid_issues(issues, size):
 
 
 def policy(name):
-    parts = ("streets", name, "geometry") if name in ("compact", "plan") else ("streets", name)
+    parts = (
+        ("streets", name, "geometry")
+        if name in ("compact", "plan", "grouped")
+        else ("streets", name)
+    )
     return "\n\n".join((ROOT / "policy" / (n + ".txt")).read_text().strip() for n in parts)
+
+
+def source_breakpoint():
+    return {
+        "type": "input_text",
+        "text": "End of shared source windows.",
+        "prompt_cache_breakpoint": {"mode": "explicit"},
+    }
 
 
 def detail_limit(tile_count):
@@ -89,7 +103,10 @@ class VisionAgent:
         # The narrower allowlist still controls which tool the model may invoke.
         declared = names
         allowed = None
-        if role in ("plan", "compact") and "view_source_details" not in names:
+        if role == "grouped":
+            declared = ["record_source_batch", "view_source_details", "submit_roads"]
+            allowed = names
+        elif role in ("plan", "compact") and "view_source_details" not in names:
             declared = [*names, "view_source_details"]
             allowed = names
         tools = [function_tool(name, *TOOLBOX[name]) for name in declared]
@@ -319,82 +336,153 @@ class VisionAgent:
         )
         return qa
 
-    def compact(self):
-        """Read up to 12 source windows once in context. Keep the same business validators."""
-        rounds = detail_limit(len(self.tiles))
-        self.log("stage", {"batch": 1, "total": 1, "route": "compact"}, "observe")
-        ids = [t["id"] for t in self.tiles]
-        content = [
-            *self.index,
-            text(
-                {
-                    "required_ids": ids,
-                    "native_wh": list(self.source.size),
-                    "detail_rounds_remaining": rounds,
-                }
-            ),
-        ]
-        for tile in self.tiles:
-            content.extend(pixels(self.source.crop(tile["box"]), tile))
-        content.append(
-            {
-                "type": "input_text",
-                "text": "End of shared source windows.",
-                "prompt_cache_breakpoint": {"mode": "explicit"},
+    def grouped_source(self, rounds):
+        """Store evidence while each batch is visible. Keep a full logical input for safe fallback."""
+        groups = list(chunks(self.tiles, 4))
+        content = list(self.index)
+        receipt = {}
+        for i, group in enumerate(groups):
+            ids = [t["id"] for t in group]
+            self.log("stage", {"batch": i + 1, "total": len(groups), "route": "compact"}, "observe")
+            message = dict(
+                receipt,
+                phase="read",
+                batch=i + 1,
+                total=len(groups),
+                required_ids=ids,
+                native_wh=list(self.source.size),
+            )
+            content.append(text(message))
+            for tile in group:
+                content.extend(pixels(self.source.crop(tile["box"]), tile))
+            if not i:
+                content.append(source_breakpoint())
+            batch = self.call(
+                f"sheet.{i}",
+                "grouped",
+                content,
+                ["record_source_batch"],
+                8192,
+                lambda v, group=group: check_batch(v, group),
+            )
+            self.notes.extend(batch.observations)
+            # If the socket disappears, the independent request still contains the same evidence.
+            receipt = {
+                "batch_receipt": i + 1,
+                "saved_observations": batch.model_dump()["observations"],
             }
+            self.log(
+                "observed",
+                {
+                    "ids": ids,
+                    "recorded": len(self.notes),
+                    "total": len(self.tiles),
+                    "image_batch_sha256": fingerprint(content),
+                },
+            )
+        exact_ids((n.tile_id for n in self.notes), (t["id"] for t in self.tiles))
+        content.append(
+            text(
+                dict(
+                    receipt,
+                    phase="plan",
+                    detail_rounds_remaining=rounds,
+                    known_road_ids=sorted({r for note in self.notes for r in note.roads}),
+                    task="Reconcile all source batches. Check outward bank tips against the frame. Resolve any missing evidence, then submit the whole plan.",
+                )
+            )
         )
-        image_hash = fingerprint(content)
+        self.log("stage", {"candidate": 1, "route": "compact"}, "plan")
+        return content, len(groups)
+
+    def compact(self):
+        """One context. Large sheets commit tile evidence before geometry."""
+        rounds = detail_limit(len(self.tiles))
+        ids = [t["id"] for t in self.tiles]
+        grouped = len(ids) > 8
+        if grouped:
+            role, finish = "grouped", "submit_roads"
+            content, offset = self.grouped_source(rounds)
+        else:
+            role, finish, offset = "compact", "record_sheet", 0
+            self.log("stage", {"batch": 1, "total": 1, "route": "compact"}, "observe")
+            content = [
+                *self.index,
+                text(
+                    {
+                        "required_ids": ids,
+                        "native_wh": list(self.source.size),
+                        "detail_rounds_remaining": rounds,
+                    }
+                ),
+            ]
+            for tile in self.tiles:
+                content.extend(pixels(self.source.crop(tile["box"]), tile))
+            content.append(source_breakpoint())
+            image_hash = fingerprint(content)
 
         def validate(value):
             if isinstance(value, Details):
                 for region in value.regions:
-                    validate_box(region.box, self.source.size, crop=True)
+                    detail_size(region.box, self.source.size)
                 boxes = [tuple(x.box) for x in value.regions]
                 if len(set(boxes)) != len(boxes) or self.requested.intersection(boxes):
                     raise ValueError("Duplicate detail request. Use the views already provided.")
+            elif grouped:
+                check_plan(value, self.notes, self.source.size)
             else:
                 check_plan(value.plan, value.observations, self.source.size)
 
         for i in range(rounds + 1):
-            names = ["record_sheet", "view_source_details"] if i < rounds else ["record_sheet"]
-            output_limit = 18432 if len(self.tiles) > 8 else 14336
-            value = self.call(f"sheet.{i}", "compact", content, names, output_limit, validate)
+            names = [finish, "view_source_details"] if i < rounds else [finish]
+            value = self.call(
+                f"sheet.{offset + i}", role, content, names, 18432 if grouped else 14336, validate
+            )
             if isinstance(value, Details):
                 remaining = rounds - i - 1
+                displays = [detail_size(r.box, self.source.size) for r in value.regions]
                 self.log(
                     "details",
                     {
                         "round": i + 1,
                         "remaining": remaining,
                         "regions": [r.box for r in value.regions],
+                        "display_wh": [list(wh) for wh in displays],
                     },
                 )
-                for r in value.regions:
-                    self.requested.add(tuple(r.box))
-                    crop = self.source.crop(r.box)
+                for region, display in zip(value.regions, displays, strict=True):
+                    self.requested.add(tuple(region.box))
+                    crop = self.source.crop(region.box)
                     caption = dict(
-                        r.model_dump(),
+                        region.model_dump(),
                         native_crop_wh=list(crop.size),
                         detail_rounds_remaining=remaining,
                     )
+                    if crop.size != display:
+                        crop = crop.resize(display)
+                        caption["display_wh"] = list(display)
                     content.extend(pixels(crop, caption))
                 continue
-            draft_ids = {rid for n in value.observations for rid in n.roads}
-            extra = sum(x.id not in draft_ids for x in value.plan.dismissed)
+            if grouped:
+                plan = value
+            else:
+                plan = value.plan
+                self.notes = value.observations
+                self.log(
+                    "observed",
+                    {
+                        "ids": ids,
+                        "recorded": len(ids),
+                        "total": len(ids),
+                        "image_batch_sha256": image_hash,
+                    },
+                )
+                self.log("stage", {"candidate": 1, "route": "compact"}, "plan")
+            draft_ids = {rid for note in self.notes for rid in note.roads}
+            extra = sum(x.id not in draft_ids for x in plan.dismissed)
             if extra:
                 self.log("extra_exclusions_retained", {"count": extra})
-            self.notes = value.observations
-            self.log(
-                "observed",
-                {
-                    "ids": ids,
-                    "recorded": len(ids),
-                    "total": len(ids),
-                    "image_batch_sha256": image_hash,
-                },
-            )
-            self.log("stage", {"candidate": 1, "route": "compact"}, "plan")
-            inv = check_plan(value.plan, self.notes, self.source.size)
+            inv = check_plan(plan, self.notes, self.source.size)
             self.log(
                 "inventory",
                 {

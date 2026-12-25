@@ -299,11 +299,24 @@ def test_restart_reuses_first_step_and_rebuilds_followup(case):
 
 
 @pytest.mark.parametrize("actions", [["bad"], ["crop", "bad"]])
-def test_validator_repair_uses_independent_input(case, actions):
-    row = case.run(actions, fallback=["sheet"])
+def test_validator_repair_stays_bound_to_the_last_call(case, actions):
+    row = case.run([*actions, "sheet"])
     assert row["state"] == "review" and row["metrics"]["rejected_tool_arguments"] == 1
-    assert "previous_response_id" not in case.http[-1][1]
-    assert "validation_error" in case.http[-1][1]["input"][1]["content"][-1]["text"]
+    assert len(case.http) == 1 and row["metrics"]["transport"]["fallbacks"] == 0
+    repair = case.ws.sent[-1]
+    assert repair["previous_response_id"] == "resp_private_bad"
+    (receipt,) = repair["input"][0]["output"]
+    assert receipt["type"] == "input_text" and "validation_error" in receipt["text"]
+    assert "previous_attempt" not in receipt["text"]
+
+
+def test_validator_repair_after_missing_parent_keeps_original_proposal(case):
+    row = case.run(["bad", "missing"], fallback=["sheet"])
+    assert row["state"] == "review" and len(case.http) == 3
+    message = case.http[-1][1]
+    assert "previous_response_id" not in message
+    receipt = json.loads(message["input"][1]["content"][-1]["text"])
+    assert "validation_error" in receipt and "previous_attempt" in receipt
 
 
 def test_continuation_cap_checked_before_transmission(case):
@@ -433,13 +446,15 @@ def test_more_rounds_are_optional(large_case):
 
 
 def test_duplicate_in_later_round_does_not_send_the_same_crops_twice(large_case):
-    row = large_case.run(["look0", "look0"], fallback=["sheet"])
+    row = large_case.run(["look0", "look0", "look1", "sheet"], cap=2 * USD)
     assert row["state"] == "review" and row["metrics"]["rejected_tool_arguments"] == 1
-    assert row["metrics"]["transport"]["continuations"] == 1
-    assert len([v for v in row["events"] if v["kind"] == "details"]) == 1
-    correction = large_case.http[-1][1]["input"][1]["content"]
-    assert "Duplicate detail request" in correction[-1]["text"]
-    assert sum(x["type"] == "input_image" for x in correction) == 6
+    assert row["metrics"]["transport"]["continuations"] == 3
+    assert len([v for v in row["events"] if v["kind"] == "details"]) == 2
+    correction = large_case.ws.sent[2]["input"][0]["output"]
+    assert len(correction) == 1 and "Duplicate detail request" in correction[0]["text"]
+    assert len(large_case.http) == 1
+    assert large_case.ws.sent[3]["previous_response_id"] == "resp_private_1"
+    assert len(large_case.ws.sent[3]["input"][0]["output"]) == 8
 
 
 def test_missing_later_parent_rebuilds_all_evidence(large_case):
@@ -454,3 +469,193 @@ def test_loss_after_two_rounds_preserves_reservation(large_case):
     row = large_case.run(["look0", "look1", "lost"], cap=2 * USD)
     assert row["state"] == "needs_check" and row["pending_usd"] > 0
     assert len(large_case.http) == 1 and len(large_case.ws.sent) == 3
+
+
+@pytest.mark.parametrize(
+    ("w", "h"),
+    [(469, 2590), (2115, 2470), (2770, 788), (375, 2480), (1865, 2610), (615, 2360), (2304, 2304)],
+)
+def test_narrow_overshoot_preserves_extent_at_bounded_resolution(w, h):
+    from streetops.contracts import detail_size
+
+    box = [17, 20, w + 17, h + 20]
+    width, height = detail_size(box, (6000, 8150))
+    assert max(width, height) == 2304
+    assert abs(w * height - h * width) <= max(w, h) / 2
+    assert box == [17, 20, w + 17, h + 20]
+
+
+@pytest.mark.parametrize(
+    "box",
+    [[0, 0, 2600, 2600], [2, 3, 3075, 4], [1, 1, 2307, 2307], [-1, 0, 10, 10], [1, 1, 11, 8301]],
+)
+def test_detail_limits_are_enforced_before_crop(box):
+    from streetops.contracts import detail_size
+
+    with pytest.raises(ValueError):
+        detail_size(box, (6000, 8150))
+
+
+@pytest.fixture
+def grouped_case(case, monkeypatch):
+    from streetops import agent, artifacts, contracts, metrics
+
+    windows = contracts.tiles(180, 120, 60, 20)
+    assert len(windows) == 12
+    for mod in (agent, artifacts, contracts, metrics):
+        monkeypatch.setattr(mod, "tiles", lambda w, h: windows)
+    original = completed
+
+    def scripted(inv, action):
+        if action.startswith("batch"):
+            idx = int(action[-1])
+            group = windows[idx * 4 : idx * 4 + 4]
+            observations = []
+            for item in group:
+                x, y = item["box"][:2]
+                observations.append(
+                    dict(
+                        tile_id=item["id"],
+                        roads=["oak"],
+                        observation=f"Street bank at [{x + 1},{y + 1}]",
+                        edge="Local frontage.",
+                        nonroad="None.",
+                    )
+                )
+            if action.startswith("batch-bad"):
+                observations[0]["observation"] = "See image"
+            name = "record_source_batch"
+            args = {"observations": observations}
+        elif action == "plan":
+            name = "submit_roads"
+            args = dict(roads=inv["roads"], exclusions=[], aliases=[], dismissed=[], unresolved=[])
+        else:
+            return original(inv, action)
+        obj = original(inv, "sheet")
+        obj.update(id=f"resp_{action}")
+        obj["output"][0].update(name=name, arguments=json.dumps(args), call_id=f"call_{action}")
+        return obj
+
+    monkeypatch.setitem(globals(), "completed", scripted)
+    return case
+
+
+def test_grouped_chain_keeps_all_source_evidence_and_only_adds_unseen_images(grouped_case):
+    case = grouped_case
+    row = case.run(["batch0", "batch1", "batch2", "crop", "plan"], cap=2 * USD)
+    assert row["state"] == "review" and row["metrics"]["trajectory_pass"]
+    assert row["metrics"]["source_coverage"] == 1 and len(case.http) == 1
+    assert [
+        e["data"]["images"]
+        for e in row["events"]
+        if e["kind"] == "transfer" and e["data"]["phase"] == "generate"
+    ] == [5, 4, 4, 0, 4]
+    first, *frames = case.ws.sent
+    assert all(f["tools"] == first["tools"] for f in frames)
+    assert {t["name"] for t in first["tools"]} == {
+        "record_source_batch",
+        "view_source_details",
+        "submit_roads",
+    }
+    for i, frame in enumerate(frames[:3]):
+        assert frame["previous_response_id"] == f"resp_batch{i}"
+        (output,) = frame["input"]
+        assert output["call_id"] == f"call_batch{i}"
+        receipt = json.loads(output["output"][0]["text"])
+        assert receipt["batch_receipt"] == i + 1 and len(receipt["recorded_tiles"]) == 4
+        assert "saved_observations" not in receipt
+    for frame in case.ws.sent[:3]:
+        assert [t["name"] for t in frame["tool_choice"]["tools"]] == ["record_source_batch"]
+    assert [t["name"] for t in frames[2]["tool_choice"]["tools"]] == [
+        "submit_roads",
+        "view_source_details",
+    ]
+
+
+def test_grouped_read_repair_is_text_only_then_next_batch_resumes(grouped_case):
+    case = grouped_case
+    row = case.run(["batch-bad0", "batch0", "batch1", "batch2", "plan"], cap=2 * USD)
+    assert row["state"] == "review" and row["metrics"]["rejected_tool_arguments"] == 1
+    assert len(case.http) == 1
+    (err,) = case.ws.sent[1]["input"][0]["output"]
+    assert "native [x,y]" in json.loads(err["text"])["validation_error"]
+    assert case.ws.sent[2]["previous_response_id"] == "resp_batch0"
+    assert len(case.ws.sent[2]["input"][0]["output"]) == 9
+
+
+def test_grouped_fallback_rebuilds_photos_and_notes(grouped_case):
+    case = grouped_case
+    row = case.run(["batch0", "batch1", "batch2", "missing"], fallback=["plan"], cap=2 * USD)
+    assert row["state"] == "review" and row["metrics"]["trajectory_pass"]
+    request = case.http[-1][1]
+    assert "previous_response_id" not in request
+    items = request["input"][1]["content"]
+    assert sum(t["type"] == "input_image" for t in items) == 13
+    receipts = [
+        json.loads(t["text"])
+        for t in items
+        if t["type"] == "input_text" and "saved_observations" in t["text"]
+    ]
+    assert [len(v["saved_observations"]) for v in receipts] == [4, 4, 4]
+
+
+def test_repair_must_target_the_actual_rejected_call():
+    body = dict(
+        model=MODEL, reasoning={}, tools=[], parallel_tool_calls=False, input=[{}, dict(content=[])]
+    )
+    call = dict(call_id="orig", name="record_sheet", arguments='{"k":1}')
+    parent = Parent.capture(body, {"id": "r"}, call, dict(input_tokens=100, output_tokens=7))
+    with pytest.raises(ValueError, match="final plan"):
+        parent.followup(body)
+    with pytest.raises(ValueError, match="receipt"):
+        parent.followup(body, repair=True)
+    fake = dict(validation_error="x", previous_attempt={"k": 2}, instruction="retry")
+    body["input"][1]["content"].append(dict(type="input_text", text=json.dumps(fake)))
+    with pytest.raises(ValueError, match="last tool"):
+        parent.followup(body, repair=True)
+
+
+def test_grouped_tool_and_bank_requirements():
+    from streetops.agent import policy
+    from streetops.contracts import Batch, check_batch
+
+    guide = policy("grouped")
+    assert "record_sheet" not in guide
+    for part in (
+        "record_source_batch",
+        "submit_roads",
+        "actual [x,y]",
+        "both",
+        "same nearby mapped edge",
+        "separate panel",
+        "unbounded apron",
+    ):
+        assert part in guide
+    window = [{"id": "x500_y240", "box": [500, 240, 1320, 460]}]
+    data = dict(
+        tile_id="x500_y240",
+        roads=["Oak"],
+        observation="(404,276) [1320,365]",
+        edge="No exits.",
+        nonroad="Yard.",
+    )
+    with pytest.raises(ValueError, match="native"):
+        check_batch(Batch(observations=[data]), window)
+    check_batch(Batch(observations=[dict(data, observation="A bank near [1230,365]")]), window)
+    check_batch(Batch(observations=[dict(data, roads=[], observation="Empty paper.")]), window)
+
+
+def test_grouped_repair_and_next_crops_are_bound_to_replacement(grouped_case):
+    case = grouped_case
+    row = case.run(["batch0", "batch1", "batch-bad2", "batch2", "crop", "plan"], cap=2 * USD)
+    assert row["state"] == "review" and row["metrics"]["transport"]["continuations"] == 5
+    assert case.ws.sent[4]["previous_response_id"] == "resp_batch2"
+    assert case.ws.sent[5]["previous_response_id"] == "resp_private_crop"
+    assert len(case.http) == 1
+
+
+def test_lost_parent_on_correction_preserves_unknown_charge(grouped_case):
+    case = grouped_case
+    row = case.run(["batch-bad0", "lost"], cap=2 * USD)
+    assert row["state"] == "needs_check" and row["pending_usd"] > 0
+    assert len(case.http) == 1 and len(case.ws.sent) == 2

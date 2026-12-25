@@ -21,7 +21,7 @@ def verify(snapshot, previous):
     commit = snapshot["commit"]
     trial = snapshot["trial"]
     if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(
-        r"(?:ny2-a[0-9]{2}(?:-ws)?|boston-a032)", trial
+        r"(?:ny2-a[0-9]{2}(?:-ws)?|boston-a03[23])", trial
     ):
         raise ValueError("Invalid snapshot reference")
     git("merge-base", "--is-ancestor", previous, commit)
@@ -41,19 +41,29 @@ def verify(snapshot, previous):
     spec = evidence("trials")
     report = evidence("reports")["trial"]
     # Recompute the actual text sections for each historical route without importing old code.
-    audit = json.loads((ROOT / "evaluation/reports/observation-audit.json").read_bytes())
-    hashes = audit["policy_sha256"]
-    if trial == "ny2-a01":
-        routes = {"read": ("streets", "read"), "plan": ("streets", "plan")}
+    if trial == "boston-a033":
+        routes = {
+            "compact": ("streets", "compact", "geometry"),
+            "grouped": ("streets", "grouped", "geometry"),
+        }
+        fields = {"compact": "small_sheet_prompt_sha256", "grouped": "prompt_sha256"}
+        expected = {route: spec[key] for route, key in fields.items()}
+        if expected != {route: report[key] for route, key in fields.items()}:
+            raise ValueError("Source and planning prompts do not match the replay")
     else:
-        last = "geometry" if trial == "boston-a032" else "plan"
-        routes = {"compact": ("streets", "compact", last)}
+        audit = json.loads((ROOT / "evaluation/reports/observation-audit.json").read_bytes())
+        expected = audit["policy_sha256"][snapshot["name"]]
+        if trial == "ny2-a01":
+            routes = {"read": ("streets", "read"), "plan": ("streets", "plan")}
+        else:
+            last = "geometry" if trial == "boston-a032" else "plan"
+            routes = {"compact": ("streets", "compact", last)}
     actual = {}
     for route, sections in routes.items():
         prompt = b"\n\n".join(blob(f"streetops/policy/{name}.txt").strip() for name in sections)
         actual[route] = hashlib.sha256(prompt).hexdigest()
-    if hashes[snapshot["name"]] != actual:
-        raise ValueError(f"{trial} observation audit policy mismatch")
+    if expected != actual:
+        raise ValueError(f"{trial} policy mismatch")
     if trial == "boston-a032" and not (
         actual["compact"] == spec["prompt_sha256"] == report["prompt_sha256"]
     ):

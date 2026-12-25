@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -185,6 +186,49 @@ def exact_ids(actual, expected):
     expected = list(expected)
     if len(actual) != len(set(actual)) or set(actual) != set(expected):
         raise ValueError("Expected exactly one record for each required ID")
+
+
+PAIR = re.compile(
+    r"\[\s*([0-9]{1,6})\s*,\s*([0-9]{1,6})\s*\]|\(\s*([0-9]{1,6})\s*,\s*([0-9]{1,6})\s*\)"
+)
+
+
+def native_pairs(text, box):
+    """Count distinct explicit [x,y] and (x,y) pairs in a half-open native window."""
+    left, top, right, bottom = box
+    pairs = set()
+    for a, b, c, d in PAIR.findall(text):
+        x, y = int(a or c), int(b or d)
+        if left <= x < right and top <= y < bottom:
+            pairs.add((x, y))
+    return pairs
+
+
+def check_batch(batch, windows):
+    boxes = {t["id"]: t["box"] for t in windows}
+    exact_ids((n.tile_id for n in batch.observations), boxes)
+    missing = [
+        note.tile_id
+        for note in batch.observations
+        if note.roads and not native_pairs(note.observation, boxes[note.tile_id])
+    ]
+    if missing:
+        raise ValueError(
+            "Record a native [x,y] in observation inside each road tile: " + ", ".join(missing)
+        )
+
+
+def detail_size(box, size):
+    """Bound native work and wire dimensions while preserving a slightly oversized field of view."""
+    validate_box(box, size)
+    x, y, u, v = box
+    w, h = u - x, v - y
+    if max(w, h) > 3072 or w * h > 2304**2:
+        raise ValueError("Choose a focused source box of at most 2304 px on each side.")
+    if max(w, h) <= 2304:
+        return w, h
+    ratio = 2304 / max(w, h)
+    return max(1, round(w * ratio)), max(1, round(h * ratio))
 
 
 def validate_box(box, size, *, crop=False):

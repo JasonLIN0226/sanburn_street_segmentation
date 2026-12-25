@@ -107,37 +107,88 @@ class Parent:
     size: int
     tokens: int
 
+    tool: str
+    arguments_digest: str | None
+
     @classmethod
-    def capture(cls, body, response, call, usage):
+    def capture(cls, body, response, call, usage, *, repaired=False):
         ids = (response.get("id"), call.get("call_id"))
         if not all(isinstance(s, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,256}", s) for s in ids):
             return None
         parts = body["input"][1]["content"]
+        # The validator receipt belongs to the rejected turn only. Subsequent
+        # logical requests retain the actual pixels, not that transient suffix.
+        if repaired:
+            parts = parts[:-1]
         return cls(
-            *ids, _prefix(body, parts), len(parts), usage["input_tokens"] + usage["output_tokens"]
+            *ids,
+            _prefix(body, parts),
+            len(parts),
+            usage["input_tokens"] + usage["output_tokens"],
+            call.get("name", "view_source_details"),
+            fingerprint(json.loads(call["arguments"])) if "arguments" in call else None,
         )
 
-    def followup(self, body):
+    def followup(self, body, *, repair=False):
         parts = body["input"][1]["content"]
         if self.prefix != _prefix(body, parts[: self.size]):
             raise ValueError("Changed source context")
         delta = parts[self.size :]
+        header = []
+        if repair:
+            if len(delta) != 1 or delta[0].get("type") != "input_text":
+                raise ValueError("Expected a single validator receipt")
+            info = json.loads(delta[0]["text"])
+            if (
+                not isinstance(info, dict)
+                or set(info) != {"validation_error", "previous_attempt", "instruction"}
+                or fingerprint(info["previous_attempt"]) != self.arguments_digest
+            ):
+                raise ValueError("Correction does not match the last tool result")
+            # The previous function call is already present on the socket.
+            del info["previous_attempt"]
+            header = [{"type": "input_text", "text": json.dumps(info, ensure_ascii=False)}]
+            delta = []
+        elif self.tool == "record_source_batch":
+            if not delta or delta[0].get("type") != "input_text":
+                raise ValueError("Missing batch receipt")
+            info = json.loads(delta[0]["text"])
+            if (
+                not isinstance(info, dict)
+                or not info.get("batch_receipt")
+                or info.get("phase") not in ("read", "plan")
+            ):
+                raise ValueError("Invalid batch receipt")
+            saved = info.pop("saved_observations", None)
+            if not isinstance(saved, list) or not 1 <= len(saved) <= 4:
+                raise ValueError("Missing batch observations")
+            info["recorded_tiles"] = [note["tile_id"] for note in saved]
+            header = [{"type": "input_text", "text": json.dumps(info, ensure_ascii=False)}]
+            delta = delta[1:]
+            if bool(delta) != (info["phase"] == "read"):
+                raise ValueError("A read batch must include source windows")
+        elif self.tool != "view_source_details":
+            raise ValueError("A final plan can only be followed by a correction")
         if (
-            not 2 <= len(delta) <= 8
+            (not delta and not header)
+            or len(delta) > 8
             or len(delta) % 2
             or any(
                 t["type"] != "input_text" or i["type"] != "input_image" or i["detail"] != "high"
                 for t, i in zip(delta[::2], delta[1::2], strict=True)
             )
         ):
-            raise ValueError("Expected one to four captioned detail crops")
-        # Deliberately conservative local allowance, NOT a provider token count.
-        # Only the already validated <=2304 px per side tool can add pixels here.
-        # Reserve 16k per crop plus one token per caption byte and framing headroom.
-        allowance = self.tokens + 4096 + 16384 * (len(delta) // 2) + len(json_bytes(delta[::2]))
+            raise ValueError("Expected one to four captioned detail crops or source windows")
+        # A conservative local allowance, not a provider count. Every added
+        # image is bounded by 2304 px per axis, including fitted detail views.
+        allowance = (
+            self.tokens + 4096 + 16384 * (len(delta) // 2) + len(json_bytes(header + delta[::2]))
+        )
         return {
             "previous_response_id": self.response_id,
-            "input": [{"type": "function_call_output", "call_id": self.call_id, "output": delta}],
+            "input": [
+                {"type": "function_call_output", "call_id": self.call_id, "output": header + delta}
+            ],
         }, allowance
 
 
