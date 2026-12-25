@@ -222,3 +222,17 @@ def test_a035_changes_only_geometry_after_a034_requests():
     assert seed["case"] == "13L" and seed["prior"] == "A03.4"
     old = check_first_drafts("boston-a034")["summary"]
     assert all(old[k] == v for k, v in seed["before"].items())
+
+
+def test_a035_preserves_failed_first_delivery_without_a_synthetic_score():
+    report = json.loads((EVAL / "reports/boston-a035-stopped.json").read_bytes())
+    spec = json.loads((EVAL / "trials/boston-a035.json").read_bytes())
+    assert report["trial"] == {k: spec[k] for k in report["trial"]}
+    assert report["development_check"]["pass"]
+    seed = report["replayed_13L"]
+    assert seed["matched_request_signatures"] == 6 and seed["new_calls"] == 0
+    (row,) = report["live"]
+    assert row["sheet"] == "13R" and row["delivery"] == "failed"
+    assert row["iou"] is None and row["bf15"] is None
+    assert row["calls"] == row["matched_request_signatures"] == 7
+    assert 0 < row["estimated_usd"] <= spec["cap_usd_per_sheet"]

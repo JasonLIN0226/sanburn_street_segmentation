@@ -159,3 +159,27 @@ def test_no_overwrite_without_independent_evidence(issue):
     if issue == "no_uncertainty":
         p.unresolved = []
     assert propose_margins(im, p, pending=0 if issue == "held" else None) == (p, 0)
+
+
+def test_audit_can_reproduce_provisional_boxes_without_exposing_text_or_geometry(tmp_path):
+    import json
+
+    from scripts.audit_projections import inspect_projection
+
+    image, plan, _ = opening()
+    notes = [
+        Observation(
+            tile_id=t["id"], roads=["lane"], observation="A road", edge="Unclear", nonroad="Paper"
+        )
+        for t in tiles(*image.size)
+    ]
+    image.save(tmp_path / "source.png")
+    path = tmp_path / "inventory.json"
+    path.write_text(json.dumps(check_plan(plan, notes, image.size)))
+    original = path.read_bytes()
+    assert inspect_projection(tmp_path / "source.png", path)["plan_unchanged"]
+    result = inspect_projection(tmp_path / "source.png", path, propose=True)
+    assert result["provisional"] == len(result["proposal_boxes"]) == 1
+    assert not result["plan_unchanged"] and result["held"] == 0
+    assert "Test" not in json.dumps(result)
+    assert path.read_bytes() == original

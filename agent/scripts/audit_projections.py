@@ -13,10 +13,11 @@ from PIL import Image
 from streetops.artifacts import inspect_input
 from streetops.contracts import Observation, Plan, check_plan, load_inventory
 from streetops.exits import review_extensions
+from streetops.margins import propose_margins
 from streetops.sketch import Sketch
 
 
-def inspect_projection(source, inventory):
+def inspect_projection(source, inventory, *, propose=False):
     inspect_input(source)
     with Image.open(source) as src:
         image = src.convert("RGB")
@@ -43,8 +44,11 @@ def inspect_projection(source, inventory):
     if plan != decoded:
         raise ValueError("Fixed markers changed the source plan")
     revised, count = review_extensions(image, decoded)
+    extensions = 0
+    if propose:
+        revised, extensions = propose_margins(image, revised, pending=len(plan.unresolved))
     check_plan(revised, notes, image.size)
-    return {
+    report = {
         "roads": len(plan.roads),
         "vertices": sum(len(r.polygon) for r in plan.roads),
         "exits": sum(len(r.exits) for r in plan.roads),
@@ -55,11 +59,28 @@ def inspect_projection(source, inventory):
         "issues_added": len(revised.unresolved) - len(plan.unresolved),
         "review_boxes": [issue.box for issue in revised.unresolved[len(plan.unresolved) :]],
     }
+    if propose:
+        report["provisional"] = extensions
+        report["proposal_boxes"] = [
+            updated.box
+            for initial, updated in zip(
+                plan.unresolved, revised.unresolved[: len(plan.unresolved)], strict=True
+            )
+            if updated != initial
+        ]
+    return report
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("inventory", type=Path)
+    parser.add_argument(
+        "--propose",
+        action="store_true",
+        help="Also check unresolved openings for provisional exits",
+    )
     args = parser.parse_args()
-    print(json.dumps(inspect_projection(args.source, args.inventory), indent=2))
+    print(
+        json.dumps(inspect_projection(args.source, args.inventory, propose=args.propose), indent=2)
+    )

@@ -1,0 +1,59 @@
+{
+  "type": "Stopped after one new submission. No job was created for 14R.",
+  "trial": {
+    "id": "boston-a035",
+    "workflow": "fd56a5d188e32fc21dc7ff43585cfa707f15e03b5acc9d76bf56c3964353bb56",
+    "prompt_sha256": "2d4b8eb8f6550a5ba26557fece756e522b71a6023ed6b1359ee263a65b406992",
+    "model": "gpt-6.2-sol",
+    "effort": "medium"
+  },
+  "development_check": {
+    "sheet": "13L",
+    "workflow": "fd56a5d188e32fc21dc7ff43585cfa707f15e03b5acc9d76bf56c3964353bb56",
+    "checks": {
+      "no_new_calls": true,
+      "verified_calls": true,
+      "mask_export_verified": true,
+      "provisional": true,
+      "iou": true,
+      "bf15": true,
+      "large_area": true
+    },
+    "pass": true,
+    "iou_change_pp": 2.320350104379909,
+    "bf15_change_pp": 3.1535749294875126,
+    "large_area_reduction": 0.2435539998778974
+  },
+  "replayed_13L": {
+    "iou": 0.8996559549613767,
+    "bf15": 0.8500742840683587,
+    "large_px": 37171,
+    "parent": "A03.4",
+    "matched_request_signatures": 6,
+    "local_render_and_replay_seconds": 2.4157162079936825,
+    "new_calls": 0,
+    "new_estimated_usd": 0
+  },
+  "live": [
+    {
+      "sheet": "13R",
+      "delivery": "failed",
+      "calls": 7,
+      "matched_request_signatures": 7,
+      "estimated_usd": 0.2677517,
+      "seconds": 151.9592,
+      "transport": {
+        "attempted_json_bytes": 38043760,
+        "image_occurrences": 25,
+        "count_requests": 1,
+        "continuations": 6,
+        "fallbacks": 0
+      },
+      "repairs": 1,
+      "first_attempt": "Four roads, 11 unaccounted observed road IDs and one degenerate polygon.",
+      "second_attempt": "All 15 road IDs returned. Two different polygons have adjacent identical positions. No delivered mask.",
+      "iou": null,
+      "bf15": null
+    }
+  ]
+}

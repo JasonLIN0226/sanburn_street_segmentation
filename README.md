@@ -19,9 +19,9 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports** shows the New York development results. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## Current workflow · A03.4
+## Current workflow · A03.5
 
-The [Boston analysis](agent/evaluation/detail-audit.md) traces missing exits and extra alleys back to the first proposed polygons. For 9–12 source tiles, the agent records coordinates in groups of four. It can request up to five rounds of close-ups in the same session. The renderer derives fixed edges directly from marked vertices. A [source-only check](agent/streetops/exits.py) holds unusually long extensions across blank paper for a reviewer. [Version history](agent/CHANGELOG.md) separates offline replays and new model runs.
+The [Boston analysis](agent/evaluation/detail-audit.md) traces missing exits and extra alleys back to the first proposed polygons. For 9–12 source tiles, the agent records coordinates in groups of four. It can request up to five rounds of close-ups in the same session. The renderer derives fixed edges directly from marked vertices. The agent [holds unsupported projections](agent/streetops/exits.py) and can [propose an exit](agent/streetops/margins.py) when the source shows two printed approaches and a clear path to the paper edge. Each change requires review. [Version history](agent/CHANGELOG.md) separates offline replays and new model runs.
 
 ## New York pilot · one map, four workflow versions
 
