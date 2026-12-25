@@ -31,3 +31,26 @@ def test_detail_offline_report_matches_independent_protocol():
     after = mean(r["old_final_iou"] - r["a031_final_iou"] for r in rows)
     assert before == pytest.approx(0.06141, abs=0.00001)
     assert after == pytest.approx(0.06040, abs=0.00001)
+
+
+def test_bounded_archive_crop_replay_is_a_capacity_check_only():
+    report = json.loads((EVAL / "reports/detail-capacity.json").read_bytes())
+    original = json.loads((EVAL / "reports/boston-a032.json").read_bytes())
+    assert report["live_requests"] == 0
+    assert report["round_crop_totals"] == [4, 8, 12, 16]
+    covered = [0] * 4
+    area = 0
+    for row, raw in zip(report["rows"], original["rows"], strict=True):
+        assert row["sheet"] == raw["sheet"]
+        assert row["large_area"] == raw["a031_large_area"]
+        area += row["large_area"]
+        assert row["count_images"] == 13
+        assert row["generation_images"] == [13, 4, 4, 4, 4]
+        first, *delta = row["generation_bytes"]
+        assert len(delta) == 4 and all(0 < amount < first for amount in delta)
+        assert sorted(row["covered_by_prefix"]) == row["covered_by_prefix"]
+        for i, n in enumerate(report["round_crop_totals"]):
+            measured = row["covered_by_prefix"][i]
+            assert 0 <= measured <= raw["a031_large_seen_by_first_n_archive_crops"][str(n)]
+            covered[i] += measured
+    assert [round(100 * x / area, 1) for x in covered] == [33.8, 38.8, 55.8, 63.0]

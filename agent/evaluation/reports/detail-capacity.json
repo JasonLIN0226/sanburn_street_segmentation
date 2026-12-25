@@ -1,0 +1,89 @@
+{
+  "type": "offline continuation exercise",
+  "live_requests": 0,
+  "method": "Retain archive source questions in recorded order by spatial box. Split the 14R fourth box of height 2480 into two boxes of heights 2304 and 176. Repack the first 16 legal boxes as four rounds. Use synthetic questions and IDs, fixed A03.1 plan, no API count or generation. Count logical JSON request images and bytes before networking. Include a separate count payload. This is neither an A03.2 crop prediction nor a model quality measurement.",
+  "denominator": "A03.1 large-disagreement area at 15 native px on reconstructed 1200-wide assisted references. Sum counts before taking a coverage ratio.",
+  "round_crop_totals": [
+    4,
+    8,
+    12,
+    16
+  ],
+  "rows": [
+    {
+      "sheet": "13L",
+      "large_area": 49139,
+      "covered_by_prefix": [
+        22272,
+        26165,
+        36500,
+        36576
+      ],
+      "count_images": 13,
+      "generation_images": [
+        13,
+        4,
+        4,
+        4,
+        4
+      ],
+      "generation_bytes": [
+        30167149,
+        2705832,
+        1793317,
+        1465722,
+        631873
+      ]
+    },
+    {
+      "sheet": "13R",
+      "large_area": 20737,
+      "covered_by_prefix": [
+        1621,
+        2157,
+        5642,
+        11204
+      ],
+      "count_images": 13,
+      "generation_images": [
+        13,
+        4,
+        4,
+        4,
+        4
+      ],
+      "generation_bytes": [
+        25194709,
+        1078433,
+        2609269,
+        1600452,
+        3270736
+      ]
+    },
+    {
+      "sheet": "14R",
+      "large_area": 35510,
+      "covered_by_prefix": [
+        11756,
+        12595,
+        16617,
+        18660
+      ],
+      "count_images": 13,
+      "generation_images": [
+        13,
+        4,
+        4,
+        4,
+        4
+      ],
+      "generation_bytes": [
+        27493225,
+        1356883,
+        776659,
+        1776433,
+        1150797
+      ]
+    }
+  ]
+}
