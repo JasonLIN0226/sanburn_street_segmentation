@@ -25,19 +25,20 @@ A03.3 首次把多批原图放在同一连接内，只有第一批有显式缓�
 | 产品与签收 | [FastAPI、Uvicorn](../streetops/api.py)、[原生 JavaScript 模块与 Canvas](../streetops/web/workspace.js)、角色权限、版本与 SHA-256 绑定 | [Microsoft 人工介入](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) | 待审时释放 worker。复核者可定位、画改、撤销和退回。只有已批准的准确版本能导出。审批、修订、导出流程用隔离浏览器测试验证。真实图尚无人工签收耗时。 |
 | 评估与观察 | [离线评分](../streetops/evaluation.py)、[过程事件、Prometheus 文本指标](../streetops/metrics.py)、OpenTelemetry SDK 与可选 OTLP、pytest、Playwright、Ruff、uv、Docker Compose 配置 | [Anthropic 的结果与轨迹评估](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) 和 [Microsoft 工具评估](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators) | 几何、工具、成本、恢复、人审分别看。[45 项试点定义](../evaluation/matrix.csv)保留原口径，新增[成片差异复核](../evaluation/review-v2.md)。缺少的人工结果留空。当前证据来自本地进程，未验证集群和云端遥测。 |
 
-## 一次 A03 是怎么运行的
+## 当前首稿的生成过程
 
 ```text
-原图 → 重叠分块 → 模型读图
-                     │
-                     ├─ view_source_details  放大 4 处，回到同一规划流程
-                     └─ record_sheet         提交观察与街道几何
-                 ↓
-本地契约校验 → 原图分辨率渲染 → 首稿与风险清单 → 人工修订、签收 → 校验导出
-                                      └→ 离线评分进程对照历史人工稿
+原图 → 总览与重叠切片
+       ├─ 1–8 块     在同一轮读图，按需补充局部图，再提交 record_sheet
+       ├─ 9–12 块    分批 record_source_batch → 按需补充局部图 → submit_roads
+       └─ 更大的图   分阶段观察和规划
+                     ↓
+几何校验 → 原图分辨率渲染 → 首稿与风险清单 → 人工修订、签收 → 校验导出
+                            └→ 离线评分进程对照人工审核稿
 ```
 
-- `compact` 只支持 Initial，输入限 12 个图块。A03.3 对 9–12 块图使用同一会话的分批读图。每批至多四块，按本块范围验证坐标。每个阶段只开放对应工具，已接受的笔记保存在完整的本地请求中，正常续接只确认切片 ID。按 1–4、5–8、9–12 块分别允许至多 1、2、4 轮局部放大，每次最多 4 处。工具的参数补救另有上限。普通分阶段路线用 `record_source_batch`、`view_source_details` 和 `submit_roads`。MAX 才会调用 `record_review_batch`、`review_sheet` 做模型复核。MAX 仍需人工签收。
+- `compact` 只支持 Initial，输入限 12 个图块。A03.4 对 9–12 块图使用同一会话的分批读图。每批至多四块，按本块范围验证坐标。每个阶段只开放对应工具，已接受的笔记保存在完整的本地请求中，正常续接只确认切片 ID。按 1–4、5–8、9–12 块分别允许至多 1、2、5 轮局部放大，每次最多 4 处。工具的参数补救另有上限。普通分阶段路线用 `record_source_batch`、`view_source_details` 和 `submit_roads`。MAX 才会调用 `record_review_batch`、`review_sheet` 做模型复核。MAX 仍需人工签收。
+- 9–12 块的提交工具用 [Sketch](../streetops/sketch.py) 表达固定边。普通点允许下一段贴合墨线，标记点保留通往下一点的直线。[延伸检查](../streetops/exits.py)只使用图像和刚提交的轮廓。原始工具结果保留在本地，待确认的位置出现在风险清单。
 - 提示缓存复用输入计算。检查点复用完整工具结果。幂等键防止重复创建同一业务作业。三个机制分别覆盖模型、步骤、任务三个层次。
 - 关键保障是本机实现。Stripe、Microsoft、AWS、Esri、Anthropic 是设计参考。当前未接入这些厂商的托管平台，也没有使用 LangGraph、Agents SDK、MCP、向量数据库、RAG 或多 Agent 调度。
 - [领域资料与更多公司案例](industry.md)列出产品与工程文章的适用范围。可对照 [A02 的补救重放](../evaluation/reports/offline-fixes.json)、[A03 的回执](../evaluation/reports/pilot-receipts.json)和[恢复脚本](../scripts/checkpoint_drill.py)。

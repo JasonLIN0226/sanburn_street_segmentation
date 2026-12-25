@@ -182,3 +182,27 @@ def test_malformed_starts_and_extraneous_indices_fail_closed(bad):
     obj["roads"][0]["fixed_edges"] = [94]
     with pytest.raises(ValidationError):
         Sketch.model_validate(obj)
+
+
+def test_offline_check_does_not_change_an_archived_draft(tmp_path):
+    import json
+
+    from scripts.audit_projections import inspect_projection
+
+    image, sketch = drawing()
+    notes = [
+        Observation(
+            tile_id=t["id"], roads=["spur"], observation="A road", edge="An exit", nonroad="Paper"
+        )
+        for t in tiles(*image.size)
+    ]
+    inventory = check_plan(sketch.to_plan(), notes, image.size)
+    scan = tmp_path / "source.png"
+    image.save(scan)
+    proposal = tmp_path / "inventory.json"
+    proposal.write_text(json.dumps(inventory))
+    before = [f.read_bytes() for f in (scan, proposal)]
+    metrics = inspect_projection(scan, proposal)
+    assert metrics["held"] == metrics["issues_added"] == len(metrics["review_boxes"]) == 1
+    assert metrics["markers_round_trip"] and not metrics["plan_unchanged"]
+    assert before == [f.read_bytes() for f in (scan, proposal)]

@@ -4,7 +4,7 @@
 
 [A03.1 续接试验](continuation.md)单独登记为 `ny2-a03-ws`。原来的三版证据、费用和矩阵保持冻结。各版顺序见[版本索引](versions.json)。
 
-[Boston 细节回归](detail-audit.md)覆盖 A03.2 的三张首稿和 A03.3 的分批取证试验。请区分[真实提交](reports/boston-a032-live.json)和[固定答案传输回放](reports/boston-a033.json)。A03.3 在 [13L](reports/boston-a033-live.json) 后暂停，A03.3.1 的[费用情景](reports/boston-a0331.json)固定 13L 的请求长度和输出长度。纽约试点记录保持不变。
+[Boston 细节回归](detail-audit.md)覆盖 A03.2 的三张首稿和 A03.3 的分批取证试验。请区分[真实提交](reports/boston-a032-live.json)和[固定答案传输回放](reports/boston-a033.json)。A03.3 在 [13L](reports/boston-a033-live.json) 后暂停，A03.3.1 的[费用情景](reports/boston-a0331.json)固定 13L 的请求长度和输出长度。A03.4 的[离线回放](reports/boston-a034.json)测试了标记转换与跨空白延伸检查。纽约试点记录保持不变。
 
 ## 当前工作台的复核口径
 

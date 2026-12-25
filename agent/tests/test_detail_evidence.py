@@ -189,3 +189,12 @@ def test_a034_replay_is_reversible_and_identifies_only_one_development_hold():
     for key in ("iou", "bf15", "large_px"):
         assert changed["before"][key] == prior["summary"][key]
     assert changed["before"]["large_px"] - changed["after"]["large_px"] == 23736
+
+
+def test_a034_measured_13l_did_not_pass_expansion():
+    measured = check_first_drafts("boston-a034")
+    (row,) = measured["rows"]
+    assert not measured["expansion"]["pass"]
+    assert not measured["expansion"]["checks"]["sufficient_change"]
+    assert row["projection_holds"] == row["validator_repairs"] == 0
+    assert row["observations"]["with_local_pair"] == row["observations"]["with_road_ids"]
