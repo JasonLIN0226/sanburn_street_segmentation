@@ -1,0 +1,165 @@
+{
+  "type": "live, first drafts before any human edits",
+  "trial": {
+    "id": "boston-a032",
+    "workflow": "15f394937b45e2fb20b143a8209e35249afe2187f0eb3a1f0c9127d40cd68a19",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "prompt_sha256": "398df20f58ebb85ef82470cb62250acf0b22041844b06b43c5971bd88a4f0d48"
+  },
+  "measurement": "Boston development cases. Reconstructed 1200-wide assisted review, approximate IoU and BF at 10/15/20 native px. Compare macro agreement, total large area in reference-grid pixels and sum of time and cost. Transport includes count and generation JSON before networking. Prices estimated from recorded usage. The reference was edited from the archive and may favor it.",
+  "rows": [
+    {
+      "sheet": "13L",
+      "usd": 0.3460506,
+      "seconds": 297.008,
+      "calls": 6,
+      "detail_rounds": 4,
+      "crops": 16,
+      "iou": 0.8768045724046184,
+      "bf10": 0.7292206492281831,
+      "bf15": 0.7943115577651992,
+      "bf20": 0.8409812089270688,
+      "large_px": 47237,
+      "extra_patch_px": 17330,
+      "miss_patch_px": 29907,
+      "a031_large_px_matched": 15963,
+      "large_new_px": 16021,
+      "coverage_on_a031": 0.7268564683856,
+      "observations": {
+        "tiles": 12,
+        "with_road_ids": 12,
+        "with_local_pair": 12,
+        "with_pair_near_plan": 12,
+        "pairs_distinct_within_tile": 28,
+        "pairs_near_plan": 28,
+        "tolerance_native_px": 15
+      },
+      "trace_and_manifest_verified": true,
+      "matched_request_signatures": 6,
+      "validator_repairs": 1,
+      "transport": {
+        "attempted_json_bytes": 398544551,
+        "image_occurrences": 236,
+        "count_requests": 6,
+        "continuations": 0,
+        "fallbacks": 5
+      },
+      "generation_images": [
+        13,
+        13,
+        17,
+        21,
+        25,
+        29
+      ]
+    },
+    {
+      "sheet": "13R",
+      "usd": 0.4316369,
+      "seconds": 501.552,
+      "calls": 7,
+      "detail_rounds": 4,
+      "crops": 15,
+      "iou": 0.9241350080912384,
+      "bf10": 0.8140319599198271,
+      "bf15": 0.8777813376218251,
+      "bf20": 0.9046415413225029,
+      "large_px": 14580,
+      "extra_patch_px": 7119,
+      "miss_patch_px": 7461,
+      "a031_large_px_matched": 16611,
+      "large_new_px": 10783,
+      "coverage_on_a031": 0.6763755605921782,
+      "observations": {
+        "tiles": 12,
+        "with_road_ids": 12,
+        "with_local_pair": 12,
+        "with_pair_near_plan": 12,
+        "pairs_distinct_within_tile": 34,
+        "pairs_near_plan": 33,
+        "tolerance_native_px": 15
+      },
+      "trace_and_manifest_verified": true,
+      "matched_request_signatures": 7,
+      "validator_repairs": 2,
+      "transport": {
+        "attempted_json_bytes": 436910889,
+        "image_occurrences": 266,
+        "count_requests": 7,
+        "continuations": 0,
+        "fallbacks": 6
+      },
+      "generation_images": [
+        13,
+        13,
+        17,
+        17,
+        21,
+        24,
+        28
+      ]
+    },
+    {
+      "sheet": "14R",
+      "usd": 0.4685609,
+      "seconds": 338.349,
+      "calls": 7,
+      "detail_rounds": 4,
+      "crops": 15,
+      "iou": 0.8955612314504444,
+      "bf10": 0.8412225890248929,
+      "bf15": 0.9100342582891664,
+      "bf20": 0.9292740243050751,
+      "large_px": 29717,
+      "extra_patch_px": 7008,
+      "miss_patch_px": 22709,
+      "a031_large_px_matched": 10659,
+      "large_new_px": 5908,
+      "coverage_on_a031": 0.7702337369754999,
+      "observations": {
+        "tiles": 12,
+        "with_road_ids": 12,
+        "with_local_pair": 12,
+        "with_pair_near_plan": 12,
+        "pairs_distinct_within_tile": 22,
+        "pairs_near_plan": 21,
+        "tolerance_native_px": 15
+      },
+      "trace_and_manifest_verified": true,
+      "matched_request_signatures": 7,
+      "validator_repairs": 2,
+      "transport": {
+        "attempted_json_bytes": 453586453,
+        "image_occurrences": 268,
+        "count_requests": 7,
+        "continuations": 0,
+        "fallbacks": 6
+      },
+      "generation_images": [
+        13,
+        13,
+        17,
+        17,
+        21,
+        25,
+        28
+      ]
+    }
+  ],
+  "summary": {
+    "attempts": 3,
+    "delivered": 3,
+    "usd": 1.2462484,
+    "seconds": 1136.909,
+    "calls": 20,
+    "detail_rounds": 12,
+    "crops": 46,
+    "iou": 0.8988336039821004,
+    "bf15": 0.8607090512253969,
+    "large_px": 91534,
+    "extra_patch_px": 31457,
+    "miss_patch_px": 60077,
+    "attempted_json_bytes": 1289041893
+  }
+}
