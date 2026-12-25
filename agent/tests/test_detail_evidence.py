@@ -236,3 +236,35 @@ def test_a035_preserves_failed_first_delivery_without_a_synthetic_score():
     assert row["iou"] is None and row["bf15"] is None
     assert row["calls"] == row["matched_request_signatures"] == 7
     assert 0 < row["estimated_usd"] <= spec["cap_usd_per_sheet"]
+
+
+def test_a0351_mixed_sources_and_cost_are_reported_separately():
+    trial = json.loads((EVAL / "trials/boston-a0351.json").read_bytes())
+    recovery = json.loads((EVAL / "reports/boston-a0351.json").read_bytes())
+    measured = json.loads((EVAL / "reports/boston-a0351-paired.json").read_bytes())
+    for data in (recovery, measured):
+        assert data["trial"] == {k: trial[k] for k in data["trial"]}
+        assert data["expansion"]["pass"]
+    assert recovery["replay_api_calls"] == 0
+    rows = measured["rows"]
+    assert [r["sheet"] for r in rows] == trial["sample"]
+    assert [r["sheet"] for r in rows if r["incremental_calls"]] == trial["live_sample"] == ["14R"]
+    assert [r["original_delivery"] for r in rows] == ["review", "failed", "review"]
+    assert [r["zero_edges_removed"] for r in rows] == [0, 2, 3]
+    for r, frozen in zip(rows[:2], recovery["rows"], strict=True):
+        assert frozen["verified_labelme"] and frozen["preserved"]
+        assert r["incremental_usd"] == r["incremental_calls"] == 0
+        assert r["local_replay_s"] > 0
+        assert all(r[k] == frozen[k] for k in ("sheet", "iou", "bf15", "large_px"))
+    summary = measured["summary"]
+    assert all(
+        r["request_signatures_and_export_verified"]
+        and r["matched_request_signatures"] == r["calls"]
+        for r in rows
+    )
+    assert summary["incremental_usd"] == rows[-1]["usd"] == rows[-1]["incremental_usd"]
+    assert summary["incremental_calls"] == rows[-1]["calls"] == 8
+    for key in ("calls", "usd", "crops", "large_px", "extra_patch_px", "miss_patch_px"):
+        assert summary[key] == pytest.approx(sum(r[key] for r in rows))
+    for key in ("iou", "bf15"):
+        assert summary[key] == pytest.approx(mean(r[key] for r in rows))

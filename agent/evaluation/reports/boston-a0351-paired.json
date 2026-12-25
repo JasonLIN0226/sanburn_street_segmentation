@@ -1,0 +1,223 @@
+{
+  "type": "Three paired development results. 13L and 13R are offline reconstructions. 14R is the only new first draft. Calls, transport, cost and time on reconstructed rows refer to the original attempts, including the failed A03.5 submission. Additional local replay seconds are reported separately. Incremental fields include only new OpenAI usage.",
+  "trial": {
+    "id": "boston-a0351",
+    "workflow": "cb39a7a12f05498f07c44efd3d6fd52ed682bec9715b14dc49f9380b498f7193",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "prompt_sha256": "2d4b8eb8f6550a5ba26557fece756e522b71a6023ed6b1359ee263a65b406992"
+  },
+  "measurement": "Boston development cases. Reconstructed 1200-wide assisted review, approximate IoU and BF at 10/15/20 native px. Compare macro agreement, total large area in reference-grid pixels and sum of time and cost. Transport includes count and generation JSON before networking. Prices estimated from recorded usage. The reference was edited from the archive and may favor it.",
+  "rows": [
+    {
+      "source": "A03.4 model calls, A03.5.1 offline geometry",
+      "incremental_usd": 0,
+      "incremental_calls": 0,
+      "original_delivery": "review",
+      "local_replay_s": 2.381848875025753,
+      "zero_edges_removed": 0,
+      "provisional_exits": 1,
+      "projection_holds": 0,
+      "usage": {
+        "cached_tokens": 194118,
+        "cache_write_tokens": 59404,
+        "input_tokens": 254323,
+        "output_tokens": 10204
+      },
+      "sheet": "13L",
+      "usd": 0.2715638,
+      "seconds": 158.653,
+      "calls": 6,
+      "detail_rounds": 2,
+      "crops": 8,
+      "iou": 0.8996559549613767,
+      "bf10": 0.8012779358612603,
+      "bf15": 0.8500742840683587,
+      "bf20": 0.8743044501940157,
+      "large_px": 37171,
+      "extra_patch_px": 19486,
+      "miss_patch_px": 17685,
+      "a031_large_px_matched": 32377,
+      "large_new_px": 22069,
+      "coverage_on_a031": 0.47097010521174626,
+      "observations": {
+        "tiles": 12,
+        "with_road_ids": 12,
+        "with_local_pair": 12,
+        "with_pair_near_plan": 12,
+        "pairs_distinct_within_tile": 138,
+        "pairs_near_plan": 132,
+        "tolerance_native_px": 15
+      },
+      "request_signatures_and_export_verified": true,
+      "matched_request_signatures": 6,
+      "validator_repairs": 0,
+      "transport": {
+        "attempted_json_bytes": 42647616,
+        "image_occurrences": 26,
+        "count_requests": 1,
+        "continuations": 5,
+        "fallbacks": 0
+      },
+      "generation_images": [
+        5,
+        4,
+        4,
+        0,
+        4,
+        4
+      ]
+    },
+    {
+      "source": "A03.5 model calls, A03.5.1 offline geometry",
+      "incremental_usd": 0,
+      "incremental_calls": 0,
+      "original_delivery": "failed",
+      "local_replay_s": 2.2491506669903174,
+      "zero_edges_removed": 2,
+      "provisional_exits": 0,
+      "projection_holds": 0,
+      "usage": {
+        "cached_tokens": 254077,
+        "cache_write_tokens": 55820,
+        "input_tokens": 310834,
+        "output_tokens": 10092
+      },
+      "sheet": "13R",
+      "usd": 0.2677517,
+      "seconds": 151.9592409133911,
+      "calls": 7,
+      "detail_rounds": 2,
+      "crops": 7,
+      "iou": 0.8837342707405945,
+      "bf10": 0.7996909315917327,
+      "bf15": 0.8638505500509058,
+      "bf20": 0.890610195695974,
+      "large_px": 32856,
+      "extra_patch_px": 28394,
+      "miss_patch_px": 4462,
+      "a031_large_px_matched": 17927,
+      "large_new_px": 31310,
+      "coverage_on_a031": 0.14298114481361818,
+      "observations": {
+        "tiles": 12,
+        "with_road_ids": 12,
+        "with_local_pair": 12,
+        "with_pair_near_plan": 12,
+        "pairs_distinct_within_tile": 140,
+        "pairs_near_plan": 132,
+        "tolerance_native_px": 15
+      },
+      "request_signatures_and_export_verified": true,
+      "matched_request_signatures": 7,
+      "validator_repairs": 1,
+      "transport": {
+        "attempted_json_bytes": 38043760,
+        "image_occurrences": 25,
+        "count_requests": 1,
+        "continuations": 6,
+        "fallbacks": 0
+      },
+      "generation_images": [
+        5,
+        4,
+        4,
+        0,
+        4,
+        3,
+        0
+      ]
+    },
+    {
+      "source": "A03.5.1 new model run",
+      "incremental_usd": 0.3293083,
+      "incremental_calls": 8,
+      "original_delivery": "review",
+      "local_replay_s": null,
+      "zero_edges_removed": 3,
+      "provisional_exits": 0,
+      "projection_holds": 0,
+      "usage": {
+        "cached_tokens": 333223,
+        "cache_write_tokens": 67736,
+        "input_tokens": 402032,
+        "output_tokens": 12450
+      },
+      "sheet": "14R",
+      "usd": 0.3293083,
+      "seconds": 202.04,
+      "calls": 8,
+      "detail_rounds": 4,
+      "crops": 14,
+      "iou": 0.8965553413618705,
+      "bf10": 0.8390619862403109,
+      "bf15": 0.9010417999333531,
+      "bf20": 0.9187893949833579,
+      "large_px": 29214,
+      "extra_patch_px": 10118,
+      "miss_patch_px": 19096,
+      "a031_large_px_matched": 25946,
+      "large_new_px": 21229,
+      "coverage_on_a031": 0.8199943677837229,
+      "observations": {
+        "tiles": 12,
+        "with_road_ids": 12,
+        "with_local_pair": 12,
+        "with_pair_near_plan": 12,
+        "pairs_distinct_within_tile": 130,
+        "pairs_near_plan": 125,
+        "tolerance_native_px": 15
+      },
+      "request_signatures_and_export_verified": true,
+      "matched_request_signatures": 8,
+      "validator_repairs": 0,
+      "transport": {
+        "attempted_json_bytes": 47146339,
+        "image_occurrences": 32,
+        "count_requests": 1,
+        "continuations": 7,
+        "fallbacks": 0
+      },
+      "generation_images": [
+        5,
+        4,
+        4,
+        0,
+        4,
+        4,
+        3,
+        3
+      ]
+    }
+  ],
+  "summary": {
+    "attempts": 3,
+    "delivered": 3,
+    "usd": 0.8686238,
+    "seconds": 512.652240913,
+    "calls": 21,
+    "detail_rounds": 8,
+    "crops": 29,
+    "iou": 0.8933151890212806,
+    "bf15": 0.8716555446842059,
+    "large_px": 99241,
+    "extra_patch_px": 57998,
+    "miss_patch_px": 41243,
+    "attempted_json_bytes": 127837715,
+    "incremental_usd": 0.3293083,
+    "incremental_calls": 8,
+    "local_replay_s": 4.63099954201607
+  },
+  "expansion": {
+    "checks": {
+      "request_signatures": true,
+      "edges_kept": true,
+      "same_mask_13L": true,
+      "matching_exports": true,
+      "complete_13R": true,
+      "prior_14R": true
+    },
+    "pass": true,
+    "workflow": "cb39a7a12f05498f07c44efd3d6fd52ed682bec9715b14dc49f9380b498f7193"
+  }
+}
