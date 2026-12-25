@@ -78,13 +78,22 @@ class VisionAgent:
         self.detail_rounds = 0
 
     def call(self, step, role, content, names, max_tokens, validate):
-        tools = [function_tool(name, *TOOLBOX[name]) for name in names]
+        # Declare the same pair of schemas for planning and its follow-up.
+        # The narrower allowlist still controls which tool the model may invoke.
+        declared = names
+        allowed = None
+        if role in ("plan", "compact") and "view_source_details" not in names:
+            declared = [*names, "view_source_details"]
+            allowed = names
+        tools = [function_tool(name, *TOOLBOX[name]) for name in declared]
         # One bounded correction is allowed for a rejected argument set. Its invalid
         # predecessor stays in the ledger and is not silently scored as a success.
         for attempt in range(2):
             self.check()
             step_key = f"{step}.{attempt}"
-            raw = self.gateway.call(step_key, policy(role), content, tools, max_tokens)
+            raw = self.gateway.call(
+                step_key, policy(role), content, tools, max_tokens, allowed=allowed
+            )
             name = raw["name"]
             self.log("proposal", {"step": step_key, "tool": name if name in names else "forbidden"})
             try:
@@ -181,6 +190,14 @@ class VisionAgent:
                 thumb = self.source.crop(t["box"])
                 thumb.thumbnail((1152, 1152))
                 content.extend(pixels(thumb, t | {"display_wh": list(thumb.size)}))
+
+        content.append(
+            {
+                "type": "input_text",
+                "text": "End of shared planning evidence.",
+                "prompt_cache_breakpoint": {"mode": "explicit"},
+            }
+        )
 
         def valid(v):
             if isinstance(v, Details):
@@ -304,6 +321,13 @@ class VisionAgent:
         content = [*self.index, text({"required_ids": ids, "native_wh": list(self.source.size)})]
         for tile in self.tiles:
             content.extend(pixels(self.source.crop(tile["box"]), tile))
+        content.append(
+            {
+                "type": "input_text",
+                "text": "End of shared source windows.",
+                "prompt_cache_breakpoint": {"mode": "explicit"},
+            }
+        )
         image_hash = fingerprint(content)
 
         def validate(value):
@@ -324,6 +348,10 @@ class VisionAgent:
                 for r in value.regions:
                     content.extend(pixels(self.source.crop(r.box), r.model_dump()))
                 continue
+            draft_ids = {rid for n in value.observations for rid in n.roads}
+            extra = sum(x.id not in draft_ids for x in value.plan.dismissed)
+            if extra:
+                self.log("extra_exclusions_retained", {"count": extra})
             self.notes = value.observations
             self.log(
                 "observed",

@@ -92,3 +92,40 @@ def queued(store, scan, envelope):
     return submit(
         store, BytesIO(scan), "synthetic", "replay", "tester", "example-1", replay=envelope
     )
+
+
+class SyntheticPlanner:
+    def __init__(self, inventory):
+        self.inv = inventory
+
+    def __call__(self, *args):
+        return self
+
+    def call(self, step, *args, **kwargs):
+        assert step == "sheet.0.0"
+        return dict(
+            name="record_sheet",
+            arguments={
+                "observations": [dict(self.inv["tiles"]["x0_y0"], tile_id="x0_y0")],
+                "plan": dict(
+                    roads=self.inv["roads"], aliases=[], exclusions=[], unresolved=[], dismissed=[]
+                ),
+            },
+        )
+
+    def close(self):
+        pass
+
+
+def prepare_alternative(store, scan, inventory):
+    from streetops.worker import run_one
+
+    job = submit(store, BytesIO(scan), "Test boundary", "initial", "test", "alt", confirm=True)
+    assert run_one(store, job, gateway_factory=SyntheticPlanner(inventory)) == "review"
+    assert store.revision(job)["meta"]["has_ink_center"]
+    return job
+
+
+@pytest.fixture
+def make_alternative():
+    return prepare_alternative

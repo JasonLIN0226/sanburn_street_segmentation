@@ -171,7 +171,20 @@ class Gateway:
             )
         raise ProviderFailure("Token count unavailable")
 
-    def call(self, step, instructions, content, tools, max_tokens):
+    def call(self, step, instructions, content, tools, max_tokens, *, allowed=None):
+        declared = {t["name"] for t in tools}
+        permitted = declared if allowed is None else set(allowed)
+        if not permitted or not permitted <= declared:
+            raise ProviderFailure("Invalid stage tool set")
+        choice = (
+            "required"
+            if allowed is None
+            else {
+                "type": "allowed_tools",
+                "mode": "required",
+                "tools": [{"type": "function", "name": tool} for tool in allowed],
+            }
+        )
         body = {
             "model": MODEL,
             "input": [
@@ -179,24 +192,43 @@ class Gateway:
                 {"role": "user", "content": content},
             ],
             "tools": tools,
-            "tool_choice": "required",
+            "tool_choice": choice,
             "parallel_tool_calls": False,
             "reasoning": {"effort": EFFORT},
         }
-        signature = fingerprint([body, max_tokens])
+        # Only source/planning prefixes explicitly marked by the agent merit a cache write.
+        options = {"mode": "explicit", "ttl": "30m"}
+        signature = fingerprint([body, max_tokens, options])
         cached = self.store.cached(self.job, step, signature)
         if cached is not None:
             self.store.trace(self.job, self.token, "checkpoint_reused", {"step": step})
             return cached
-        n = self._count(body)
+        # The counting endpoint receives precisely the same content and tool definitions,
+        # excluding only the cache-placement metadata, which carries no message tokens.
+        counted = [{k: v for k, v in p.items() if k != "prompt_cache_breakpoint"} for p in content]
+        count_request = dict(body, input=[body["input"][0], {"role": "user", "content": counted}])
+        count_start = time.monotonic()
+        n = self._count(count_request)
         amount = preflight(n, max_tokens)
         self.store.trace(
             self.job,
             self.token,
             "counted",
-            {"step": step, "input_tokens": n, "max_output_tokens": max_tokens},
+            {
+                "step": step,
+                "input_tokens": n,
+                "max_output_tokens": max_tokens,
+                "seconds": round(time.monotonic() - count_start, 4),
+                "explicit_breakpoints": sum("prompt_cache_breakpoint" in x for x in content),
+            },
         )
-        request = dict(body, store=False, service_tier="default", max_output_tokens=max_tokens)
+        request = dict(
+            body,
+            store=False,
+            service_tier="default",
+            max_output_tokens=max_tokens,
+            prompt_cache_options=options,
+        )
         with TRACER.start_as_current_span(
             "chat " + MODEL, record_exception=False, set_status_on_exception=False
         ) as span:
@@ -256,7 +288,7 @@ class Gateway:
                     if obj["status"] != "completed" or len(calls) != 1:
                         raise ValueError("Expected one completed tool call")
                     name = calls[0]["name"]
-                    if name not in {t["name"] for t in tools}:
+                    if name not in permitted:
                         raise ValueError("Tool outside stage")
                     result = {"name": name, "arguments": json.loads(calls[0]["arguments"])}
                     if not isinstance(result["arguments"], dict):

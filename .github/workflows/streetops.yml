@@ -1,0 +1,38 @@
+name: StreetOps offline evaluation
+on:
+  push:
+    branches: [agent/streetops]
+  pull_request:
+    paths: ["agent/**", ".github/workflows/streetops.yml"]
+  workflow_dispatch:
+defaults:
+  run:
+    working-directory: agent
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: "."
+      STREETOPS_LIVE: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.12.18
+      - run: uv sync --frozen
+      - run: uv run --frozen ruff check --config pyproject.toml --no-respect-gitignore streetops tests scripts
+      - run: uv run --frozen ruff format --check --config pyproject.toml --no-respect-gitignore streetops tests scripts
+      - run: uv run --frozen python -m pytest --cov=streetops --cov-report=term-missing
+      - run: uv run --frozen python scripts/audit_history.py --out /tmp/history.json && diff -u evaluation/reports/history.json /tmp/history.json
+      - run: uv run --frozen python scripts/pilot_summary.py --out /tmp/pilot.json && diff -u evaluation/reports/pilot.json /tmp/pilot.json
+      - run: uv run --frozen python scripts/evidence.py --out /tmp/evidence.json && diff -u evaluation/reports/evidence.json /tmp/evidence.json
+      - run: uv run --frozen python scripts/cost_breakdown.py --out /tmp/costs.json && diff -u evaluation/reports/costs.json /tmp/costs.json
+      - run: uv run --frozen python scripts/build_scorecard.py --out /tmp/card.json && diff -u streetops/pilot-card.json /tmp/card.json
+      - run: uv run --frozen python scripts/smoke_split.py
+      - run: uv build --wheel

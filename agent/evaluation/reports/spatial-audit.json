@@ -1,0 +1,1009 @@
+{
+  "arms": [
+    {
+      "name": "历史版本",
+      "id": "legacy",
+      "scores": {
+        "sheet": "NEW_YORK_2",
+        "source": "manual_legacy",
+        "split": "dev",
+        "policy": "sanborn-policy-v1-legacy-native",
+        "scan_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+        "prediction_sha256": "34ff44951e41a60f8d02a7fa6bab30605fd38d7198e0b52302bae88c7ff63168",
+        "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+        "tp": 9472417,
+        "fp": 324986,
+        "fn": 66956,
+        "tn": 37924681,
+        "iou": 0.9602668556568146,
+        "precision": 0.9668293730491642,
+        "recall": 0.9929810900569671,
+        "dice": 0.9797307472559025,
+        "kappa": 0.9745910855153787,
+        "false_positive_fraction": 0.006800429554558954,
+        "missed_fraction": 0.0014010743886045838,
+        "empty_reference": false,
+        "empty_false_alarm": null,
+        "changed_pixels": 391942,
+        "edit_fraction": 0.0397331443431854,
+        "size_wh": [
+          5780,
+          8268
+        ],
+        "boundary_p_2": 0.29827069402813006,
+        "boundary_r_2": 0.2994852815401123,
+        "boundary_f1_2": 0.2988767538166791,
+        "boundary_p_5": 0.5961263546230113,
+        "boundary_r_5": 0.597975337055064,
+        "boundary_f1_5": 0.5970494143294528,
+        "boundary_p_10": 0.8432403351010683,
+        "boundary_r_10": 0.8472950067644269,
+        "boundary_f1_10": 0.8452628084605205,
+        "topology": null
+      },
+      "usd": 0.2456986,
+      "requests": 14,
+      "seconds": 154.06424841700937,
+      "api_s": 127.28232420896529,
+      "tokens": 468148,
+      "cached": 412071,
+      "output": 6432,
+      "bands": {
+        "top": null,
+        "bottom": 0.955239654566221,
+        "left": 0.9473212991155575,
+        "right": 0.9447638062394392
+      },
+      "boundary": {
+        "reference_px": 64307,
+        "retained": 38454,
+        "missed_by_both": 25853,
+        "gained": 0,
+        "lost": 0,
+        "net": 0,
+        "recall": 0.597975337055064
+      },
+      "error_changes": {
+        "fixed": 0,
+        "introduced": 0,
+        "common": 391942
+      }
+    },
+    {
+      "name": "A01 · 分阶段",
+      "id": "ny2-a01",
+      "scores": {
+        "sheet": "NEW_YORK_2",
+        "source": "manual_legacy",
+        "split": "dev",
+        "policy": "sanborn-policy-v1-legacy-native",
+        "scan_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+        "prediction_sha256": "4d12421b5da2484eb41205145b71726008532b65ca7b7f7e87eaeffd22e16211",
+        "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+        "tp": 9459661,
+        "fp": 321708,
+        "fn": 79712,
+        "tn": 37927959,
+        "iou": 0.9592924954170846,
+        "precision": 0.9671101253822445,
+        "recall": 0.9916438952539124,
+        "dice": 0.9792233652310041,
+        "kappa": 0.9739603822415859,
+        "false_positive_fraction": 0.006731836421070605,
+        "missed_fraction": 0.001667997515748381,
+        "empty_reference": false,
+        "empty_false_alarm": null,
+        "changed_pixels": 401420,
+        "edit_fraction": 0.0407075045829154,
+        "size_wh": [
+          5780,
+          8268
+        ],
+        "boundary_p_2": 0.2716978803492641,
+        "boundary_r_2": 0.2724275739810596,
+        "boundary_f1_2": 0.27206223789123424,
+        "boundary_p_5": 0.5713183795624942,
+        "boundary_r_5": 0.5716795994215249,
+        "boundary_f1_5": 0.5714989324141367,
+        "boundary_p_10": 0.8479837092345192,
+        "boundary_r_10": 0.8495498157276813,
+        "boundary_f1_10": 0.8487660400536748,
+        "topology": null
+      },
+      "usd": 0.3534376,
+      "requests": 5,
+      "seconds": 161.392,
+      "api_s": 137.1507,
+      "tokens": 108186,
+      "cached": 1951,
+      "output": 8797,
+      "bands": {
+        "top": null,
+        "bottom": 0.9554292171186497,
+        "left": 0.9323736805675722,
+        "right": 0.9451529808181371
+      },
+      "boundary": {
+        "reference_px": 64307,
+        "retained": 35639,
+        "missed_by_both": 24729,
+        "gained": 1124,
+        "lost": 2815,
+        "net": -1691,
+        "recall": 0.5716795994215249
+      },
+      "error_changes": {
+        "fixed": 33739,
+        "introduced": 43217,
+        "common": 358203
+      }
+    },
+    {
+      "name": "A02 · 联合读图",
+      "id": "ny2-a02",
+      "scores": {
+        "sheet": "NEW_YORK_2",
+        "source": "manual_legacy",
+        "split": "dev",
+        "policy": "sanborn-policy-v1-legacy-native",
+        "scan_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+        "prediction_sha256": "f2fde93551eb067426b54e970684bb6dd0d531f6567b9dee06e4a2d8d94a6b17",
+        "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+        "tp": 9446458,
+        "fp": 318534,
+        "fn": 92915,
+        "tn": 37931133,
+        "iou": 0.9582620327012621,
+        "precision": 0.9673800039979551,
+        "recall": 0.9902598420252567,
+        "dice": 0.9786862194120345,
+        "kappa": 0.9732927680067921,
+        "false_positive_fraction": 0.006665419518785061,
+        "missed_fraction": 0.0019442742520042252,
+        "empty_reference": false,
+        "empty_false_alarm": null,
+        "changed_pixels": 411449,
+        "edit_fraction": 0.04173796729873796,
+        "size_wh": [
+          5780,
+          8268
+        ],
+        "boundary_p_2": 0.2773980493049689,
+        "boundary_r_2": 0.2788965431446032,
+        "boundary_f1_2": 0.27814527797418837,
+        "boundary_p_5": 0.5543660241148913,
+        "boundary_r_5": 0.5564246505046107,
+        "boundary_f1_5": 0.5553934296854303,
+        "boundary_p_10": 0.8332232547423393,
+        "boundary_r_10": 0.8367673814670253,
+        "boundary_f1_10": 0.8349915573547809,
+        "topology": null
+      },
+      "usd": 0.4238031,
+      "requests": 3,
+      "seconds": 182.328,
+      "api_s": 145.2914,
+      "tokens": 134409,
+      "cached": 2496,
+      "output": 9396,
+      "bands": {
+        "top": null,
+        "bottom": 0.9487619439021884,
+        "left": 0.9529923568365471,
+        "right": 0.9441562894893453
+      },
+      "boundary": {
+        "reference_px": 64307,
+        "retained": 34813,
+        "missed_by_both": 24884,
+        "gained": 969,
+        "lost": 3641,
+        "net": -2672,
+        "recall": 0.5564246505046107
+      },
+      "error_changes": {
+        "fixed": 25883,
+        "introduced": 45390,
+        "common": 366059
+      }
+    },
+    {
+      "name": "A03 · 墨线中心（同次诊断）",
+      "id": "ny2-a03-ink",
+      "scores": {
+        "sheet": "NEW_YORK_2",
+        "source": "manual_legacy",
+        "split": "dev",
+        "policy": "sanborn-policy-v1-legacy-native",
+        "scan_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+        "prediction_sha256": "4cd9fa7a2982a53fbb0901ae22303587ca79ce8af8e03c2030115eb351128f4e",
+        "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+        "tp": 9444660,
+        "fp": 312341,
+        "fn": 94713,
+        "tn": 37937326,
+        "iou": 0.9586819105792149,
+        "precision": 0.967988011890129,
+        "recall": 0.9900713600359269,
+        "dice": 0.9789051559634986,
+        "kappa": 0.9735698121462204,
+        "false_positive_fraction": 0.006535829135718148,
+        "missed_fraction": 0.0019818979414526847,
+        "empty_reference": false,
+        "empty_false_alarm": null,
+        "changed_pixels": 407054,
+        "edit_fraction": 0.041318089420785055,
+        "size_wh": [
+          5780,
+          8268
+        ],
+        "boundary_p_2": 0.28516870197268124,
+        "boundary_r_2": 0.28628298630009175,
+        "boundary_f1_2": 0.2857247577544685,
+        "boundary_p_5": 0.5570475999815205,
+        "boundary_r_5": 0.5589593667874415,
+        "boundary_f1_5": 0.558001845916065,
+        "boundary_p_10": 0.8387822042903121,
+        "boundary_r_10": 0.8413236506134636,
+        "boundary_f1_10": 0.8400510052666296,
+        "topology": null
+      },
+      "usd": 0.1655178,
+      "requests": 2,
+      "seconds": 147.237,
+      "api_s": 105.3642,
+      "tokens": 89153,
+      "cached": 41993,
+      "output": 4600,
+      "shared": true,
+      "bands": {
+        "top": null,
+        "bottom": 0.9346550546517307,
+        "left": 0.9424969892767774,
+        "right": 0.9457899152910719
+      },
+      "boundary": {
+        "reference_px": 64307,
+        "retained": 33433,
+        "missed_by_both": 23341,
+        "gained": 2512,
+        "lost": 5021,
+        "net": -2509,
+        "recall": 0.5589593667874415
+      },
+      "error_changes": {
+        "fixed": 49334,
+        "introduced": 64446,
+        "common": 342608
+      }
+    },
+    {
+      "name": "A03 · 内缘主稿",
+      "id": "ny2-a03",
+      "scores": {
+        "sheet": "NEW_YORK_2",
+        "source": "manual_legacy",
+        "split": "dev",
+        "policy": "sanborn-policy-v1-legacy-native",
+        "scan_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+        "prediction_sha256": "d3cd93b603ac6d3b0725b28eb19e005b1e1cd763c82446f050fe6fef4534b082",
+        "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+        "tp": 9394915,
+        "fp": 249749,
+        "fn": 144458,
+        "tn": 37999918,
+        "iou": 0.9597300963252884,
+        "precision": 0.9741049558595302,
+        "recall": 0.9848566567215686,
+        "dice": 0.9794513010999718,
+        "kappa": 0.9742913157422104,
+        "false_positive_fraction": 0.005226072756431182,
+        "missed_fraction": 0.0030228269912934013,
+        "empty_reference": false,
+        "empty_false_alarm": null,
+        "changed_pixels": 394207,
+        "edit_fraction": 0.04026990367471158,
+        "size_wh": [
+          5780,
+          8268
+        ],
+        "boundary_p_2": 0.25913440937008997,
+        "boundary_r_2": 0.26636291539023743,
+        "boundary_f1_2": 0.2626989463332674,
+        "boundary_p_5": 0.5579917154692187,
+        "boundary_r_5": 0.5660970034366398,
+        "boundary_f1_5": 0.5620151376967059,
+        "boundary_p_10": 0.8496643336666191,
+        "boundary_r_10": 0.855692226351719,
+        "boundary_f1_10": 0.8526676266680805,
+        "topology": null
+      },
+      "usd": 0.1655178,
+      "requests": 2,
+      "seconds": 147.237,
+      "api_s": 105.3642,
+      "tokens": 89153,
+      "cached": 41993,
+      "output": 4600,
+      "bands": {
+        "top": null,
+        "bottom": 0.9365113605144537,
+        "left": 0.9374237160829969,
+        "right": 0.9516376446553373
+      },
+      "boundary": {
+        "reference_px": 64307,
+        "retained": 28093,
+        "missed_by_both": 17542,
+        "gained": 8311,
+        "lost": 10361,
+        "net": -2050,
+        "recall": 0.5660970034366398
+      },
+      "error_changes": {
+        "fixed": 109156,
+        "introduced": 111421,
+        "common": 282786
+      }
+    }
+  ],
+  "regions": [
+    {
+      "box": [
+        3840,
+        6720,
+        4800,
+        7680
+      ],
+      "errors": [
+        26443,
+        26478,
+        26540,
+        25181,
+        24217
+      ],
+      "boundary": [
+        {
+          "reference_px": 2302,
+          "retained": 812,
+          "missed_by_both": 1490,
+          "gained": 0,
+          "lost": 0,
+          "net": 0,
+          "recall": 0.3527367506516073
+        },
+        {
+          "reference_px": 2302,
+          "retained": 811,
+          "missed_by_both": 1487,
+          "gained": 3,
+          "lost": 1,
+          "net": 2,
+          "recall": 0.3536055603822763
+        },
+        {
+          "reference_px": 2302,
+          "retained": 812,
+          "missed_by_both": 1489,
+          "gained": 1,
+          "lost": 0,
+          "net": 1,
+          "recall": 0.3531711555169418
+        },
+        {
+          "reference_px": 2302,
+          "retained": 812,
+          "missed_by_both": 1310,
+          "gained": 180,
+          "lost": 0,
+          "net": 180,
+          "recall": 0.4309296264118158
+        },
+        {
+          "reference_px": 2302,
+          "retained": 480,
+          "missed_by_both": 1306,
+          "gained": 184,
+          "lost": 332,
+          "net": -148,
+          "recall": 0.2884448305821025
+        }
+      ],
+      "kind": "area",
+      "scores": [
+        {
+          "fp": 23772,
+          "fn": 2671
+        },
+        {
+          "fp": 23847,
+          "fn": 2631
+        },
+        {
+          "fp": 23843,
+          "fn": 2697
+        },
+        {
+          "fp": 22493,
+          "fn": 2688
+        },
+        {
+          "fp": 19784,
+          "fn": 4433
+        }
+      ]
+    },
+    {
+      "box": [
+        2880,
+        4800,
+        3840,
+        5760
+      ],
+      "errors": [
+        27436,
+        24514,
+        27547,
+        24626,
+        23529
+      ],
+      "boundary": [
+        {
+          "reference_px": 1715,
+          "retained": 649,
+          "missed_by_both": 1066,
+          "gained": 0,
+          "lost": 0,
+          "net": 0,
+          "recall": 0.3784256559766764
+        },
+        {
+          "reference_px": 1715,
+          "retained": 601,
+          "missed_by_both": 903,
+          "gained": 163,
+          "lost": 48,
+          "net": 115,
+          "recall": 0.4454810495626822
+        },
+        {
+          "reference_px": 1715,
+          "retained": 632,
+          "missed_by_both": 1054,
+          "gained": 12,
+          "lost": 17,
+          "net": -5,
+          "recall": 0.37551020408163266
+        },
+        {
+          "reference_px": 1715,
+          "retained": 601,
+          "missed_by_both": 904,
+          "gained": 162,
+          "lost": 48,
+          "net": 114,
+          "recall": 0.4448979591836735
+        },
+        {
+          "reference_px": 1715,
+          "retained": 601,
+          "missed_by_both": 904,
+          "gained": 162,
+          "lost": 48,
+          "net": 114,
+          "recall": 0.4448979591836735
+        }
+      ],
+      "kind": "area",
+      "scores": [
+        {
+          "fp": 20618,
+          "fn": 6818
+        },
+        {
+          "fp": 24131,
+          "fn": 383
+        },
+        {
+          "fp": 20570,
+          "fn": 6977
+        },
+        {
+          "fp": 24243,
+          "fn": 383
+        },
+        {
+          "fp": 22076,
+          "fn": 1453
+        }
+      ]
+    },
+    {
+      "box": [
+        4800,
+        7308,
+        5760,
+        8268
+      ],
+      "errors": [
+        26238,
+        24853,
+        26090,
+        25114,
+        23456
+      ],
+      "boundary": [
+        {
+          "reference_px": 3032,
+          "retained": 779,
+          "missed_by_both": 2253,
+          "gained": 0,
+          "lost": 0,
+          "net": 0,
+          "recall": 0.25692612137203164
+        },
+        {
+          "reference_px": 3032,
+          "retained": 749,
+          "missed_by_both": 2020,
+          "gained": 233,
+          "lost": 30,
+          "net": 203,
+          "recall": 0.3238786279683377
+        },
+        {
+          "reference_px": 3032,
+          "retained": 750,
+          "missed_by_both": 1945,
+          "gained": 308,
+          "lost": 29,
+          "net": 279,
+          "recall": 0.34894459102902375
+        },
+        {
+          "reference_px": 3032,
+          "retained": 749,
+          "missed_by_both": 2062,
+          "gained": 191,
+          "lost": 30,
+          "net": 161,
+          "recall": 0.3100263852242744
+        },
+        {
+          "reference_px": 3032,
+          "retained": 746,
+          "missed_by_both": 1840,
+          "gained": 413,
+          "lost": 33,
+          "net": 380,
+          "recall": 0.38225593667546176
+        }
+      ],
+      "kind": "area",
+      "scores": [
+        {
+          "fp": 17054,
+          "fn": 9184
+        },
+        {
+          "fp": 17276,
+          "fn": 7577
+        },
+        {
+          "fp": 17453,
+          "fn": 8637
+        },
+        {
+          "fp": 17385,
+          "fn": 7729
+        },
+        {
+          "fp": 14499,
+          "fn": 8957
+        }
+      ]
+    },
+    {
+      "box": [
+        1920,
+        6720,
+        2880,
+        7680
+      ],
+      "errors": [
+        5401,
+        6982,
+        7326,
+        6927,
+        9446
+      ],
+      "boundary": [
+        {
+          "reference_px": 1503,
+          "retained": 1308,
+          "missed_by_both": 195,
+          "gained": 0,
+          "lost": 0,
+          "net": 0,
+          "recall": 0.8702594810379242
+        },
+        {
+          "reference_px": 1503,
+          "retained": 1097,
+          "missed_by_both": 163,
+          "gained": 32,
+          "lost": 211,
+          "net": -179,
+          "recall": 0.7511643379906853
+        },
+        {
+          "reference_px": 1503,
+          "retained": 1089,
+          "missed_by_both": 116,
+          "gained": 79,
+          "lost": 219,
+          "net": -140,
+          "recall": 0.7771124417831005
+        },
+        {
+          "reference_px": 1503,
+          "retained": 1085,
+          "missed_by_both": 0,
+          "gained": 195,
+          "lost": 223,
+          "net": -28,
+          "recall": 0.8516300731869594
+        },
+        {
+          "reference_px": 1503,
+          "retained": 98,
+          "missed_by_both": 40,
+          "gained": 155,
+          "lost": 1210,
+          "net": -1055,
+          "recall": 0.16833000665335995
+        }
+      ],
+      "kind": "edge",
+      "scores": [
+        {
+          "fp": 5193,
+          "fn": 208
+        },
+        {
+          "fp": 3002,
+          "fn": 3980
+        },
+        {
+          "fp": 825,
+          "fn": 6501
+        },
+        {
+          "fp": 0,
+          "fn": 6927
+        },
+        {
+          "fp": 0,
+          "fn": 9446
+        }
+      ]
+    },
+    {
+      "box": [
+        2880,
+        2880,
+        3840,
+        3840
+      ],
+      "errors": [
+        7292,
+        7304,
+        8721,
+        8746,
+        10413
+      ],
+      "boundary": [
+        {
+          "reference_px": 961,
+          "retained": 776,
+          "missed_by_both": 185,
+          "gained": 0,
+          "lost": 0,
+          "net": 0,
+          "recall": 0.8074921956295525
+        },
+        {
+          "reference_px": 961,
+          "retained": 776,
+          "missed_by_both": 164,
+          "gained": 21,
+          "lost": 0,
+          "net": 21,
+          "recall": 0.8293444328824141
+        },
+        {
+          "reference_px": 961,
+          "retained": 46,
+          "missed_by_both": 185,
+          "gained": 0,
+          "lost": 730,
+          "net": -730,
+          "recall": 0.047866805411030174
+        },
+        {
+          "reference_px": 961,
+          "retained": 21,
+          "missed_by_both": 185,
+          "gained": 0,
+          "lost": 755,
+          "net": -755,
+          "recall": 0.021852237252861603
+        },
+        {
+          "reference_px": 961,
+          "retained": 1,
+          "missed_by_both": 185,
+          "gained": 0,
+          "lost": 775,
+          "net": -775,
+          "recall": 0.001040582726326743
+        }
+      ],
+      "kind": "edge",
+      "scores": [
+        {
+          "fp": 4003,
+          "fn": 3289
+        },
+        {
+          "fp": 4024,
+          "fn": 3280
+        },
+        {
+          "fp": 27,
+          "fn": 8694
+        },
+        {
+          "fp": 0,
+          "fn": 8746
+        },
+        {
+          "fp": 0,
+          "fn": 10413
+        }
+      ]
+    },
+    {
+      "box": [
+        4800,
+        2880,
+        5760,
+        3840
+      ],
+      "errors": [
+        17305,
+        17556,
+        17319,
+        17301,
+        17335
+      ],
+      "boundary": [
+        {
+          "reference_px": 1924,
+          "retained": 770,
+          "missed_by_both": 1154,
+          "gained": 0,
+          "lost": 0,
+          "net": 0,
+          "recall": 0.4002079002079002
+        },
+        {
+          "reference_px": 1924,
+          "retained": 770,
+          "missed_by_both": 1154,
+          "gained": 0,
+          "lost": 0,
+          "net": 0,
+          "recall": 0.4002079002079002
+        },
+        {
+          "reference_px": 1924,
+          "retained": 770,
+          "missed_by_both": 1154,
+          "gained": 0,
+          "lost": 0,
+          "net": 0,
+          "recall": 0.4002079002079002
+        },
+        {
+          "reference_px": 1924,
+          "retained": 756,
+          "missed_by_both": 1154,
+          "gained": 0,
+          "lost": 14,
+          "net": -14,
+          "recall": 0.39293139293139295
+        },
+        {
+          "reference_px": 1924,
+          "retained": 5,
+          "missed_by_both": 1154,
+          "gained": 0,
+          "lost": 765,
+          "net": -765,
+          "recall": 0.002598752598752599
+        }
+      ],
+      "kind": "edge",
+      "scores": [
+        {
+          "fp": 12856,
+          "fn": 4449
+        },
+        {
+          "fp": 13125,
+          "fn": 4431
+        },
+        {
+          "fp": 12856,
+          "fn": 4463
+        },
+        {
+          "fp": 12856,
+          "fn": 4445
+        },
+        {
+          "fp": 10532,
+          "fn": 6803
+        }
+      ]
+    }
+  ],
+  "ink": [
+    {
+      "boundary_px": 64307,
+      "fraction_near_ink": {
+        "80": 0.48423966286718395,
+        "100": 0.5111729671730916,
+        "120": 0.5417761674467787
+      }
+    },
+    {
+      "boundary_px": 65055,
+      "fraction_near_ink": {
+        "80": 0.9406809622627008,
+        "100": 0.9467988625009607,
+        "120": 0.9532241949119975
+      }
+    },
+    {
+      "boundary_px": 64822,
+      "fraction_near_ink": {
+        "80": 0.9403906081268705,
+        "100": 0.9451266545308692,
+        "120": 0.951143130418685
+      }
+    },
+    {
+      "boundary_px": 65105,
+      "fraction_near_ink": {
+        "80": 0.9425696951079027,
+        "100": 0.9469318792719453,
+        "120": 0.9524614084939713
+      }
+    },
+    {
+      "boundary_px": 64937,
+      "fraction_near_ink": {
+        "80": 0.94373007684371,
+        "100": 0.9506752698769577,
+        "120": 0.955926513389901
+      }
+    },
+    {
+      "boundary_px": 70010,
+      "fraction_near_ink": {
+        "80": 0.9465076417654621,
+        "100": 0.9542493929438651,
+        "120": 0.9591201256963291
+      }
+    }
+  ],
+  "price": {
+    "model": "gpt-6.2-sol",
+    "currency": "USD",
+    "price_scope": "Standard, at most 272k input tokens, per request",
+    "date": "2026-12-25",
+    "usd_per_million": {
+      "ordinary": 2.0,
+      "read": 0.1,
+      "write_30m": 2.5,
+      "write_12h": 5.0,
+      "output": 10.0
+    },
+    "historical_usage_sha256": "8c77f2452b92cc976b401c9cee46895c29ceb9e198fea11953689ee2a8b1ebb6",
+    "arms": {
+      "legacy": {
+        "tokens": {
+          "ordinary": 42,
+          "read": 412071,
+          "write_30m": 56035,
+          "write_12h": 0,
+          "output": 6432
+        },
+        "usd": {
+          "ordinary": 8.4e-05,
+          "read": 0.0412071,
+          "write_30m": 0.1400875,
+          "write_12h": 0.0,
+          "output": 0.06432
+        },
+        "total": 0.2456986,
+        "requests": 14
+      },
+      "ny2-a01": {
+        "tokens": {
+          "ordinary": 630,
+          "read": 1951,
+          "write_30m": 105605,
+          "write_12h": 0,
+          "output": 8797
+        },
+        "usd": {
+          "ordinary": 0.00126,
+          "read": 0.0001951,
+          "write_30m": 0.2640125,
+          "write_12h": 0.0,
+          "output": 0.08797
+        },
+        "total": 0.3534376,
+        "requests": 5
+      },
+      "ny2-a02": {
+        "tokens": {
+          "ordinary": 378,
+          "read": 2496,
+          "write_30m": 131535,
+          "write_12h": 0,
+          "output": 9396
+        },
+        "usd": {
+          "ordinary": 0.000756,
+          "read": 0.0002496,
+          "write_30m": 0.3288375,
+          "write_12h": 0.0,
+          "output": 0.09396
+        },
+        "total": 0.4238031,
+        "requests": 3
+      },
+      "ny2-a03": {
+        "tokens": {
+          "ordinary": 5163,
+          "read": 41993,
+          "write_30m": 41997,
+          "write_12h": 0,
+          "output": 4600
+        },
+        "usd": {
+          "ordinary": 0.010326,
+          "read": 0.0041993,
+          "write_30m": 0.1049925,
+          "write_12h": 0.0,
+          "output": 0.046
+        },
+        "total": 0.1655178,
+        "requests": 2
+      }
+    },
+    "pilot_estimated_usd": 0.9427585,
+    "pilot_limit_usd": 50.0
+  },
+  "method": {
+    "tolerance_px": 5,
+    "reference": "human foreground inner boundary on the full native grid",
+    "comparison": "Unchanged reference points, per-point prediction within a Euclidean radius relative to legacy. Recall only.",
+    "selection": "Latest primary, disjoint within each list. Top three by error count and top three by loss minus gain. Descriptive only.",
+    "purpose": "Post hoc failure localization, no additional calls or metric gates."
+  }
+}

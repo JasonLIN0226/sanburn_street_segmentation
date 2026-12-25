@@ -1,166 +1,1297 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<title>StreetOps · New York 2 模型评估</title>
-<style>
-:root{--bg:#f5f6f1;--ink:#1b382f;--soft:#586e68;--line:#d9e1d9;--green:#0b6354;--warm:#a34827;--tint:#e4f1e6}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-header{background:#123b35;color:white;padding:16px 0}
-.wrap{max-width:1330px;margin:0 auto;padding:0 36px}
-.row,header .wrap,.label{display:flex;align-items:center;gap:14px}
-header .wrap{justify-content:space-between}
-.logo{font-size:20px;font-weight:680;letter-spacing:-.7px;gap:10px}
-.logo svg{height:30px;width:30px}
-header small{letter-spacing:1px;color:#cfe3d5}
-small,.kicker{font-size:11px;font-weight:600;letter-spacing:1.6px;color:var(--green)}
-h1,h2,h3,p{margin:0}
-h1{font-size:30px;line-height:1.35;letter-spacing:-.7px;margin:6px 0}
-h2{font-size:18px;letter-spacing:-.4px;margin-bottom:4px}
-h3{font-size:15px}
-p{font-size:13px;color:var(--soft)}
-.intro{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:28px 0 22px}
-.pill{font-size:12px;border-radius:26px;background:#f9eacc;color:#865022;padding:6px 12px;white-space:nowrap;font-weight:570}
-.board{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);gap:18px;align-items:start}
-.card{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 6px #132d2104;overflow:hidden;min-width:0}
-#preview{background:#e8ede8;min-height:340px;height:min(65vh,700px);padding:12px;display:flex;align-items:center;justify-content:center}
-canvas{max-width:100%;max-height:100%;box-shadow:0 3px 10px #09221c21;object-fit:contain}
-.panel{padding:20px 22px}
-.top{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:15px 18px;flex-wrap:wrap}
-select,button,input{font:inherit;color:inherit;cursor:pointer}
-select,button{border:1px solid #d4dfd9;background:#fff;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:550}
-button:hover,select:hover{background:#f6f8f5}
-button.active{color:white;background:var(--green);border-color:var(--green)}
-button:focus-visible,select:focus-visible{outline:3px solid #92c3b2}
-#picks,.seg,.legend{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.legend{gap:14px;font-size:12px;color:var(--soft);justify-content:center}
-.legend span{display:flex;gap:6px;align-items:center}
-.legend span:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--hue)}
-#caption{font-size:12px;text-align:center;margin-top:12px}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}
-.stat{padding:12px 14px;border-radius:10px;background:#f3f6f2;border:1px solid #e8ede7}
-.stat span{font-size:12px;color:var(--soft)}
-.stat b{display:block;font-size:25px;letter-spacing:-.5px;line-height:1.5}
-.stat strong{font-size:12px;font-weight:540;color:var(--soft)}
-.stat strong.better{color:var(--green)}.stat strong.worse{color:var(--warm)}
-table{border-collapse:collapse;width:100%;font-size:12px}
-table td,table th{border-bottom:1px solid #e5ebe6;padding:7px 6px;white-space:nowrap;text-align:right}
-td:first-child,th:first-child{text-align:left}
-th{color:var(--soft);font-weight:580}
-.focus{background:#eef7ef;color:#155443;font-weight:600}
-#context{margin-top:14px;padding:12px;background:#f3f6f2;border-radius:8px;color:#3e5b53;font-size:12px}
-footer{margin:20px 0 36px}
-details{font-size:13px}
-summary{font-weight:620;cursor:pointer}
-details p{margin-top:10px}
-.details{display:grid;grid-template-columns:1fr 1fr;gap:26px}
-#bands{margin-top:10px}
-#ink{margin:10px 0}
-.muted{color:var(--soft)}
-.hscroll{overflow-x:auto;max-width:100%}
-#rate{accent-color:var(--green);width:80px}
-.range{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--soft)}
-.rule{margin-top:12px;font-size:12px;line-height:1.7}
-@media (max-width:1050px){.wrap{padding:0 20px}.panel{padding:16px}.board{grid-template-columns:.95fr 1fr}.top{padding:12px}.cards{gap:8px}.stat b{font-size:21px}.stat{padding:9px}table td,table th{padding:7px 4px}}
-@media (max-width:850px){.board,.details{grid-template-columns:1fr}.wrap{padding:0 14px}.intro{flex-wrap:wrap;gap:10px;margin:20px 0 15px}.intro h1{font-size:25px}.logo{font-size:18px}header small{font-size:10px}#preview{height:57vh}.cards{grid-template-columns:repeat(2,1fr)}}
-</style>
-</head>
-<body>
-<header><div class="wrap"><div class="row logo"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="9" fill="#c0efac"/><path d="m6 9 7-2v9l-7 3zm10-2 6 3v6l-6-1zm9 3 5-2v10l-5-1zM6 22l7-3v8l-7 2zm10-4 6 1v10l-6-3zm9 2 5 1v6l-5 2z" fill="#153a33"/></svg>StreetOps</div><small>LOCAL EVALUATION &nbsp; / &nbsp; 2026.12.25</small></div></header>
-<main class="wrap">
-<section class="intro"><div><div class="kicker">SANBORN ARCHIVE &nbsp; / &nbsp; NEW YORK 02</div><h1>纽约 2 号图的街道标注评估</h1><p>同一张 5,780 × 8,268 扫描图、同一份人工参考、同一模型与推理强度。比较各版本未经人工编辑的首稿。</p></div><div class="pill">开发集 · 1 张 · 等待人工复核</div></section>
-<div class="board">
-<section class="card">
- <div class="top"><div id="picks"></div><select aria-label="查看区域" id="area"><option value="0">完整图幅</option><option value="1">误差区 1</option><option value="2">误差区 2</option><option value="3">误差区 3</option></select></div>
- <div id="preview"><canvas aria-label="误差空间分布图"></canvas></div>
- <div class="top"><div class="seg"><button data-layer="diff" class="active">差异</button><button data-layer="pred">预测</button><button data-layer="truth">人工</button><button data-layer="source">原图</button></div><label class="range">透明度<input type="range" aria-label="透明度" id="rate" min="0" max="100" value="80"></label></div>
- <div style="padding:0 16px 16px"><div class="legend" id="legend"></div><p id="caption"></p></div>
-</section>
-<section class="card panel">
- <h2 id="heading"></h2><p>所有卡片均按整张原图计分，差值相对历史版本。</p>
- <div class="cards" id="cards"></div>
- <div class="hscroll"><table id="scores"></table></div>
- <div id="context"></div>
- <p class="rule">费用为标准价下的 token 用量估算。历史时长是原执行日志的整轮耗时，不含准备。新版本时长从入队到生成可审稿。两种计时范围有差异。</p>
-</section>
-</div>
-<footer class="card panel">
- <div class="details">
- <div><h2>边界容差与图幅出口</h2><p>边界 F1 按原始像素计算。四条 400 px 边带可能重叠，分开用于诊断。空参考区域的 IoU 留空。</p>
- <div class="hscroll"><table id="bands"></table></div></div>
- <div><h2>怎样读这份对照</h2><p>人工参考是历史 LabelMe 原生掩码，已和配套 PNG 逐像素核对。它没有独立盲标证明。模型不能访问参考文件，图幅已经参与系统开发。</p>
- <p class="rule">误差区由最新版本的 FP 与 FN 总像素数选出。在 960 × 960 网格中按错误量排序，取互不重叠的前三块。所有版本看同一位置。全图显示为采样预览，局部图使用原生像素。</p>
- <p id="ink"></p>
- <details><summary>判定和计费规则</summary><p>若 IoU 下降超过 0.005，或 5 px 边界 F1 下降超过 0.01，该方案不满足试点像素要求。这两项均通过仍需要审核严重路口、出口与空图缺陷。旧版费用按保留的原始用量以同一价目重算。未计人工和硬件。</p><p>试点不估计 P95、泛化能力或人工节省比例。完整评估矩阵及行业来源见项目 evaluation 与 docs 目录。</p></details></div>
- </div>
-</footer>
-</main>
-<script type="application/json" id="data">__REPORT_DATA__</script>
-<script>
-"use strict";
-const q=s=>document.querySelector(s),raw=JSON.parse(q("#data").textContent);
-const {arms,regions,frames}=raw;
-let ix=arms.length-1,which=0,layer="diff",version=0;
-const table=(names,rows)=>"<thead><tr><th>指标</th>"+names.map((name,i)=>'<th class="'+(i===ix?'focus':'')+'">'+name+"</th>").join("")+"</tr></thead><tbody>"+rows.map(([label,fn])=>"<tr><td>"+label+"</td>"+arms.map((a,i)=>'<td class="'+(i===ix?'focus':'')+'">'+fn(a,i)+"</td>").join("")+"</tr>").join("")+"</tbody>";
-const score=(v,d=4)=>v==null?"—":v.toFixed(d),n=x=>x.toLocaleString("en-US"),usd=x=>"$"+x.toFixed(4),pct=x=>(x*100).toFixed(1)+"%",s=x=>x.toFixed(1)+" s";
-const names=arms.map((a,i)=>i?a.id.split("-").at(-1).toUpperCase():"历史版");
-const image=src=>new Promise((resolve,reject)=>{let i=new Image;i.onload=()=>resolve(i);i.onerror=reject;i.src=src});
-const offscreen=(img,w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");ctx.drawImage(img,0,0);return ctx.getImageData(0,0,w,h).data}
-let curr=null;
-async function draw(){
- const v=++version,f=frames[which],k=which+"-"+ix;
- const canvas=q("canvas"),ctx=canvas.getContext("2d");
- if(curr?.k!==k){
-   const [source,truth,model]=await Promise.all([image(f.source),image(f.truth),image(f.masks[ix])]);
-   if(v!==version)return;
-   const [w,h]=f.wh;canvas.width=w;canvas.height=h;
-   curr={k,source,truth:offscreen(truth,w,h),mask:offscreen(model,w,h)};
- }
- const {source,truth,mask}=curr;
- ctx.drawImage(source,0,0);
- const rate=Number(q("#rate").value)/100;
- const palette=layer==="diff"?[[0,0,0,0],[249,81,54,1],[24,78,232,1],[9,140,131,.34]]:[[0,0,0,0],[4,134,186,.7],[9,140,131,.7],[9,140,131,.7]];
- if(layer!=="source"){
-  const overlay=ctx.createImageData(canvas.width,canvas.height),a=overlay.data;
-  for(let i=0;i<a.length;i+=4){
-    const t=truth[i]>127,m=mask[i]>127;
-    const idx=layer==="diff"?(m?1:0)+(t?2:0):layer==="truth"?(t?2:0):(m?1:0);
-    if(!idx)continue;
-    const c=palette[idx];a[i]=c[0];a[i+1]=c[1];a[i+2]=c[2];a[i+3]=255*c[3]*rate;
-  }
-  const c=document.createElement("canvas");c.width=canvas.width;c.height=canvas.height;
-  c.getContext("2d").putImageData(overlay,0,0);ctx.drawImage(c,0,0);
- }
- q("#rate").disabled=layer==="source";
- q("#legend").innerHTML=(layer==="diff"?[["#12a091","街道重合"],["#f95136","多涂 FP"],["#184ee8","漏涂 FN"]]:layer==="pred"?[["#0486ba","模型预测"]]:layer==="truth"?[["#098c83","人工参考"]]:[]).map(([h,v])=>'<span style="--hue:'+h+'">'+v+"</span>").join("");
- q("#caption").textContent=which?("原图范围 ["+f.box.join(", ")+"] · 本区误差 "+n(regions[which-1].errors[ix])+" 像素"):"完整图幅预览 · 选择误差区查看原始分辨率";
-}
-function summary(){
- const a=arms[ix],b=arms[0];
- const change=(v,old,format,asc,relative=false)=>{
-  if(!ix)return '<strong>对照基线</strong>';
-  let delta=relative?v/old-1:v-old;
-  let k=delta===0?"":(delta>0)===asc?"better":"worse";
-  return '<strong class="'+k+'">'+(delta>0?"+":"")+format(delta)+"</strong>"
- }
- const card=(label,x,y,format,asc=true,rel=false)=>'<div class="stat"><span>'+label+"</span><b>"+format(x)+"</b>"+change(x,y,rel?pct:format,asc,rel)+"</div>"
- q("#heading").textContent=a.name+" · 整图结果";
- q("#cards").innerHTML=card("街道 IoU",a.scores.iou,b.scores.iou,score)+card("边界 F1 · 5 px",a.scores.boundary_f1_5,b.scores.boundary_f1_5,score)+card("API 估价 · USD",a.usd,b.usd,usd,false,true)+card("模型请求",a.requests,b.requests,n,false,true);
- q("#scores").innerHTML=table(names,[
-   ["IoU",a=>score(a.scores.iou)],["边界 F1 · 5 px",a=>score(a.scores.boundary_f1_5)],["Precision",a=>score(a.scores.precision)],["Recall",a=>score(a.scores.recall)],["误涂像素",a=>n(a.scores.fp)],["漏涂像素",a=>n(a.scores.fn)],["输入 token",a=>n(a.tokens)],["缓存读取占比",a=>pct(a.cached/a.tokens)],["输出 token",a=>n(a.output)],["模型请求",a=>n(a.requests)],["API 估价",a=>usd(a.usd)],["模型请求用时",a=>s(a.api_s)],["各自执行用时",a=>s(a.seconds)]]);
- q("#bands").innerHTML=table(names,[...[2,5,10].map(t=>["边界 F1 · "+t+" px",a=>score(a.scores["boundary_f1_"+t])]),...[["top","上"],["bottom","下"],["left","左"],["right","右"]].map(([k,v])=>[v+"边带 IoU",a=>score(a.bands[k])])]);
- const ok=a.scores.iou>=b.scores.iou-.005&&a.scores.boundary_f1_5>=b.scores.boundary_f1_5-.01;
- q("#context").textContent=ix?(ok?"通过本图的两项像素非劣要求。仍需人工裁定出口、路口和其他关键缺陷。":"未通过本图的像素非劣要求。请检查边界和出口。"):"历史结果采用原始掩码重新评分。请与相同口径下的新版本对照。";
- q("#ink").textContent="半径 2 px 内存在灰度低于 100 的墨迹时，计为靠近墨线。当前稿件有 "+pct(raw.ink[ix+1].fraction_near_ink["100"])+" 的边界像素靠近墨线，人工稿为 "+pct(raw.ink[0].fraction_near_ink["100"])+"。文字、建筑轮廓也可能产生墨线，这项诊断不能判定边界对错。";
- document.querySelectorAll("[data-arm]").forEach(el=>{el.classList.toggle("active",Number(el.dataset.arm)===ix);el.setAttribute("aria-pressed",Number(el.dataset.arm)===ix)})
-}
-arms.forEach((a,i)=>{const el=document.createElement("button");el.textContent=names[i];el.dataset.arm=i;el.onclick=()=>{ix=i;summary();draw()};q("#picks").append(el)});
-q("#area").onchange=e=>{which=Number(e.target.value);draw()};
-document.querySelectorAll("[data-layer]").forEach(el=>el.onclick=()=>{layer=el.dataset.layer;document.querySelectorAll("[data-layer]").forEach(b=>b.classList.toggle("active",b===el));draw()});
-q("#rate").oninput=draw;summary();draw();
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+    />
+    <title>StreetOps · 纽约 2 号图复核</title>
+    <style>
+      :root {
+        --pine: #123b35;
+        --green: #106b59;
+        --grey: #586d65;
+        --line: #dde6df;
+        --mist: #edf6f0;
+        --hot: #c34d21;
+        --cold: #235be5;
+        color: #1b332c;
+        font:
+          14px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      p,
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+      }
+      body {
+        background: #fff;
+      }
+      button,
+      select,
+      input {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+        accent-color: var(--green);
+      }
+      button,
+      select {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: white;
+        padding: 7px 10px;
+        font-size: 13px;
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      button:hover,
+      select:hover {
+        border-color: #88b6a6;
+        background: #f2f7f3;
+      }
+      :focus-visible {
+        outline: 3px solid #5cb99f;
+        outline-offset: 2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      header,
+      .row,
+      nav,
+      .controls,
+      .legend,
+      .brand,
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header {
+        padding: 0 24px;
+        min-height: 64px;
+        gap: 20px;
+        background: var(--pine);
+        color: white;
+      }
+      .brand {
+        font-weight: 650;
+        letter-spacing: -0.7px;
+        font-size: 20px;
+        gap: 9px;
+      }
+      .brand svg {
+        width: 31px;
+        height: 31px;
+      }
+      h1 {
+        font-size: 16px;
+        font-weight: 560;
+        border-left: 1px solid #ffffff42;
+        padding-left: 20px;
+      }
+      header select {
+        color: white;
+        background: #ffffff16;
+        border-color: #ffffff33;
+        padding-right: 12px;
+        margin-left: auto;
+      }
+      header option {
+        color: #18362e;
+        background: #fff;
+      }
+      header button {
+        background: #c0efac;
+        border-color: transparent;
+        color: var(--pine);
+      }
+      header button:hover {
+        background: #d1f6c5;
+      }
+      header select:hover {
+        background: #ffffff24;
+      }
+      main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(332px, 29vw, 415px);
+        height: calc(100dvh - 64px);
+        grid-template-rows: minmax(0, 1fr);
+        min-height: 560px;
+      }
+      .viewer {
+        min-height: 0;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        min-width: 0;
+        background:
+          radial-gradient(#807f6a20 0.8px, transparent 0.95px) 0 0 / 16px 16px,
+          #ecf0ed;
+      }
+      .controls {
+        padding: 14px 18px;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      #zoom {
+        margin-left: auto;
+      }
+      #zoom[aria-pressed="true"] {
+        background: var(--pine);
+        color: white;
+      }
+      #preview {
+        position: relative;
+        isolation: isolate;
+        min-height: 0;
+        overflow: auto;
+        display: flex;
+        padding: 2px 12px 10px;
+        overscroll-behavior: contain;
+      }
+      canvas {
+        display: block;
+        margin: auto;
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+        box-shadow: 0 3px 18px #26372433;
+        border-radius: 1px;
+      }
+      .zoom canvas {
+        max-height: none;
+        max-width: none;
+      }
+      .legend {
+        min-height: 48px;
+        justify-content: space-between;
+        gap: 10px;
+        background: white;
+        padding: 10px 18px;
+        font-size: 12px;
+        color: var(--grey);
+        border-top: 1px solid var(--line);
+      }
+      #legend,
+      .legend label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      #legend span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #legend i,
+      .pin {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        background: var(--color);
+        border-radius: 3px;
+      }
+      .legend label {
+        gap: 6px;
+        flex-wrap: nowrap;
+        white-space: nowrap;
+      }
+      #rate {
+        width: 82px;
+      }
+      aside {
+        border-left: 1px solid var(--line);
+        padding: 28px 24px 22px;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+      }
+      .row,
+      .line {
+        justify-content: space-between;
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 650;
+      }
+      h3 {
+        font-size: 15px;
+        font-weight: 610;
+      }
+      label {
+        font-size: 13px;
+        color: var(--grey);
+      }
+      #radius {
+        margin-left: 7px;
+        color: var(--pine);
+        background: var(--mist);
+        border-color: #d2e2d9;
+      }
+      .value {
+        font-size: 39px;
+        font-weight: 630;
+        letter-spacing: -1.5px;
+        line-height: 1.2;
+        margin: 18px 0 9px;
+      }
+      .value small {
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: 0;
+        color: var(--grey);
+      }
+      #line-count {
+        display: flex;
+        gap: 15px;
+        color: var(--grey);
+        font-size: 13px;
+      }
+      .pin {
+        margin-right: 6px;
+      }
+      .subtle,
+      #caption,
+      #compare {
+        font-size: 12px;
+        color: var(--grey);
+        line-height: 1.7;
+      }
+      #compare {
+        margin-top: 8px;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin: 18px 0 22px;
+        background: #f5f8f5;
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .pair div + div {
+        border-left: 1px solid var(--line);
+        padding-left: 22px;
+      }
+      .pair span {
+        font-size: 12px;
+        color: var(--grey);
+      }
+      .pair strong {
+        display: block;
+        font-size: 21px;
+        letter-spacing: -0.5px;
+      }
+      #regions {
+        display: grid;
+        gap: 6px;
+        margin: 12px 0;
+      }
+      #regions button {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr) auto;
+        align-items: center;
+        width: 100%;
+        text-align: left;
+        gap: 10px;
+        padding: 8px 10px;
+        font-weight: 540;
+        white-space: normal;
+      }
+      #regions button[aria-pressed="true"] {
+        background: var(--mist);
+        border-color: #72aa97;
+      }
+      #regions img {
+        width: 42px;
+        height: 42px;
+        border-radius: 5px;
+        object-fit: cover;
+      }
+      #regions small {
+        display: block;
+        font-size: 11px;
+        color: var(--grey);
+        font-weight: 420;
+        margin-top: 2px;
+      }
+      #regions b {
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      #regions span {
+        min-width: 0;
+      }
+      #return {
+        padding: 4px 7px;
+        font-size: 12px;
+        color: var(--green);
+      }
+      #caption {
+        margin: 4px 0 18px;
+      }
+      footer {
+        margin-top: auto;
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+        color: var(--grey);
+        font-size: 12px;
+      }
+      #time {
+        font-size: 13px;
+        color: var(--pine);
+        margin-bottom: 6px;
+        font-weight: 570;
+      }
+      dialog {
+        width: min(920px, 96vw);
+        max-height: 90dvh;
+        padding: 0;
+        color: inherit;
+        box-shadow: 0 20px 80px #06191436;
+        border: none;
+        border-radius: 15px;
+      }
+      dialog::backdrop {
+        background: #0b312a66;
+        backdrop-filter: blur(3px);
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        background: white;
+        z-index: 2;
+        border-bottom: 1px solid var(--line);
+        padding: 16px 22px 0;
+        gap: 4px;
+      }
+      nav button {
+        background: white;
+        border-radius: 0;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        color: var(--grey);
+        min-height: 40px;
+      }
+      nav button[aria-pressed="true"] {
+        border-color: var(--green);
+        color: var(--green);
+      }
+      #close {
+        margin-left: auto;
+        font-size: 20px;
+      }
+      dialog article {
+        padding: 20px 24px;
+        line-height: 1.8;
+      }
+      dialog p {
+        font-size: 13px;
+        line-height: 1.8;
+        margin: 8px 0 16px;
+        color: #465c54;
+      }
+      dialog h3 {
+        margin: 10px 0 4px;
+      }
+      .hscroll {
+        overflow: auto;
+        max-width: 100%;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+        white-space: nowrap;
+        margin: 8px 0 14px;
+      }
+      td,
+      th {
+        padding: 7px;
+        border-bottom: 1px solid var(--line);
+        text-align: right;
+      }
+      th {
+        background: #f5f8f5;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      td.focus,
+      th.focus {
+        background: var(--mist);
+        color: var(--green);
+        font-weight: 560;
+      }
+      .track {
+        display: grid;
+        grid-template-columns: 68px 1fr 70px;
+        width: 100%;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+        margin: 7px 0;
+        padding: 10px 9px;
+      }
+      .track div {
+        display: flex;
+        overflow: hidden;
+        border-radius: 4px;
+        height: 14px;
+      }
+      .track[aria-pressed="true"] {
+        background: var(--mist);
+        border-color: #9ec7ae;
+      }
+      .track b {
+        text-align: right;
+      }
+      #costLegend {
+        font-size: 12px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      @media (max-height: 790px) and (min-width: 821px) {
+        aside {
+          padding: 17px 20px;
+        }
+        .pair {
+          padding: 9px 14px;
+          margin: 14px 0;
+        }
+        .value {
+          font-size: 32px;
+          margin: 12px 0 7px;
+        }
+        #regions button {
+          padding: 6px 8px;
+        }
+        #regions img {
+          width: 36px;
+          height: 36px;
+        }
+        #caption {
+          margin-bottom: 12px;
+        }
+      }
+      @media (max-width: 820px) {
+        main {
+          display: block;
+          min-height: auto;
+          height: auto;
+        }
+        .viewer {
+          height: max(370px, 54dvh);
+        }
+        header {
+          padding: 9px 13px;
+          min-height: 54px;
+          gap: 10px;
+        }
+        h1 {
+          font-size: 14px;
+          padding-left: 12px;
+        }
+        .legend {
+          padding: 9px 12px;
+          min-height: 40px;
+          flex-wrap: wrap;
+        }
+        aside {
+          padding: 18px 20px 22px;
+          overflow: visible;
+          border: 0;
+        }
+        .value {
+          margin-top: 10px;
+          font-size: 32px;
+        }
+        .controls {
+          padding: 10px 12px;
+        }
+        .pair {
+          padding: 10px 14px;
+          margin: 12px 0 18px;
+        }
+        .pair strong {
+          font-size: 19px;
+        }
+        dialog article {
+          padding: 14px;
+        }
+        nav {
+          padding: 8px 8px 0;
+        }
+        nav button {
+          font-size: 12px;
+          padding: 5px 8px;
+        }
+      }
+      @media (max-width: 620px) {
+        .brand {
+          font-size: 0;
+          gap: 0;
+        }
+        .brand svg {
+          width: 26px;
+          height: 26px;
+        }
+        h1 {
+          border: 0;
+          padding: 0;
+        }
+        #legend {
+          gap: 8px;
+        }
+        .legend label {
+          font-size: 11px;
+        }
+        #rate {
+          width: 60px;
+        }
+        button,
+        select {
+          padding: 6px 8px;
+          font-size: 12px;
+        }
+        #version {
+          max-width: 134px;
+        }
+        .controls {
+          gap: 6px;
+        }
+        .legend {
+          font-size: 11px;
+        }
+      }
+      @media (max-width: 385px) {
+        header {
+          gap: 6px;
+          padding: 10px 8px;
+        }
+        h1 {
+          font-size: 13px;
+        }
+        .brand {
+          display: none;
+        }
+        #version {
+          max-width: 121px;
+        }
+        .controls {
+          padding: 9px 7px;
+        }
+        #area {
+          max-width: 102px;
+        }
+        aside {
+          padding: 18px 14px;
+        }
+        .legend label {
+          gap: 1px;
+        }
+        #rate {
+          width: 49px;
+        }
+        #regions button {
+          padding: 7px;
+        }
+        .line {
+          gap: 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="1" width="34" height="34" rx="9" fill="#c0efac" />
+          <path
+            d="m6 9 7-2v9l-7 3zm10-2 6 3v6l-6-1zm9 3 5-2v10l-5-1zM6 22l7-3v8l-7 2zm10-4 6 1v10l-6-3zm9 2 5 1v6l-5 2z"
+            fill="#153a33"
+          />
+        </svg>
+        StreetOps
+      </div>
+      <h1>纽约 · 第 2 幅</h1>
+      <select id="version" aria-label="查看版本"></select
+      ><button id="more">详细报告</button>
+    </header>
+    <main>
+      <section class="viewer" aria-label="街道差异图">
+        <div class="controls">
+          <select id="layer" aria-label="地图图层">
+            <option value="wide">成片差异</option>
+            <option value="outside">容差外差异</option>
+            <option value="pred">模型预测</option>
+            <option value="truth">人工标注</option>
+            <option value="source">原始地图</option>
+            <optgroup label="严格诊断">
+              <option value="diff">全部差异</option>
+              <option value="edge">5 px 边界变化</option>
+            </optgroup></select
+          ><select id="area" aria-label="查看区域"></select
+          ><button id="zoom" aria-pressed="false" hidden>原寸</button>
+        </div>
+        <div id="preview" tabindex="0" aria-label="可在原寸模式下滚动查看局部">
+          <canvas id="map" aria-label="地图与所选图层"></canvas>
+        </div>
+        <div class="legend">
+          <div id="legend"></div>
+          <label
+            >透明度<input type="range" aria-label="透明度" id="rate" min="0" max="100" value="88"
+          /></label>
+        </div>
+      </section>
+      <aside>
+        <div class="row">
+          <h2 id="measure">成片差异</h2>
+          <label>容差<select id="radius" aria-label="复核容差"></select></label>
+        </div>
+        <div aria-live="polite">
+          <div class="value" id="count"></div>
+          <div id="line-count"></div>
+          <p id="compare"></p>
+        </div>
+        <div class="pair">
+          <div><span>街道 IoU</span><strong id="iou"></strong></div>
+          <div><span id="bf-label">边界 F1</span><strong id="bf"></strong></div>
+        </div>
+        <div class="line">
+          <h3 id="region-title">优先查看</h3>
+          <button id="return" hidden>返回整图</button>
+        </div>
+        <div id="regions"></div>
+        <p id="caption"></p>
+        <footer>
+          <p id="time"></p>
+          多画、漏画均相对历史人工稿。容差暂定 15 px，断路、错连和整街漏画仍需人工检查。
+        </footer>
+      </aside>
+    </main>
+    <dialog id="details" aria-label="详细报告">
+      <nav aria-label="报告章节">
+        <button data-tab="quality">版本对照</button><button data-tab="cost">费用与耗时</button
+        ><button data-tab="rules">复核口径</button><button id="close" aria-label="关闭报告">×</button>
+      </nav>
+      <article id="quality">
+        <h2>同图对照 · 单张开发图</h2>
+        <p id="context"></p>
+        <div class="hscroll"><table id="scores"></table></div>
+        <p id="edgeDetail"></p>
+        <div class="hscroll"><table id="bands"></table></div>
+        <p id="ink"></p>
+      </article>
+      <article id="cost" hidden>
+        <h2>逐次推理估算</h2>
+        <p id="budgetTotal"></p>
+        <div id="costLegend"></div>
+        <div id="tracks"></div>
+        <p id="costDetails"></p>
+        <div class="hscroll"><table id="costParts"></table></div>
+        <p>
+          历史版仅计执行，另有准备时间。新版本采用入队到首稿的秒数，含预检与渲染。A03
+          两种边界共用同次推理。费用按回执与标准档单价估算，未计人工与硬件。
+        </p>
+      </article>
+      <article id="rules" hidden>
+        <h2>先看哪里值得改</h2>
+        <p>
+          “成片差异”分别在多画和漏画的区域内寻找能完整放下指定半径圆盘的位置。把能放下的圆盘合并，按八邻接统计连续区域，图外视作背景。这是形态学开运算。狭长的边线偏移通常被滤掉，细窄的断路也可能被忽略。这里的一处表示一片候选差异，仍需判断哪一方更符合原图。
+        </p>
+        <h3>容差外差异</h3>
+        <p>
+          按 5,780 × 8,268
+          原图计算。多画指预测为街道、且到最近人工街道像素的直线距离大于容差。漏画反向计算。恰好等于容差的点保留在容差内。统计单位是像素，不能换算为修改次数。
+        </p>
+        <h3>如何选区域</h3>
+        <p>
+          在 A03 内缘主稿上以 15 px 容差扫描 960 × 960 的窗口，每次平移 320
+          px，另检查右边及下边的窗口。在两种视图中分别按成片差异面积、容差外像素数排序，各保留三个不重叠窗口。一个窗口可以包含多处差异。两种统计独立，不能相加。切换容差或版本时位置固定，便于逐处比较。按住空格可暂看原图。
+        </p>
+        <p>
+          “全部差异”按原始多画和漏画之和选区。“5 px
+          边界变化”按人工边界上丢失匹配减新增匹配选区，只反映召回一侧。不同组窗口可能重叠。局部颜色使用全图距离裁切，整图预览保留最远差异并放大提示。数值始终按原图计算。
+        </p>
+        <h3>如何读分数</h3>
+        <p>
+          IoU 衡量街道面积重叠。边界 F1
+          合并双向边缘匹配的精确率与召回率。扩大容差会抬高匹配分数，预测没有因此改变。15 px
+          是本图的试用半径，尚缺双人独立标注校准。其它分辨率应另行标定。
+        </p>
+        <p>
+          本图参与了开发。历史 LabelMe 与配套 PNG
+          逐像素一致，缺少独立盲标证明。人工标注仅用于离线评估。原试点仍按 IoU 下降不超过 0.005、5 px
+          边界 F1 下降不超过 0.01
+          判读。所有新版都没有通过原边界要求。关键连通性未独立复核，继续人工签收。
+        </p>
+      </article>
+    </dialog>
+    <script type="application/json" id="data">
+      __REPORT_DATA__
+    </script>
+    <script>
+      "use strict"
+      const q = (s) => document.querySelector(s),
+        raw = JSON.parse(q("#data").textContent)
+      const { arms, regions, frames } = raw
+      const table = (names, rows) =>
+        "<thead><tr><th>指标</th>" +
+        names
+          .map((name, i) => '<th class="' + (i === ix ? "focus" : "") + '">' + name + "</th>")
+          .join("") +
+        "</tr></thead><tbody>" +
+        rows
+          .map(
+            ([label, fn]) =>
+              "<tr><td>" +
+              label +
+              "</td>" +
+              arms
+                .map((a, i) => '<td class="' + (i === ix ? "focus" : "") + '">' + fn(a, i) + "</td>")
+                .join("") +
+              "</tr>",
+          )
+          .join("") +
+        "</tbody>"
+      const score = (v, d = 4) => (v == null ? "—" : v.toFixed(d)),
+        n = (x) => x.toLocaleString("en-US"),
+        usd = (x) => "$" + x.toFixed(4),
+        pct = (x) => (x * 100).toFixed(1) + "%",
+        s = (x) => x.toFixed(1) + " s"
+      const names = arms.map((a, i) =>
+        a.shared
+          ? "A03 墨线"
+          : a.id === "ny2-a03"
+            ? "A03 内缘"
+            : i
+              ? a.id.split("-").at(-1).toUpperCase()
+              : "历史版",
+      )
+      const image = (src) =>
+        new Promise((resolve, reject) => {
+          let i = new Image()
+          i.onload = () => resolve(i)
+          i.onerror = reject
+          i.src = src
+        })
+      const offscreen = (img, w, h) => {
+        const c = document.createElement("canvas")
+        c.width = w
+        c.height = h
+        const ctx = c.getContext("2d")
+        ctx.drawImage(img, 0, 0)
+        return ctx.getImageData(0, 0, w, h).data
+      }
+
+      const report = raw.review,
+        radii = report.radii_px,
+        latest = arms.length - 1
+      let radius = report.default_px,
+        layer = "outside",
+        list = "outside",
+        which = 0,
+        ix = latest,
+        version = 0,
+        curr = null,
+        peek = false
+      const many = (sel) => [...document.querySelectorAll(sel)]
+      const percent = (v) => (v == null ? "—" : (100 * v).toFixed(2) + "%")
+      const row = (i) => report.arms[i].results[radius]
+      const hot = report.regions.map((x) => ({ ...x, kind: "outside" }))
+      const wide = report.wide_regions.map((x) => ({ ...x, kind: "wide" }))
+      const areas = [...regions, ...hot, ...wide]
+      const titles = { area: "面积区", edge: "边界区", outside: "距离区", wide: "重点区" }
+      const rank = (i) => areas.slice(0, i + 1).filter((x) => x.kind === areas[i].kind).length
+      const title = (i) => titles[areas[i].kind] + " " + rank(i)
+      const color = (h, text) =>
+        '<span><i class="pin" style="--color:' + h + '"></i>' + text + "</span>"
+      const layers = {
+        wide: [
+          ["#f34a1b", "多画"],
+          ["#1858ec", "漏画"],
+        ],
+        outside: [
+          ["#f34a1b", "多画"],
+          ["#1858ec", "漏画"],
+        ],
+        diff: [
+          ["#f34a1b", "多画"],
+          ["#1858ec", "漏画"],
+          ["#0b907f", "重合"],
+        ],
+        edge: [
+          ["#106d69", "仍匹配"],
+          ["#724499", "均未匹配"],
+          ["#005bf3", "新增"],
+          ["#f54e1b", "丢失"],
+        ],
+        pred: [["#0486ba", "模型预测"]],
+        truth: [["#07826d", "人工标注"]],
+        source: [],
+      }
+      function setZoom(on) {
+        const wrap = q("#preview")
+        wrap.classList.toggle("zoom", on)
+        q("#zoom").setAttribute("aria-pressed", String(on))
+        q("#zoom").textContent = on ? "适配" : "原寸"
+        if (on) {
+          wrap.scrollLeft = (wrap.scrollWidth - wrap.clientWidth) / 2
+          wrap.scrollTop = (wrap.scrollHeight - wrap.clientHeight) / 2
+        }
+      }
+      function pick(location) {
+        if (which !== location) setZoom(false)
+        which = location
+        q("#area").value = String(which)
+        q("#zoom").hidden = q("#return").hidden = !which
+        update()
+      }
+      function setLayer(name) {
+        layer = name
+        const next =
+          name === "edge"
+            ? "edge"
+            : name === "diff"
+              ? "area"
+              : ["outside", "wide"].includes(name)
+                ? name
+                : list
+        if (next !== list) {
+          list = next
+          q("#area").replaceChildren(new Option("整图", "0"))
+          areas.forEach((reg, i) => {
+            if (reg.kind === list) q("#area").add(new Option(title(i), String(i + 1)))
+          })
+          pick(0)
+        } else update()
+      }
+      function panel() {
+        const a = arms[ix],
+          v = row(ix),
+          base = row(0)
+        const patches = list !== "outside"
+        q("#measure").textContent = patches ? "成片差异" : "容差外差异"
+        q("#count").innerHTML = patches
+          ? n(v.patch_count) + " <small>处待核对</small>"
+          : n(v.outside_px) + " <small>px</small>"
+        q("#line-count").innerHTML =
+          color("#f34a1b", "多画 " + n(patches ? v.patch_fp_count : v.outside_fp_px)) +
+          color("#1858ec", "漏画 " + n(patches ? v.patch_fn_count : v.outside_fn_px))
+        q("#compare").textContent = patches
+          ? "全图共 " + n(v.patch_px) + " px · 历史版 " + n(base.patch_count) + " 处"
+          : "历史版 " +
+            n(base.outside_px) +
+            " px" +
+            (ix
+              ? " · 当前" +
+                (v.outside_px > base.outside_px ? "多 " : "少 ") +
+                n(Math.abs(v.outside_px - base.outside_px)) +
+                " px"
+              : "")
+        q("#iou").textContent = percent(a.scores.iou)
+        q("#bf-label").textContent = "边界 F1 · " + radius + " px"
+        q("#bf").textContent = percent(v.boundary_f1)
+        q("#time").textContent =
+          (a.shared ? "与主稿共用" : a.requests + " 次推理") +
+          " · " +
+          usd(a.usd) +
+          " · " +
+          a.seconds.toFixed(2) +
+          " 秒" +
+          (ix ? "" : "（执行）")
+        q("#region-title").textContent = {
+          wide: "优先查看",
+          outside: "容差外像素较多的区域",
+          area: "全部差异较多的区域",
+          edge: "5 px 边界退步区域",
+        }[list]
+        let total = 0
+        many("[data-location]").forEach((el, i) => {
+          const r = areas[i]
+          el.hidden = r.kind !== list
+          if (el.hidden) return
+          const b = el.querySelector("b"),
+            detail = el.querySelector("small")
+          if (list === "edge") {
+            const e = r.boundary[ix]
+            b.textContent = (e.net > 0 ? "+" : "") + n(e.net) + " 点"
+            detail.textContent = "新增 " + n(e.gained) + " · 丢失 " + n(e.lost)
+          } else {
+            const sample = ["outside", "wide"].includes(list) ? r.arms[ix][radius] : r.scores[ix]
+            const fp = sample.outside_fp_px ?? sample.fp,
+              fn = sample.outside_fn_px ?? sample.fn
+            total += fp + fn
+            b.textContent = n(fp + fn) + " px"
+            detail.textContent =
+              list === "wide" && (!fp || !fn)
+                ? fp
+                  ? "疑似多画"
+                  : fn
+                    ? "疑似漏画"
+                    : "当前无成片差异"
+                : "多画 " + n(fp) + " · 漏画 " + n(fn)
+          }
+          el.setAttribute("aria-pressed", String(which === i + 1))
+        })
+        q("#caption").textContent = which
+          ? "原图范围 [" + frames[which].box.join(", ") + "] · 上方数值按整图计算"
+          : list === "wide"
+            ? "仅保留能容下半径 " +
+              radius +
+              " px 圆盘的差异。" +
+              (v.patch_px ? "三个固定窗口覆盖 " + pct(total / v.patch_px) + " 的成片差异面积。" : "")
+            : list === "outside"
+              ? "按 A03 的 15 px 差异选区。" +
+                (v.outside_px
+                  ? "这三处占当前容差外像素的 " + pct(total / v.outside_px) + "。"
+                  : "当前容差外没有差异。")
+              : list === "area"
+                ? "按 A03 未加容差的多画与漏画总数选区。"
+                : "按 A03 相对历史版的边界召回损失选区，固定 5 px。"
+      }
+      function highlight(ctx, f) {
+        if (which || peek || !["wide", "outside", "edge", "diff"].includes(layer)) return
+        const [w, h] = f.wh
+        ctx.save()
+        areas.forEach((r, i) => {
+          if (r.kind !== list) return
+          const [x, y, x1, y1] = r.box.map((p, j) => (p * f.wh[j % 2]) / report.size_wh[j % 2])
+          ctx.strokeStyle = "#ffffffef"
+          ctx.lineWidth = 9
+          ctx.strokeRect(x, y, x1 - x, y1 - y)
+          ctx.strokeStyle = "#0e5648"
+          ctx.lineWidth = 5
+          ctx.strokeRect(x, y, x1 - x, y1 - y)
+          const bx = Math.max(38, x - 29),
+            by = Math.min(h - 38, Math.max(y + 42, 38))
+          ctx.fillStyle = "#124c40"
+          ctx.beginPath()
+          ctx.arc(bx, by, 35, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.strokeStyle = "#fff"
+          ctx.stroke()
+          ctx.fillStyle = "white"
+          ctx.font = "bold 43px sans-serif"
+          ctx.textAlign = "center"
+          ctx.textBaseline = "middle"
+          ctx.fillText(String(rank(i)), bx, by + 2)
+        })
+        ctx.restore()
+      }
+      async function draw() {
+        const ticket = ++version,
+          f = frames[which],
+          k = which + "-" + ix
+        const canvas = q("#map"),
+          ctx = canvas.getContext("2d"),
+          [w, h] = f.wh
+        const active = peek ? "source" : layer
+        if (curr?.k !== k) {
+          const [source, truth, mask, edge, band, patch] = await Promise.all(
+            [f.source, f.truth, f.masks[ix], f.edges[ix], f.bands[ix], f.patches[ix]].map(image),
+          )
+          if (ticket !== version) return
+          canvas.width = w
+          canvas.height = h
+          curr = {
+            k,
+            source,
+            truth: offscreen(truth, w, h),
+            mask: offscreen(mask, w, h),
+            edge: offscreen(edge, w, h),
+            band: offscreen(band, w, h),
+            patch: offscreen(patch, w, h),
+          }
+        }
+        const { source, truth, mask, edge, band, patch } = curr
+        ctx.drawImage(source, 0, 0)
+        const rate = Number(q("#rate").value) / 100
+        if (active !== "source") {
+          const palette =
+            active === "edge"
+              ? [
+                  [16, 109, 105, 0.65],
+                  [114, 68, 153, 0.72],
+                  [0, 91, 243, 1],
+                  [245, 78, 27, 1],
+                ]
+              : active === "pred"
+                ? [[4, 134, 186, 0.68]]
+                : active === "truth"
+                  ? [[7, 130, 109, 0.65]]
+                  : [
+                      [243, 74, 27, 1],
+                      [24, 88, 236, 1],
+                      [11, 144, 127, 0.32],
+                    ]
+          const result = ctx.createImageData(w, h),
+            a = result.data,
+            cutoff = 2 * (radii.indexOf(radius) + 1)
+          for (let i = 0; i < a.length; i += 4) {
+            const m = mask[i] > 127,
+              t = truth[i] > 127
+            let idx
+            if (active === "wide") idx = Math.min(2, (patch[i] >> (cutoff - 2)) & 3)
+            else if (active === "outside") idx = band[i] >= cutoff ? 1 + (band[i] % 2) : 0
+            else if (active === "edge") idx = Math.round(edge[i] / 60)
+            else if (active === "diff") idx = Number(m) + 2 * Number(t)
+            else idx = Number(active === "truth" ? t : m)
+            if (!idx) continue
+            const c = palette[idx - 1]
+            a[i] = c[0]
+            a[i + 1] = c[1]
+            a[i + 2] = c[2]
+            a[i + 3] = 255 * c[3] * rate
+          }
+          const buffer = document.createElement("canvas")
+          buffer.width = w
+          buffer.height = h
+          buffer.getContext("2d").putImageData(result, 0, 0)
+          ctx.drawImage(buffer, 0, 0)
+        }
+        highlight(ctx, f)
+        q("#rate").disabled = layer === "source"
+        q("#legend").innerHTML =
+          layers[active].map(([h, v]) => color(h, v)).join("") || (peek ? "松开空格恢复" : "原始地图")
+        canvas.dataset.state = [ix, radius, which, active].join("-")
+      }
+      function update() {
+        panel()
+        draw().catch(() => {
+          q("#caption").textContent = "图层加载失败，请重新打开完整的本地报告。"
+        })
+      }
+      function select(i) {
+        ix = i
+        q("#version").value = String(ix)
+        update()
+        if (q("#details").open) summary()
+      }
+
+      const expenses = raw.price
+      const kinds = [
+        ["ordinary", "普通输入", "#76ae8e"],
+        ["read", "缓存读", "#548bc8"],
+        ["write_30m", "30 分钟缓存写", "#da9543"],
+        ["write_12h", "12 小时缓存写", "#8a744d"],
+        ["output", "输出", "#7e71b3"],
+      ]
+      const cost = (a) => expenses.arms[a.shared ? "ny2-a03" : a.id]
+      function summary() {
+        const a = arms[ix],
+          err = a.error_changes,
+          b = a.boundary
+        q("#scores").innerHTML = table(names, [
+          ["成片差异 · " + radius + " px", (_, i) => n(row(i).patch_count) + " 处"],
+          ["成片多画 / 漏画", (_, i) => n(row(i).patch_fp_count) + " / " + n(row(i).patch_fn_count)],
+          ["成片面积（px）", (_, i) => n(row(i).patch_px)],
+          ["容差外像素 · " + radius + " px", (_, i) => n(row(i).outside_px)],
+          ["多画", (_, i) => n(row(i).outside_fp_px)],
+          ["漏画", (_, i) => n(row(i).outside_fn_px)],
+          ["街道 IoU", (m) => score(m.scores.iou)],
+          ["像素精确率", (m) => score(m.scores.precision)],
+          ["像素召回率", (m) => score(m.scores.recall)],
+          ["原始多画", (m) => n(m.scores.fp)],
+          ["原始漏画", (m) => n(m.scores.fn)],
+          ...[2, ...radii].map((t) => [
+            "边界 F1 · " + t + " px",
+            (m, i) => score(t === 2 ? m.scores.boundary_f1_2 : report.arms[i].results[t].boundary_f1),
+          ]),
+          ["边界精确率 · " + radius + " px", (_, i) => score(row(i).boundary_precision)],
+          ["边界召回率 · " + radius + " px", (_, i) => score(row(i).boundary_recall)],
+        ])
+        q("#bands").innerHTML = table(
+          names,
+          [
+            ["top", "上"],
+            ["bottom", "下"],
+            ["left", "左"],
+            ["right", "右"],
+          ].map(([k, label]) => [label + "边带 IoU", (m) => score(m.bands[k])]),
+        )
+        q("#context").textContent =
+          names[ix] +
+          " · " +
+          (a.shared
+            ? "与 A03 主稿共享推理，只供诊断。"
+            : ix
+              ? "原试点按 5 px 判读，未达边界要求。"
+              : "历史对照。") +
+          "这张图用于开发。调整复核容差只会改变统计。"
+        q("#edgeDetail").textContent =
+          (ix
+            ? "与历史稿相比，原始差异消失 " +
+              n(err.fixed) +
+              " px，新增 " +
+              n(err.introduced) +
+              " px。5 px 范围内人工边界新增匹配 " +
+              n(b.gained) +
+              " 点，丢失 " +
+              n(b.lost) +
+              " 点。"
+            : "5 px 内匹配 " + n(b.retained) + " / " + n(b.reference_px) + " 个人工边界点。") +
+          "下表为四侧 400 px 边带，角部重叠。"
+        q("#ink").textContent =
+          "2 px 半径内有深色墨迹的边界点占比，当前稿 " +
+          pct(raw.ink[ix + 1].fraction_near_ink["100"]) +
+          "，人工稿 " +
+          pct(raw.ink[0].fraction_near_ink["100"]) +
+          "。采用灰度低于 100 的墨迹，文字和建筑也可能满足条件。"
+        q("#budgetTotal").textContent =
+          "三次在线试验合计 " +
+          usd(expenses.pilot_estimated_usd) +
+          "，总预算 $" +
+          expenses.pilot_limit_usd +
+          "。选择色条可切换版本。"
+        q("#costLegend").innerHTML = kinds.map(([, caption, h]) => color(h, caption)).join("")
+        q("#tracks").replaceChildren()
+        const max = Math.max(...arms.map((v) => v.usd))
+        arms.forEach((v, i) => {
+          if (v.shared) return
+          const btn = document.createElement("button")
+          btn.className = "track"
+          btn.setAttribute("aria-pressed", String(cost(a) === cost(v)))
+          btn.innerHTML =
+            names[i] +
+            "<div>" +
+            kinds
+              .map(
+                ([key, caption, h]) =>
+                  '<span title="' +
+                  caption +
+                  " " +
+                  usd(cost(v).usd[key]) +
+                  '" style="width:' +
+                  (cost(v).usd[key] / max) * 100 +
+                  "%;background:" +
+                  h +
+                  '"></span>',
+              )
+              .join("") +
+            "</div><b>" +
+            usd(v.usd) +
+            "</b>"
+          btn.onclick = () => select(i)
+          q("#tracks").append(btn)
+        })
+        const writes = cost(a).usd.write_30m + cost(a).usd.write_12h
+        q("#costDetails").textContent =
+          names[ix] +
+          " · 输入缓存读取占 " +
+          pct(a.cached / a.tokens) +
+          "，缓存写入约 " +
+          usd(writes) +
+          "，占该版本估价的 " +
+          pct(writes / a.usd) +
+          "。"
+        q("#costParts").innerHTML = table(names, [
+          ["生成请求", (v) => (v.shared ? "同次" : n(v.requests))],
+          ["输入 token", (v) => (v.shared ? "同次" : n(v.tokens))],
+          ["缓存读取占比", (v) => (v.shared ? "同次" : pct(v.cached / v.tokens))],
+          ["输出 token", (v) => (v.shared ? "同次" : n(v.output))],
+          ["模型请求耗时", (v) => (v.shared ? "同次" : s(v.api_s))],
+          ["各自执行时长", (v) => (v.shared ? "同次" : s(v.seconds))],
+          ...kinds.map(([key, label]) => [
+            label,
+            (v) => (v.shared ? "同次" : "$" + cost(v).usd[key].toFixed(7)),
+          ]),
+          ["API 估价", (v) => (v.shared ? "同次" : usd(v.usd))],
+        ])
+      }
+      function tab(key) {
+        many("article").forEach((el) => (el.hidden = el.id !== key))
+        many("[data-tab]").forEach((el) =>
+          el.setAttribute("aria-pressed", String(el.dataset.tab === key)),
+        )
+        q("#details").scrollTop = 0
+      }
+      many("[data-tab]").forEach((el) => (el.onclick = () => tab(el.dataset.tab)))
+      q("#more").onclick = () => {
+        summary()
+        tab("quality")
+        q("#details").showModal()
+      }
+      q("#close").onclick = () => q("#details").close()
+      q("#return").onclick = () => pick(0)
+      q("#zoom").onclick = () => setZoom(!q("#preview").classList.contains("zoom"))
+      names.forEach((name, i) => q("#version").add(new Option(arms[i].name, String(i))))
+      radii.forEach((t) => q("#radius").add(new Option(t + " px", String(t))))
+      q("#version").value = String(ix)
+      q("#radius").value = String(radius)
+      q("#version").onchange = (e) => select(Number(e.target.value))
+      q("#radius").onchange = (e) => {
+        radius = Number(e.target.value)
+        update()
+      }
+      q("#layer").onchange = (e) => setLayer(e.target.value)
+      q("#rate").oninput = () => update()
+      q("#area").onchange = (e) => pick(Number(e.target.value))
+      areas.forEach((r, i) => {
+        const b = document.createElement("button"),
+          thumb = new Image()
+        b.dataset.location = String(i + 1)
+        thumb.alt = ""
+        thumb.src = frames[i + 1].source
+        b.innerHTML = "<span>" + title(i) + "<small></small></span><b></b>"
+        b.prepend(thumb)
+        b.onclick = () => {
+          pick(which === i + 1 ? 0 : i + 1)
+          if (innerWidth <= 820) q(".viewer").scrollIntoView({ block: "start" })
+        }
+        q("#regions").append(b)
+      })
+      q("#map").onclick = (ev) => {
+        if (which || !["wide", "outside", "diff", "edge"].includes(layer)) return
+        const r = ev.currentTarget.getBoundingClientRect()
+        const x = ((ev.clientX - r.x) / r.width) * report.size_wh[0],
+          y = ((ev.clientY - r.y) / r.height) * report.size_wh[1]
+        const i = areas.findIndex(
+          (a) =>
+            a.kind === list && x >= a.box[0] - 230 && x < a.box[2] && y >= a.box[1] && y < a.box[3],
+        )
+        if (i >= 0) pick(i + 1)
+      }
+      document.addEventListener("keydown", (e) => {
+        if (e.key === " " && !e.target.matches("input,select,button,summary") && !q("#details").open) {
+          e.preventDefault()
+          if (!peek) {
+            peek = true
+            update()
+          }
+        }
+      })
+      function release() {
+        if (peek) {
+          peek = false
+          update()
+        }
+      }
+      document.addEventListener("keyup", (e) => {
+        if (e.key === " ") release()
+      })
+      window.addEventListener("blur", release)
+      list = ""
+      setLayer("wide")
+    </script>
+  </body>
 </html>

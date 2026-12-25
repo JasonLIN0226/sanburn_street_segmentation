@@ -25,7 +25,7 @@ class Transport:
         self.archive = archive
         self.stats = {"calls": 0, "image_occurrences": 0, "image_pixels": 0, "jpeg_bytes": 0}
 
-    def call(self, step, instructions, content, tools, max_tokens):
+    def call(self, step, instructions, content, tools, max_tokens, *, allowed=None):
         self.stats["calls"] += 1
         for part in content:
             if part["type"] == "input_image":

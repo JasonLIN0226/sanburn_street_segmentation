@@ -31,7 +31,7 @@ export const sheetName = (j) =>
   j.name === "Camden · 1885 · 16"
     ? "Camden, NJ · Sheet 16"
     : j.name === "NEW_YORK_2"
-      ? "New York · Sheet 2"
+      ? "New York · Sheet 2" + (j.trial_label ? " · " + j.trial_label : "")
       : j.name
 export const routeLabel = (j) =>
   j.mode === "replay"
@@ -39,6 +39,7 @@ export const routeLabel = (j) =>
     : modeLabel(j.mode) + " · " + (j.route === "compact" ? "joint" : "staged")
 
 const risks = {
+  boundary: "Boundary convention",
   junction: "Junction continuity",
   uncertain: "Unresolved feature",
   empty: "Empty street mask",
@@ -69,12 +70,21 @@ function description(item) {
       Math.round(item.unsupported * 100) +
       "% of the sampled edge has weak ink support."
     )
-  if (item.kind === "uncertain" && item.description.length > 96) {
+  if (item.kind === "uncertain" && item.description.length > 180) {
     const sentence = item.description.split(/[.;] /)[0]
-    if (sentence.length > 96) return sentence.slice(0, 93).replace(/\s+\S*$/, "") + "…"
+    if (sentence.length > 180) return sentence.slice(0, 177).replace(/\s+\S*$/, "") + "…"
     if (sentence.length > 15) return sentence + "."
   }
   return item.description
+}
+export function selectCheck(index, scroll = false) {
+  $$(".risk").forEach((row, i) => {
+    const open = i === index
+    row.classList.toggle("focused", open)
+    row.querySelector(".check-body").hidden = !open
+    row.querySelector("[data-open]").setAttribute("aria-expanded", String(open))
+    if (open && scroll && window.innerWidth > 760) row.scrollIntoView({ block: "nearest" })
+  })
 }
 export function renderInspector(job, tab, view, acks, canReview, changed) {
   const c = job.candidate
@@ -90,12 +100,7 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
   out.scrollTop = 0
   if (tab === "checks" && c) {
     out.innerHTML =
-      '<div class="intro"><h3>Review checklist</h3><span id="tally"></span></div><div class="track"><div id="bar"></div></div>' +
-      '<p class="helptext">' +
-      (frozen
-        ? "Checks associated with this version."
-        : "Inspect each flagged area before signing off. Use the target icon to locate mapped checks.") +
-      "</p>" +
+      '<div class="intro"><h3>Review</h3><span id="tally" aria-live="polite"></span></div><div class="track"><div id="bar"></div></div>' +
       (c.alerts.length
         ? c.alerts
             .map((a, i) => {
@@ -103,37 +108,54 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
               return (
                 '<article class="risk" id="risk' +
                 i +
-                '"><div class="row"><span class="number">' +
+                '">' +
+                '<button data-open="' +
+                i +
+                '" aria-controls="check-' +
+                i +
+                '"><span class="number">' +
                 (i + 1) +
-                '</span><div class="name">' +
+                '</span><span class="name">' +
                 esc(title(a)) +
-                "</div>" +
-                (a.box
-                  ? '<button class="icon" data-focus="' +
-                    i +
-                    '" title="Locate on map" aria-label="Locate check ' +
-                    (i + 1) +
-                    '">' +
-                    icon("focus") +
-                    "</button>"
-                  : "") +
-                "</div><p>" +
+                '</span><span class="chevron"></span></button>' +
+                '<div class="check-body" id="check-' +
+                i +
+                '" hidden><p>' +
                 esc(description(a)) +
                 "</p>" +
                 (detail
-                  ? "<details><summary>Source evidence</summary><p>" +
+                  ? "<details><summary>Full evidence</summary><p>" +
                     esc(a.description) +
                     "</p></details>"
+                  : "") +
+                '<div class="check-actions">' +
+                (a.box
+                  ? '<button class="locate" data-focus="' +
+                    i +
+                    '" aria-label="Locate check ' +
+                    (i + 1) +
+                    '">' +
+                    icon("focus") +
+                    "Locate</button>"
                   : "") +
                 '<label class="ack"><input type="checkbox" data-ack="' +
                 i +
                 '" ' +
                 (frozen ? "disabled" : "") +
-                ">Reviewed</label></article>"
+                ">Reviewed</label></div></div></article>"
               )
             })
             .join("")
-        : '<p class="soft">No flags were raised. Verify the full sheet, including corners and exits, before approval.</p>')
+        : '<p class="soft">No flags. Check the full sheet, including corners and exits, before approval.</p>')
+    const next = () => c.alerts.findIndex((item) => !acks.has(item.id))
+    selectCheck(Math.max(0, next()))
+    $$("[data-open]").forEach(
+      (button) =>
+        (button.onclick = () => {
+          const i = Number(button.dataset.open)
+          selectCheck(button.getAttribute("aria-expanded") === "true" ? -1 : i, true)
+        }),
+    )
     $$("[data-ack]").forEach(
       (el) =>
         (el.onchange = () => {
@@ -141,6 +163,20 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
           if (el.checked) acks.add(item.id)
           else acks.delete(item.id)
           changed()
+          if (!el.checked) return
+          const i = next()
+          selectCheck(i, true)
+          if (i < 0) {
+            $("#note").focus()
+            return
+          }
+          const target = c.alerts[i]
+          if (target.box) view.onFocus(target)
+          else {
+            view.setTool("move")
+            view.fit()
+          }
+          $("#risk" + i + " [data-open]").focus({ preventScroll: true })
         }),
     )
     $$("[data-focus]").forEach((el) => (el.onclick = () => view.onFocus(c.alerts[el.dataset.focus])))
@@ -196,6 +232,27 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
         ["Model calls", job.requests],
         ["Model time", sec(m.api_s)],
         ["Input / output tokens", num(m.input_tokens) + " / " + num(m.output_tokens)],
+        ...(job.mode === "replay"
+          ? []
+          : [
+              ["Cached input", m.input_tokens ? pct(m.cached_tokens / m.input_tokens) : "—"],
+              ["Cache writes", num(m.cache_write_tokens)],
+              ["Rejected arguments", m.rejected_tool_arguments],
+              ["Repeated signatures", m.diagnostics.repeated_valid_inputs],
+              ["Repair requests", m.diagnostics.repair_attempts],
+              [
+                "Repair estimate",
+                m.diagnostics.repair_api_usd === null ? "Pending" : usd(m.diagnostics.repair_api_usd),
+              ],
+              [
+                "Boundary",
+                job.candidate?.boundary_info?.removed_px
+                  ? "Inner bank"
+                  : job.revision > 1
+                    ? "Reviewed revision"
+                    : "Ink center",
+              ],
+            ]),
         ["API estimate", usd(job.spent_usd)],
         ["Reserved", usd(job.pending_usd)],
         ["Workflow", job.workflow.slice(0, 12)],
@@ -222,6 +279,16 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
 }
 
 export function metricsPanel(stats) {
+  const age = (s) =>
+    s == null
+      ? "—"
+      : s >= 86400
+        ? (s / 86400).toFixed(1) + " d"
+        : s >= 3600
+          ? (s / 3600).toFixed(1) + " h"
+          : s >= 60
+            ? (s / 60).toFixed(1) + " m"
+            : s.toFixed(0) + " s"
   const meta = stats.ledger
   const rows = Object.entries(stats.by_mode)
   const table = (heads, fn) =>
@@ -266,6 +333,14 @@ export function metricsPanel(stats) {
       usd(m.api_per_accepted_usd),
     ]) +
     '<p class="helptext">Draft rate includes closed failures and cancellations. First pass means approved without edits among decided sheets. P95 needs 30 drafts. Unit cost needs a closed group with at least one approval. Amounts use token estimates.</p>' +
+    "<h3>Backlog and review</h3>" +
+    table(["Workflow", "Oldest queue", "Oldest review", "Active time", "Edited area"], (m) => [
+      age(m.oldest_waiting_s),
+      age(m.oldest_review_s),
+      age(m.mean_recorded_active_s),
+      pct(m.mean_approved_edit_fraction),
+    ]) +
+    '<p class="helptext">Oldest review starts at the first draft. Active time averages recorded sessions on decided sheets. Edited area is the mean share of changed pixels across approved masks. Missing observations stay blank.</p>' +
     '<h3>Version breakdown</h3><div class="version-table"><table><thead><tr><th>Workflow</th><th>Build</th><th>Drafts</th><th>API estimate</th></tr></thead><tbody>' +
     stats.by_version
       .map(

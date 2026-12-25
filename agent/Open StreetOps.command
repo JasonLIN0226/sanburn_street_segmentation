@@ -14,4 +14,7 @@ if [[ ! -x .venv/bin/streetops ]]; then
   fi
   uv sync --frozen --no-dev --python 3.12
 fi
+# Launch from this checkout even if macOS marked the editable .pth file as hidden.
+print "Starting StreetOps offline. The first launch can take a minute."
+export PYTHONPATH="$PWD"
 exec .venv/bin/python scripts/open_workspace.py

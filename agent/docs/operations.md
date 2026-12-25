@@ -1,0 +1,160 @@
+# 运行和交付手册
+
+本文针对一台受控工作站。本地演示和测试都使用离线回放。当前没有互联网部署、外部数据库、高可用集群或真实客户 SLA。示例命令从项目根目录执行。
+
+## 从干净环境启动
+
+需要 Python 3.12 和 uv。依赖安装完成后，回放、检查和复核可以断网使用。若 macOS 隐藏了本地可编辑安装的路径文件，使用下方项目目录环境变量，或在项目根目录直接用 `.venv/bin/python -m streetops.cli` 代替 `streetops`。
+
+```sh
+uv sync --frozen --python 3.12
+export PYTHONPATH="$PWD"
+uv run --frozen streetops serve --demo
+```
+
+在浏览器打开 [本机工作台](http://127.0.0.1:18977)。工作区为空时仅加载一次 Camden 存档。桌面快捷方式 `Open StreetOps.command` 会强制离线，默认端口已占用时另选空闲端口。退出服务按终端里的 Control+C。关闭网页会保留后台进程。
+
+| 操作 | 验收方法 |
+|---|---|
+| Reports → NY2 pilot | 读固定 NY2 试验。调整 5 / 10 / 15 / 20 px 只改变复核口径。只有展示匹配原图和掩码的 A03 首稿时才可点 Area 1–3，定位三个窗口。 |
+| Reports → Metric library | 筛选 45 项原始定义，展开中文判读和证据。 |
+| Reports → Workspace | 当前工作区的队列、计费和审批状态。启用付费功能时顶栏保留实时用量入口。 |
+| 顶栏图名 | 打开图幅队列。A01、A02、A03 是同一开发图上的独立试验。 |
+| Review → Locate | 每次展开一项。核对交叉口、路缘和出口。无定位框时根据证据查找。每次勾选 Reviewed 后定位下一项，仍可撤回勾选。 |
+| Overlay | 按 1–4 切换叠加、原稿、掩码和分屏。按住空格查看原图，F 适配。可比较时选 Compare ink center，退回时选 Return to inner bank。 |
+| Edit mask | V 平移，B 涂抹，E 擦除，⌘/Ctrl+Z 撤回。Done 收起工具但不保存。保存须有理由。提交前加载原始分辨率，以服务端生成的掩码为准。 |
+| Details | Road inventory 显示原始道路几何。Execution trace 追溯分步耗时、用量、参数拒绝、重试和工作流指纹。 |
+| 签收或退回 | 全部确认后显示签收区，可提前点 Add a note or reject。正式决定会关闭作业。改图或采纳备用边界均产生新版本，复核需要从头开始。 |
+| Export | 仅当前批准版本生成可验收 ZIP。所有认证读者均可预览草稿像素，所以预览权限本身就是敏感权限。 |
+
+### 对外的文件契约
+
+- `source.png` 是标准化 RGB 栅格。原始上传文件单独保存，原图哈希指向收到的文件字节。
+- `mask.png` 是最终像素依据，原始尺寸，0 为背景、255 为街道。`labelme.json` 保存可重建的 `st1` 二值 mask 形状。写出时检查往返逐像素一致。
+- `mask.tif` 只在输入有有效仿射变换与 CRS 时出现。老图没有坐标依据时使用扫描像素，禁止伪造经纬度。遇到 GCP、RPC、无 CRS 的非平凡变换先用 GIS 工具明确重投影。
+- `inventory.json` 记录原始几何与观察。它不能重建人工笔画或内缘调整。`review.json` 含风险、修订方法和审核依据。有备用文件时 `ink-center.png` 仅用于比较。`overlay.jpg` 和预览文件用于目检。
+- `manifest.json` 绑定版本、工作流和文件摘要。`acceptance.json` 绑定签收人、版本、摘要和备注。摘要检查帮助发现传输错误。具备主机写权限的人可以重写整个包，涉及跨组织信任时需要另行签名和外部审计。
+
+```sh
+uv run --frozen streetops verify path/to/release.zip
+```
+
+支持 JPEG、PNG、JPEG 2000 以及单图 TIFF，一幅主图可附带标记为缩略图的较小 TIFF 页。最大文件 192 MiB，单边上限 16,384 px，总上限 86,000,000 px。必须是正向、无透明通道的兼容图像。提交图幅前备好本地存储空间，连续完整版本与高分辨率预览会占用磁盘和内存。
+
+## 队列和恢复
+
+```mermaid
+stateDiagram-v2
+  [*] --> queued
+  queued --> running
+  running --> review : validated draft
+  review --> review : immutable revision
+  review --> approved : approve current hash
+  review --> rejected : reject with reason
+  queued --> cancelled
+  running --> cancelled
+  running --> queued : safe lease recovery
+  running --> needs_check : unresolved charge
+  running --> failed : validation or exhausted retries
+  needs_check --> failed : reconciled or late receipt
+  cancelled --> queued : explicit retry if settled
+  failed --> queued : explicit retry if settled
+```
+
+以 SQLite WAL 作为同机共享状态，写事务串行。幂等键按操作者隔离，同键不同参数冲突。每次领取任务生成独立租约。默认 90 秒到期，每 30 秒续期。失去租约的执行者无法提交新版本。无未结费用的租约异常到第三次转为失败，含显式重试最多五次领取。已确认的函数结果按任务、阶段和输入指纹恢复。
+
+| 情况 | 操作 |
+|---|---|
+| 一次参数校验失败 | 允许一次结构化纠错。原失败与补救费用均留在账本。 |
+| 明确限流 | 只对可识别的 429 限流最多退避两次。额度不足、长退避或不确定响应停止。 |
+| 网络超时、5xx 或用量缺失 | 保留预占，状态为 `needs_check`。先确认原 worker 已停止，再核对供应商记录。严禁猜测为零、抹掉数据库或直接重发。 |
+| 费用已核实 | 用下方命令登记金额和非敏感凭证编号。迟到的完整回执可直接解除待核对状态。两种情况均需显式重试。 |
+| 升级后旧检查点拒绝 | 恢复原工作流与依赖再运行旧作业，或在许可范围内另建任务。已产出草稿仍可查看。 |
+| 审批冲突或文件损坏 | 重新载入版本。校验失败时停止出包，排查磁盘和备份。提交相同请求不会覆盖旧结果。 |
+
+```sh
+uv run --frozen streetops stats
+uv run --frozen streetops inspect JOB_ID
+uv run --frozen streetops reconcile REQUEST_ID --charged-usd VERIFIED_AMOUNT --receipt AUDIT_REFERENCE
+```
+
+最后一条是运维示意。只有核验后才输入真实数值。`reconcile` 是受主机权限保护的本地 CLI。HTTP 用户没有该接口。若请求已发出，取消无法保证供应商停止计费。
+
+## 安全边界与拆分运行
+
+默认地址仅为 `127.0.0.1`。未配置用户表时，本机用户共享管理员身份，适用于个人工作站。上一段快捷启动也使用这一模式。多人使用必须配置用户表。使用独立的高熵随机令牌，避免复用模型密钥。`operator` 可提交和控制，`reviewer` 可修订和审批，`viewer` 只读，`admin` 可执行以上操作。CLI 所在操作系统用户与本机数据库属可信边界。不存在按租户和单个图幅的隔离。
+
+```sh
+uv run --frozen python scripts/init_users.py ingest=operator cartographer=reviewer audit=viewer
+export STREETOPS_USERS_FILE="$PWD/.secrets/users.json"
+export STREETOPS_LIVE=0
+uv run --frozen streetops serve --no-worker --demo
+```
+
+另一终端执行 `STREETOPS_LIVE=0 uv run --frozen streetops worker`。确认两进程使用同一数据目录和代码。HTTP 健康探针 `/healthz` 检查服务与数据库。分进程模式还要单独监控 worker 存活及入队积压。`/api/summary` 与 `/metrics` 暴露按模式汇总的可用指标，JSON 还按工作流、模式和路线拆分。监视积压时，可查看最早排队时间、最早待审时间及过期租约数。审核时长均值仅覆盖存在记录的决定。改动量取首稿与签收稿异或面积除以并集，再按签收图等权平均。两项都报告有效样本数。启用用户表后读取指标也要认证。
+
+```sh
+uv run --frozen python scripts/smoke_split.py
+```
+
+该脚本创建独立临时数据库和一次性角色，启动两个本地进程，并发提交四份相同请求，验证唯一任务、签收权限、单次审批与 ZIP 完整性。退出后关闭服务并销毁临时工作区。测试签收不进入试点记录。
+
+**可选容器路径。** `docker compose config --quiet` 可先校验配置。服务默认只映射宿主机回环接口，worker 禁用外网。`.secrets/users.json` 必须已存在，且容器内 UID 10001 能读取该只含令牌摘要的挂载文件。若文件权限与宿主机不匹配，请使用只向该 UID 授权的秘密挂载或 ACL。不要把令牌写入镜像或放开整个数据目录。确认权限和数据卷后可用 `docker compose up --build`，结束时用 `docker compose down` 保留命名卷。此路径与本机桌面试点使用不同的离线数据库。当前仅校验过 Compose 配置。
+
+## 本机数据与费用
+
+macOS 默认工作区为 `~/Library/Application Support/Sanborn StreetOps`。Linux 使用 `$XDG_DATA_HOME/sanborn-streetops` 或 `~/.local/share/sanborn-streetops`。数据库与每份输入、版本目录需要一同备份。备份前先暂停接收新作业，等待队列排空，核对不确定费用，关闭写入进程。研究图、标签、用户表和独立 HTML 审计页都应留在授权环境。不要把整个工作区对外公开。
+
+### 在原工作站离线复算
+
+本机的参考文件在应用数据目录之外。使用本地账本中锁定的三份首稿，重建评分和交互式查错页。仅在获得相应数据的工作站执行。下列命令不会发送模型请求。第二条生成的 HTML 含图幅和标注像素，单独保管。该脚本还会验证费用表和三份版本摘要，重建已跟踪的空间诊断 JSON。
+
+```sh
+export PYTHONPATH="$PWD"
+REF="$HOME/Library/Application Support/Sanborn StreetOps Benchmarks/NEW_YORK_2"
+uv run --frozen python scripts/regrade_local.py "$REF/2.json" "$REF/2_mask.png"
+uv run --frozen python scripts/build_eval_report.py --trials ny2-a01 ny2-a02 ny2-a03 --legacy "$REF/mask.png" --reference "$REF/2.json" --out .local-eval/audit.html
+uv run --frozen python scripts/build_scorecard.py
+```
+
+在独立报告先看 **成片差异**，分别切换 **模型预测、人工标注、原始地图**。选择 **容差外差异** 查看偏移积累区域，**全部差异** 和 **5 px 边界变化** 仍可复核原结果。点击 **原寸** 在局部滚动。费用与逐版读数在 **详细报告**。详见[复核规则](../evaluation/review-v2.md)。
+
+应用的 `/api/pilot` 按工作区相同的读取权限提供固定的数字快照。数据由 `scripts/build_scorecard.py` 从已脱敏报告与矩阵生成，随安装包携带。新工作区不会自动覆盖该试点。工作流指纹覆盖推理、渲染、主要依赖和政策，不包含 UI 或离线评测器。重建界面及评分应同时保留 Git 提交和锁文件。
+
+### 实际工具检查点的离线中断演练
+
+原工作站运行 `uv run --frozen python -m scripts.checkpoint_drill`。脚本以只读方式查询 A03 的任务配置、首次交付清单和两条已成功结算的工具记录，只复制扫描图与所需检查点到一次性目录。它重新编码图块并计算完整请求指纹，放大区域或策略变化会阻止检查点复用。没有网络客户端或模型密钥。独立演练的总额度和每任务额度均为零。
+
+前一个子进程在进入渲染阶段后立即退出。父进程确认其退出且未发布草稿，随后只在临时库中让租约过期。新进程重新领取后复用两条记录，核对 mask、LabelMe、审核依据、几何与墨线中心文件的 SHA-256。运行完成后删除演练副本。此测试覆盖已拿到响应的中断。正在请求时断线仍走人工账务核对。没有私人数据的副本可以运行 `uv run --frozen python -m pytest -q -k recovery_drill`，使用合成图和模拟回执验证恢复及指纹变化时的拒绝路径。
+
+### 离线备份与恢复检查
+
+以下命令使用一个尚不存在的目的目录。脚本先用 SQLite 备份接口冻结数据库，再只复制索引引用的源文件和各版产物，检查路径、摘要和签收关系。若存在未结费用、未完成任务或链接到工作区之外的文件则退出。备份包含图像及本地模型结果，须按原项目权限保护。应用的令牌注册表另行保管。
+
+```sh
+uv run --frozen python scripts/snapshot.py "$HOME/StreetOps-snapshot" --from-workspace "$HOME/Library/Application Support/Sanborn StreetOps"
+uv run --frozen python scripts/snapshot.py "$HOME/StreetOps-snapshot"
+```
+
+只在尚未打开的快照上运行第二条检查。恢复时从已验证的快照再复制一份到新目录，使用离线服务验证作业、计费记录及签收导出。不得让两个账本并行支付。若原数据库继续接收过新任务，必须先由负责人对齐遗漏的使用量。测试使用临时目录验证了正常恢复、已签收包重建、文件损坏与符号链接拦截。还需要在实际的独立介质和故障主机环境做演练。
+
+### 配置项
+
+| 设置 | 语义 |
+|---|---|
+| `STREETOPS_PORT` | 命令行服务默认使用 18977，可用 `--port` 指定。桌面快捷方式独立尝试 18977，冲突时自动使用空闲端口。 |
+| `STREETOPS_DATA` | 单机绝对数据目录。试点脚本固定使用同一个默认账本，禁止通过切换目录重置额度。 |
+| `STREETOPS_LIVE` | 默认为关闭。只有启用并确认计费，才能提交新的模型任务。常规演示不需要开启。 |
+| `STREETOPS_KEY_FILE` | 由执行进程读取的现有 OpenAI 配置路径，也支持进程级环境变量。密钥不进作业、浏览器或 Git。 |
+| `STREETOPS_BUDGET_USD` 和 `STREETOPS_JOB_CAP_USD` | 本地默认总额 50、任务上限 3。数据库预算只会下调。试验文件可进一步降低单次额度。计量不覆盖其他项目或不同数据库里的调用。 |
+| `STREETOPS_COMPACT` 和 `STREETOPS_SURFACE` | 分别控制小图联合读图和 Initial 内缘候选，提交时写入配置。存档回放不执行这两项变化。 |
+| `STREETOPS_OTLP` | 默认关闭。独立 worker 可接入配置好的 OTLP HTTP 接收器，部署前需确认数据治理和传输策略。 |
+
+在线任务使用必要的影像与策略文本。`store=false` 只控制 API 响应存储选项，不能据此承诺零留存。模型看不到参考标签、项目目录或审批权限。响应中的结构化工具结果存入本地检查点，事件流记录经选择的操作字段。对外分享前还需检查图中文字、审核备注和疑似敏感标识。
+
+## 扩容前的缺口
+
+- 对未信任图像解码使用独立的低权限沙箱，增加网关请求速率及磁盘配额。保留当前工具白名单和服务端文件完整性检查。
+- 为多租户补足组织身份、TLS、按图幅授权、任务配额、独立审计存储与备份恢复演练。分布式 worker 需有支持跨主机事务的队列和对象存储。
+- 区别工具参数通过和实际执行成功。扩展细粒度工具开始与完成埋点，另行验证远端 OTLP 接收端及告警策略。
+- 图幅分辨率、地图册年代和印刷质量变化可能破坏固定像素半径。采集独立盲标和真实工时，再讨论发布、容量与 SLA。

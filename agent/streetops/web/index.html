@@ -14,46 +14,29 @@
       <a class="brand" href="/" aria-label="StreetOps home"
         ><img src="/assets/mark.svg" alt="" />StreetOps</a
       >
-      <nav aria-label="Workspace">
-        <button id="queue" class="nav current" data-icon="stack">
-          Sheets <span id="count" class="num"></span>
-        </button>
-        <button id="activity" class="nav" data-icon="chart">Metrics</button>
-      </nav>
-      <div class="space"></div>
-      <button class="connection" id="budget" title="View usage and budget">
-        <i></i><span id="deployment">Local workspace</span><b></b><span id="spent">$0.00</span>
+
+      <button id="queue" title="Switch sheet" aria-label="Open sheet queue">
+        <span id="sheet">Sheets</span><span class="chevron"></span>
       </button>
-      <button class="light" id="submit" data-icon="plus">New sheet</button>
+      <div class="space"></div>
+      <button id="budget" title="Paid inference enabled · view workspace usage" hidden>
+        <i></i> Live <span id="spent"></span>
+      </button>
+      <button class="nav" id="ev-open" data-icon="chart" aria-label="Reports" title="Reports">
+        <span>Reports</span>
+      </button>
+      <button class="light" id="submit" data-icon="plus" aria-label="New sheet" title="New sheet">
+        <span>New sheet</span>
+      </button>
       <button
-        class="icon"
         id="help"
+        class="icon"
         data-icon="help"
         aria-label="Guide and shortcuts"
         title="Guide and shortcuts"
       ></button>
     </header>
     <main id="workspace" hidden>
-      <section class="titlebar">
-        <div class="heading">
-          <button
-            id="switch"
-            data-icon="panel"
-            class="bordered icon"
-            title="Sheet queue"
-            aria-label="Sheet queue"
-          ></button>
-          <div class="truncate">
-            <small id="archive">SANBORN FIRE INSURANCE MAP</small>
-            <h1 id="sheet"></h1>
-          </div>
-          <span class="badge" id="status"></span>
-        </div>
-        <div class="meta" id="facts"></div>
-        <button class="bordered" id="download" data-icon="download" disabled title="Approval required">
-          Export
-        </button>
-      </section>
       <section id="layout">
         <div id="board">
           <canvas
@@ -62,29 +45,71 @@
             role="img"
             aria-label="Review street mask on the scanned historical map"
           ></canvas>
-          <div class="toolbar" id="modes" role="group" aria-label="Map layers">
-            <button data-mode="overlay" class="selected" data-icon="layers" title="Street overlay (1)">
-              Overlay
-            </button>
-            <button data-mode="source" title="Original scan (2)">Scan</button>
-            <button data-mode="mask" title="Binary street mask (3)">Mask</button>
-            <button data-mode="split" title="Compare the scan and overlay (4)" data-icon="split">
-              Split
+          <div class="toolbar" id="map-options">
+            <details id="layers">
+              <summary data-icon="layers" title="Layers & opacity">
+                <span id="mode-label">Overlay</span><span class="chevron"></span>
+              </summary>
+              <div class="flyout">
+                <div id="modes" role="group" aria-label="Map layers">
+                  <button
+                    data-mode="overlay"
+                    class="selected"
+                    data-icon="layers"
+                    title="Street overlay (1)"
+                  >
+                    Overlay
+                  </button>
+                  <button data-mode="source" title="Original scan (2)">Scan</button>
+                  <button data-mode="mask" title="Binary street mask (3)">Mask</button>
+                  <button data-mode="split" title="Compare the scan and overlay (4)" data-icon="split">
+                    Split
+                  </button>
+                </div>
+                <div id="opacity">
+                  <span class="color-swatch"></span
+                  ><input
+                    id="alpha"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value="48"
+                    aria-label="Mask opacity"
+                  /><output id="alpha-value" for="alpha">48%</output>
+                </div>
+                <button
+                  id="pins"
+                  class="selected"
+                  data-icon="pin"
+                  aria-label="Toggle risk markers"
+                  title="Toggle risk markers (M)"
+                  aria-pressed="true"
+                >
+                  Check markers
+                </button>
+                <button
+                  class="bordered"
+                  id="boundary"
+                  title="Compare two boundary conventions on the same scan"
+                  aria-pressed="false"
+                  hidden
+                >
+                  Compare ink center
+                </button>
+              </div>
+            </details>
+            <button
+              id="edit-toggle"
+              data-icon="paint"
+              aria-expanded="false"
+              aria-controls="tools"
+              hidden
+            >
+              Edit mask
             </button>
           </div>
-          <div class="toolbar" id="opacity">
-            <span class="color-swatch"></span
-            ><input
-              id="alpha"
-              type="range"
-              min="0"
-              max="100"
-              step="1"
-              value="48"
-              aria-label="Mask opacity"
-            /><output id="alpha-value" for="alpha">48%</output>
-          </div>
-          <div id="tools" class="toolbar" role="group" aria-label="Review tools">
+          <div id="tools" class="toolbar" hidden role="group" aria-label="Review tools">
             <button
               data-tool="move"
               data-icon="move"
@@ -106,7 +131,7 @@
               aria-label="Erase street"
               title="Erase street pixels (E)"
             ></button>
-            <div class="hr"></div>
+            <div class="vr"></div>
             <button
               id="undo"
               data-icon="undo"
@@ -114,14 +139,6 @@
               aria-label="Undo"
               title="Undo stroke"
               disabled
-            ></button>
-            <button
-              id="pins"
-              class="icon selected"
-              data-icon="pin"
-              aria-label="Toggle risk markers"
-              title="Toggle risk markers (M)"
-              aria-pressed="true"
             ></button>
           </div>
           <div class="toolbar" id="brush" hidden>
@@ -168,38 +185,57 @@
             <button id="control" class="bordered"></button>
           </div>
         </div>
-        <div class="footerline">
-          <span data-icon="grid" id="size"></span><span id="coord" class="mono"></span>
-          <div class="space"></div>
-          <span id="origin"></span><span class="dot"></span><span id="machine"></span>
-        </div>
+
         <aside id="inspector">
-          <div id="tabs" role="group" aria-label="Inspector">
-            <button class="active" data-tab="checks">Checks <span id="nchecks"></span></button>
-            <button data-tab="roads">Roads <span id="nroads"></span></button>
-            <button data-tab="trace">Trace</button>
+          <div id="inspector-head">
+            <span class="badge" id="status"></span><small id="rev-label"></small>
+            <div class="space"></div>
+            <details id="sheet-details">
+              <summary>Details <span class="chevron"></span></summary>
+              <div class="flyout">
+                <div class="meta" id="facts"></div>
+                <div class="fine"><span id="size"></span> <span id="coord"></span></div>
+                <div class="fine"><span id="origin"></span> · <span id="machine"></span></div>
+                <div id="tabs" role="group" aria-label="Inspector">
+                  <button data-tab="checks" data-icon="check">Review <span id="nchecks"></span></button>
+                  <button data-tab="roads" data-icon="stack">
+                    Road inventory <span id="nroads"></span>
+                  </button>
+                  <button data-tab="trace" data-icon="chart">Execution trace</button>
+                </div>
+              </div>
+            </details>
           </div>
+          <button id="back-checks" hidden>← Back to review</button>
           <div class="scroll" id="contents"></div>
           <div id="signoff" hidden>
-            <div id="edits" hidden></div>
-            <label for="note" id="reason">Review note</label>
-            <textarea
-              id="note"
-              rows="2"
-              minlength="1"
-              maxlength="2400"
-              placeholder="Record findings or explain a correction"
-            ></textarea>
-            <div class="row" id="actions">
-              <button class="bordered danger" id="reject">Reject</button>
-              <button class="primary wide" id="approve" data-icon="check">Approve sheet</button>
-            </div>
-            <div class="row" id="editing" hidden>
-              <button class="bordered" id="discard">Discard</button>
-              <button class="primary wide" id="save" data-icon="save">Save revision</button>
+            <button id="add-note" aria-controls="decision-form" aria-expanded="false">
+              Add a note or reject
+            </button>
+            <div id="decision-form" hidden>
+              <div id="edits" hidden></div>
+              <label for="note" id="reason">Review note</label>
+              <textarea
+                id="note"
+                rows="2"
+                minlength="1"
+                maxlength="2400"
+                placeholder="Record findings or explain a correction"
+              ></textarea>
+              <div class="row" id="actions">
+                <button class="bordered danger" id="reject">Reject</button>
+                <button class="primary wide" id="approve" data-icon="check">Approve sheet</button>
+              </div>
+              <div class="row" id="editing" hidden>
+                <button class="bordered" id="discard">Discard</button>
+                <button class="primary wide" id="save" data-icon="save">Save revision</button>
+              </div>
             </div>
           </div>
           <div id="readOnly" hidden></div>
+          <button id="download" class="primary" data-icon="download" disabled hidden>
+            Export approved ZIP
+          </button>
         </aside>
       </section>
     </main>
@@ -212,7 +248,7 @@
     </section>
     <dialog id="drawer" class="drawer">
       <div class="panel-title">
-        <h2>Sheet queue</h2>
+        <h2>Sheet queue <span id="count"></span></h2>
         <button class="icon" data-close data-icon="close" aria-label="Close queue"></button>
       </div>
       <div class="search">
@@ -275,12 +311,72 @@
         </div>
       </form>
     </dialog>
-    <dialog id="stats">
+
+    <dialog id="evals" aria-labelledby="ev-title">
       <div class="panel-title">
-        <h2>Workspace metrics</h2>
-        <button data-close data-icon="close" class="icon" aria-label="Close"></button>
+        <h2 id="ev-title">Reports</h2>
+        <button data-close data-icon="close" class="icon" aria-label="Close reports"></button>
       </div>
-      <div class="dialog-body" id="numbers"></div>
+      <div class="report-nav" role="group" aria-label="Report view">
+        <button data-report="pilot">NY2 pilot</button>
+        <button data-report="library">Metric library</button>
+        <button data-report="usage">Workspace</button>
+      </div>
+      <section class="ev-body" id="pilot" data-panel="pilot">
+        <div class="ev-flex">
+          <div>
+            <small id="ev-date"></small>
+            <h3>New York · Sheet 2</h3>
+          </div>
+          <label class="radius-control"
+            >Tolerance<select id="ev-radius" aria-label="Review tolerance"></select
+          ></label>
+        </div>
+        <div id="ev-review" aria-live="polite"></div>
+        <p class="review-note">
+          Candidates are connected differences large enough to fit a disk of the chosen radius. Inspect
+          narrow streets, breaks and false connections separately.
+        </p>
+        <div id="ev-targets" hidden aria-label="Locate fixed A03 comparison windows"></div>
+        <details id="pilot-more">
+          <summary>All runs &amp; original 5 px checks</summary>
+          <p id="ev-outside" class="ev-scope"></p>
+          <div id="ev-table"></div>
+          <p id="ev-gate"></p>
+          <p class="ev-scope">
+            * Archive excludes setup. A01–A03 measure queue to draft. One development sheet with
+            historical human labels. One run per version. No independent test or labor estimate.
+          </p>
+          <p id="ev-total"></p>
+        </details>
+      </section>
+      <section class="ev-body" id="library" data-panel="library" hidden>
+        <div class="ev-flex ev-filter">
+          <h3>Evaluation matrix</h3>
+          <span id="ev-result" aria-live="polite"></span>
+          <input
+            type="search"
+            id="ev-query"
+            aria-label="Find a metric"
+            placeholder="Search metrics or definitions"
+          />
+          <select id="ev-group" aria-label="Metric dimension"></select>
+          <button id="ev-clear">Clear</button>
+        </div>
+        <div id="ev-status" role="group" aria-label="Evidence type"></div>
+        <div id="ev-scroll" tabindex="0" aria-label="Metric definitions and observations">
+          <div id="ev-labels" class="ev-grid"></div>
+          <div id="ev-rows"></div>
+        </div>
+        <p class="ev-scope">
+          Open a metric for its definition and evidence in Chinese. A dash means no per-version reading.
+          Evidence counts describe coverage. They do not indicate a pass rate.
+        </p>
+      </section>
+      <section class="ev-body" id="stats" data-panel="usage" hidden>
+        <h3>Workspace usage</h3>
+        <div id="numbers"></div>
+      </section>
     </dialog>
     <dialog id="guide">
       <div class="panel-title">
@@ -293,12 +389,13 @@
           sheet. Inspect junctions, narrow lanes and places where buildings meet the street.
         </p>
         <p>
-          Open a numbered check to zoom to its location, then acknowledge it after inspection. For
+          Open a numbered check and choose Locate if available. Mark it reviewed after inspection. For
           checks without a precise location, inspect the named area on the scan.
         </p>
         <p>
-          Paint or erase to correct the mask. Save a revision with a reason and review the new mask
-          before approving. Only approved revisions are available as a verified delivery ZIP.
+          Use Edit mask to paint or erase. Open the layer menu to adjust opacity or compare available
+          boundaries. Save a revision with a reason and review the new mask before approving. Only
+          approved revisions are available as a verified delivery ZIP.
         </p>
         <dl class="keys">
           <dt>Pan, paint, erase</dt>

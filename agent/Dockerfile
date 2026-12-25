@@ -8,7 +8,7 @@ COPY streetops/ ./streetops/
 RUN uv sync --frozen --no-dev --no-editable
 
 FROM python:3.12-slim
-ENV PATH="/opt/streetops/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 STREETOPS_DATA=/var/lib/streetops
+ENV PATH="/opt/streetops/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 STREETOPS_DATA=/var/lib/streetops STREETOPS_PORT=8797
 RUN apt-get update && apt-get install -y --no-install-recommends libglib2.0-0 libgomp1 \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 streetops \

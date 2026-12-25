@@ -94,13 +94,21 @@ def validate_split(rows):
         for name in ["sheet", "scan_sha256", "city", "year"]:
             if not row.get(name):
                 raise ValueError("Missing split metadata")
+        if (row["source"] == "adjudicated_empty" and row.get("empty") is not True) or type(
+            row.get("empty")
+        ) is not bool:
+            raise ValueError("Require a valid reference class for each physical sheet")
         for kind, key in [
             ("sheet", row["sheet"]),
             ("scan", row["scan_sha256"]),
             ("neighborhood", (row["city"].strip().casefold(), str(row["year"]))),
         ]:
-            if assigned.setdefault((kind, key), split) != split:
-                raise ValueError(f"Split overlap by {kind}")
+            if (kind, key) in assigned:
+                if assigned[kind, key] != split:
+                    raise ValueError(f"Split overlap by {kind}")
+                if kind in ("sheet", "scan"):
+                    raise ValueError(f"Duplicate physical {kind} in release evidence")
+            assigned[kind, key] = split
         counts[split] += 1
     return dict(counts)
 

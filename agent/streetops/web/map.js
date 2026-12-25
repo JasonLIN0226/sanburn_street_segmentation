@@ -61,6 +61,7 @@ export class MapView {
     this.source = null
     this.mask = null
     this.native = false
+    this.comparing = false
     this.loading = false
     this.failed = false
     this.focused = null
@@ -70,6 +71,8 @@ export class MapView {
     this.key = false
     this.ctx.clearRect(0, 0, this.c.width, this.c.height)
     $("#mapState").textContent = ""
+    $("#layers").open = false
+    this.showTools(false)
     this.setTool("move")
   }
   async show(job, editable, revision = job.revision, preserve = false) {
@@ -125,22 +128,59 @@ export class MapView {
       this.changed()
     }
   }
+  async compareCenter() {
+    if (!this.job || this.strokes.length || this.loading || this.pointer) return
+    const generation = this.generation
+    this.setTool("move")
+    if (this.mode === "source") this.setMode("overlay")
+    if (!this.native) await this.fetchLevel(true)
+    if (generation !== this.generation || !this.native || this.failed) return
+    if (!this.images[2]) {
+      this.loading = true
+      this.changed()
+      $("#mapState").textContent = "Loading alternate…"
+      try {
+        const alternate = await this.load(this.url + "/layer/ink-center.png", this.abort.signal)
+        if (generation !== this.generation) {
+          alternate.close()
+          return
+        }
+        this.images[2] = alternate
+      } finally {
+        if (generation === this.generation) {
+          this.loading = false
+          $("#mapState").textContent = "Native pixels"
+          this.changed()
+        }
+      }
+    }
+    if (this.strokes.length || this.pointer) return
+    this.comparing = !this.comparing
+    this.mask = this.images[this.comparing ? 2 : 1]
+    this.setTool("move")
+    $("#mapState").textContent = this.comparing
+      ? "Ink center · Native pixels"
+      : "Inner bank · Native pixels"
+    this.changed()
+  }
   calcFit() {
     if (!this.job) return
-    this.fitZoom = Math.max(
-      0.001,
-      Math.min(
-        (this.w - (this.w < 540 ? 108 : 138)) / this.width,
-        (this.h - (this.w < 540 ? 126 : 140)) / this.height,
-        1,
-      ),
+    // Keep all four corners visible, including when a wide sheet sits under the toolbar.
+    const compact = this.w < 540
+    const stacked = Math.min(
+      (this.w - (compact ? 26 : 58)) / this.width,
+      (this.h - (compact ? 120 : 142)) / this.height,
     )
+    const alongside = Math.min((this.w - 470) / this.width, (this.h - 54) / this.height)
+    this.fitZoom = Math.max(0.001, Math.min(1, Math.max(stacked, alongside)))
+    this.inset = Math.max(0, Math.min(34, 270 - (this.w - this.fitZoom * this.width) / 2))
+    if (stacked >= alongside) this.inset = 0
   }
   fit() {
     if (!this.job) return
     this.calcFit()
     this.zoom = this.fitZoom
-    this.cx = this.width / 2
+    this.cx = this.width / 2 - this.inset / this.zoom
     this.cy = this.height / 2
     this.focused = null
     this.draw()
@@ -176,8 +216,16 @@ export class MapView {
     this.cy = v - (y - this.h / 2) / this.zoom
     this.draw()
   }
+  showTools(open) {
+    $("#tools").hidden = !open
+    $("#edit-toggle").setAttribute("aria-expanded", String(open))
+    $("#edit-toggle").classList.toggle("selected", open)
+    $("#edit-toggle").lastChild.textContent = open ? "Done" : "Edit mask"
+    if (!open && this.tool !== "move") this.setTool("move")
+  }
   setTool(value) {
-    if (value !== "move" && !this.editable) return
+    if (value !== "move" && (!this.editable || this.comparing)) return
+    if (value !== "move") this.showTools(true)
     this.tool = value
     this.c.classList.toggle("ink", value !== "move")
     if (value !== "move" && ["split", "source"].includes(this.mode)) this.setMode("overlay")
@@ -186,12 +234,13 @@ export class MapView {
     $$("[data-tool]").forEach((b) => {
       b.classList.toggle("selected", b.dataset.tool === value)
       b.setAttribute("aria-pressed", String(b.dataset.tool === value))
-      b.disabled = b.dataset.tool !== "move" && !this.editable
+      b.disabled = b.dataset.tool !== "move" && (!this.editable || this.comparing)
     })
     this.draw()
   }
   setMode(v) {
     this.mode = v
+    $("#mode-label").textContent = $('[data-mode="' + v + '"]').textContent.trim()
     if (["split", "source"].includes(v) && this.tool !== "move") this.setTool("move")
     $$("[data-mode]").forEach((b) => {
       b.classList.toggle("selected", b.dataset.mode === v)
@@ -466,7 +515,14 @@ export class MapView {
       $("#radius-value").value = this.radius + " px"
       this.draw()
     }
-    $$("[data-mode]").forEach((b) => (b.onclick = () => this.setMode(b.dataset.mode)))
+    $("#edit-toggle").onclick = () => this.showTools($("#tools").hidden)
+    $$("[data-mode]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          this.setMode(b.dataset.mode)
+          $("#layers").open = false
+        }),
+    )
     $$("[data-tool]").forEach((b) => (b.onclick = () => this.setTool(b.dataset.tool)))
     $("#fit").onclick = () => this.fit()
     $("#scale").onclick = () => this.changeZoom(1 / this.zoom)
@@ -494,6 +550,7 @@ export class MapView {
       }
       const keys = { 1: "overlay", 2: "source", 3: "mask", 4: "split" }
       if (Object.hasOwn(keys, k)) this.setMode(keys[k])
+      if (k === "escape" && !$("#layers").open && !$("#sheet-details").open) this.showTools(false)
       if (k === "v") this.setTool("move")
       if (k === "e") this.setTool("erase")
       if (k === "b") this.setTool("paint")
@@ -501,7 +558,7 @@ export class MapView {
       if (k === "m") $("#pins").click()
       if (k === "+" || k === "=") this.changeZoom(1.5)
       if (k === "-") this.changeZoom(1 / 1.5)
-      if (k === " " && !e.target.matches("button")) {
+      if (k === " " && !e.target.matches("button,summary")) {
         e.preventDefault()
         this.key = true
         this.draw()

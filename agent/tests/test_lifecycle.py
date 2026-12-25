@@ -293,3 +293,50 @@ def test_reduced_tiff_previews_on_archival_scans(tmp_path):
         writer.newFrame()
         Image.new("RGB", (18, 12), "black").save(writer, format="TIFF", tiffinfo={254: 1})
     assert artifacts.inspect_input(p) == ((180, 120), "TIFF")
+
+
+def test_late_receipt_unblocks_explicit_retry_only(live):
+    j = make(live, 100)
+    token = live.claim()["lease"]
+    ref = live.reserve(j, token, "read", "sig", 100)
+    expire(live, j)
+    assert live.claim() is None
+    assert live.job(j)["state"] == "needs_check"
+    assert live.settle(ref, "done", 53, {}, {"a": 1})
+    assert live.ledger()["spent"] == 53 and not live.ledger()["pending"]
+    assert live.job(j)["state"] == "failed"
+    assert live.claim() is None
+    with pytest.raises(Conflict):
+        live.reconcile(ref, "operator", 53, "double-settle")
+    live.control(j, "test", "retry")
+    assert live.claim()["id"] == j
+    assert live.cached(j, "read", "sig") == {"a": 1}
+
+
+def test_operating_metrics_distinguish_missing_from_zero(store, queued):
+    from streetops.metrics import prometheus
+
+    before = summary(store)["by_mode"]["replay"]
+    assert before["oldest_waiting_s"] is not None and before["oldest_review_s"] is None
+    assert run_one(store) == "review"
+    pending = summary(store)["by_mode"]["replay"]
+    assert pending["oldest_waiting_s"] is None and pending["oldest_review_s"] is not None
+    assert (
+        pending["mean_recorded_active_s"] is None and pending["mean_approved_edit_fraction"] is None
+    )
+    assert "streetops_mean_recorded_active_s{" not in prometheus(summary(store))
+    artifacts.decide(store, queued, "fixture", approval(store.revision(queued)))
+    data = summary(store)
+    current = data["by_mode"]["replay"]
+    assert current["oldest_review_s"] is None
+    assert current["active_review_samples"] == 1 and current["mean_recorded_active_s"] == 23
+    assert current["correction_samples"] == 1 and current["mean_approved_edit_fraction"] == 0
+    assert 'streetops_mean_recorded_active_s{mode="replay"} 23' in prometheus(data)
+
+
+def test_metric_detects_unclaimed_expiry(store, queued):
+    store.claim(queued)
+    expire(store, queued)
+    assert summary(store)["by_mode"]["replay"]["expired_leases"] == 1
+    assert run_one(store) == "review"
+    assert summary(store)["by_mode"]["replay"]["expired_leases"] == 0

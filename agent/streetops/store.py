@@ -371,6 +371,22 @@ class Store:
                     "usage": usage or {},
                 },
             )
+            if spent is not None:
+                # A receipt may arrive after a different worker recovered an expired lease.
+                # Only the last unresolved charge unlocks an explicit, checkpointed retry.
+                late = con.execute(
+                    """UPDATE jobs SET state='failed',updated=?,error=?
+                         WHERE id=? AND state='needs_check' AND NOT EXISTS
+                         (SELECT 1 FROM calls WHERE job=? AND spent IS NULL)""",
+                    (
+                        now,
+                        "Late charge settled after lease loss. Inspect before retry.",
+                        row["job"],
+                        row["job"],
+                    ),
+                )
+                if late.rowcount:
+                    self._event(con, row["job"], "system", "late_receipt", {"id": ref})
             if spent is not None and spent > row["reserved"]:
                 con.execute("UPDATE settings SET value=0 WHERE key='budget'")
                 self._event(con, row["job"], "system", "charge_above_reservation")

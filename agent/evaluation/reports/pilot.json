@@ -1,0 +1,172 @@
+{
+  "profile": "sanborn-pilot-v1",
+  "frozen_development_sheets": 1,
+  "inference_runs": 3,
+  "requests": 10,
+  "estimated_usd": 0.9427585,
+  "budget_usd": 50.0,
+  "available_usd": 49.0572415,
+  "pending_usd": 0.0,
+  "notes": [
+    "No independent human holdout, topology audit or labor study.",
+    "Historical time excludes setup. StreetOps pairs use enqueue to draft.",
+    "Each version ran once. Do not estimate p95 or repeated reliability from these data.",
+    "Rows labelled 同次诊断 share the parent calls and do not count as trials."
+  ],
+  "pairs": {
+    "ny2-a01": {
+      "legacy": {
+        "status": "fail",
+        "quality": false,
+        "efficiency": null,
+        "critical_defects_checked_and_clear": null,
+        "delta_cost_fraction": 0.4385006670774682,
+        "delta_latency_fraction": null
+      }
+    },
+    "ny2-a02": {
+      "legacy": {
+        "status": "fail",
+        "quality": false,
+        "efficiency": null,
+        "critical_defects_checked_and_clear": null,
+        "delta_cost_fraction": 0.7248901703143608,
+        "delta_latency_fraction": null
+      },
+      "ny2-a01": {
+        "status": "fail",
+        "quality": false,
+        "efficiency": false,
+        "critical_defects_checked_and_clear": null,
+        "delta_cost_fraction": 0.19908889150446915,
+        "delta_latency_fraction": 0.12972142361455344
+      }
+    },
+    "ny2-a03": {
+      "legacy": {
+        "status": "fail",
+        "quality": false,
+        "efficiency": null,
+        "critical_defects_checked_and_clear": null,
+        "delta_cost_fraction": -0.32633804181220405,
+        "delta_latency_fraction": null
+      },
+      "ny2-a01": {
+        "status": "incomplete",
+        "quality": true,
+        "efficiency": true,
+        "critical_defects_checked_and_clear": null,
+        "delta_cost_fraction": -0.5316915913869945,
+        "delta_latency_fraction": -0.08770571032021415
+      },
+      "ny2-a02": {
+        "status": "incomplete",
+        "quality": true,
+        "efficiency": true,
+        "critical_defects_checked_and_clear": null,
+        "delta_cost_fraction": -0.6094464622840182,
+        "delta_latency_fraction": -0.1924608398051863
+      }
+    }
+  },
+  "rows": [
+    [
+      "NEW_YORK_2 · 旧版",
+      "历史",
+      "历史人工稿",
+      0.9602668556568146,
+      0.5970494143294528,
+      324986,
+      14,
+      0.2456986,
+      154.06424841700937,
+      "同图基线",
+      "原执行时长不含准备。按本次标准价重算，未计入新预算。"
+    ],
+    [
+      "NEW_YORK_2 · A01",
+      "在线",
+      "历史人工稿",
+      0.9592924954170846,
+      0.5714989324141367,
+      321708,
+      5,
+      0.3534376,
+      161.392,
+      "像素未达标",
+      "分批观察再合并。入队至可审稿，未签收。"
+    ],
+    [
+      "NEW_YORK_2 · A02",
+      "在线",
+      "历史人工稿",
+      0.9582620327012621,
+      0.5553934296854303,
+      318534,
+      3,
+      0.4238031,
+      182.328,
+      "像素未达标",
+      "联合读图。费用包含一次参数修复。与 A01 计时范围一致。"
+    ],
+    [
+      "NEW_YORK_2 · A03",
+      "在线",
+      "历史人工稿",
+      0.9597300963252884,
+      0.5620151376967059,
+      249749,
+      2,
+      0.1655178,
+      147.237,
+      "像素未达标",
+      "共享图块前缀，按预注册内缘评分。未完成人工签收。"
+    ],
+    [
+      "NEW_YORK_2 · A03 墨线",
+      "同次诊断",
+      "历史人工稿",
+      0.9586819105792149,
+      0.558001845916065,
+      312341,
+      null,
+      null,
+      null,
+      "备用边界",
+      "共享同一组模型输出。此行不参与主判定，不重复计费。"
+    ],
+    [
+      "CAMDEN · 1885 · 16",
+      "回放",
+      "存档几何",
+      null,
+      null,
+      null,
+      0,
+      0,
+      4.068,
+      "待人工复核",
+      "离线执行，仅测流程和像素重建。无独立人工分数。"
+    ]
+  ],
+  "release_evidence": {
+    "observed": {
+      "heldout_positive": 0,
+      "heldout_empty": 0,
+      "heldout_cities": 0,
+      "timing_cases": 1,
+      "repeats": 1
+    },
+    "missing": [
+      "heldout_positive",
+      "heldout_empty",
+      "heldout_cities",
+      "timing_cases",
+      "repeats",
+      "blind_reference",
+      "human_workstudy"
+    ],
+    "review_eligible": false
+  },
+  "release": "blocked"
+}

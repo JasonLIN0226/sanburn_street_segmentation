@@ -1,0 +1,90 @@
+{
+  "model": "gpt-6.2-sol",
+  "currency": "USD",
+  "price_scope": "Standard, at most 272k input tokens, per request",
+  "date": "2026-12-25",
+  "usd_per_million": {
+    "ordinary": 2.0,
+    "read": 0.1,
+    "write_30m": 2.5,
+    "write_12h": 5.0,
+    "output": 10.0
+  },
+  "historical_usage_sha256": "8c77f2452b92cc976b401c9cee46895c29ceb9e198fea11953689ee2a8b1ebb6",
+  "arms": {
+    "legacy": {
+      "tokens": {
+        "ordinary": 42,
+        "read": 412071,
+        "write_30m": 56035,
+        "write_12h": 0,
+        "output": 6432
+      },
+      "usd": {
+        "ordinary": 8.4e-05,
+        "read": 0.0412071,
+        "write_30m": 0.1400875,
+        "write_12h": 0.0,
+        "output": 0.06432
+      },
+      "total": 0.2456986,
+      "requests": 14
+    },
+    "ny2-a01": {
+      "tokens": {
+        "ordinary": 630,
+        "read": 1951,
+        "write_30m": 105605,
+        "write_12h": 0,
+        "output": 8797
+      },
+      "usd": {
+        "ordinary": 0.00126,
+        "read": 0.0001951,
+        "write_30m": 0.2640125,
+        "write_12h": 0.0,
+        "output": 0.08797
+      },
+      "total": 0.3534376,
+      "requests": 5
+    },
+    "ny2-a02": {
+      "tokens": {
+        "ordinary": 378,
+        "read": 2496,
+        "write_30m": 131535,
+        "write_12h": 0,
+        "output": 9396
+      },
+      "usd": {
+        "ordinary": 0.000756,
+        "read": 0.0002496,
+        "write_30m": 0.3288375,
+        "write_12h": 0.0,
+        "output": 0.09396
+      },
+      "total": 0.4238031,
+      "requests": 3
+    },
+    "ny2-a03": {
+      "tokens": {
+        "ordinary": 5163,
+        "read": 41993,
+        "write_30m": 41997,
+        "write_12h": 0,
+        "output": 4600
+      },
+      "usd": {
+        "ordinary": 0.010326,
+        "read": 0.0041993,
+        "write_30m": 0.1049925,
+        "write_12h": 0.0,
+        "output": 0.046
+      },
+      "total": 0.1655178,
+      "requests": 2
+    }
+  },
+  "pilot_estimated_usd": 0.9427585,
+  "pilot_limit_usd": 50.0
+}

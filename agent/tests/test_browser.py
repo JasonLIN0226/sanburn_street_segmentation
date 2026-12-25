@@ -23,12 +23,17 @@ pytestmark = [
 
 
 @pytest.fixture
-def local_web(tmp_path):
+def local_web(tmp_path, request, scan, inventory, make_alternative):
     # Bind the port before starting the background service to avoid a port allocation race.
     cfg = Settings(tmp_path / "ui-test")
     app = create_app(cfg, embedded=True)
-    job = example(app.state.store, "fixture", "ui-1")
-    assert run_one(app.state.store, job) == "review"
+    if getattr(request, "param", None) == "alternate":
+        from streetops.store import Store
+
+        job = make_alternative(Store(Settings(cfg.data, live=True)), scan, inventory)
+    else:
+        job = example(app.state.store, "fixture", "ui-1")
+        assert run_one(app.state.store, job) == "review"
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     port = s.getsockname()[1]
@@ -78,32 +83,94 @@ def test_review_controls_and_versions(local_web, tmp_path, scan, envelope):
             expect(ui("#nroads")).to_have_text("17")
             expect(ui("#mapState")).to_have_text("Preview")
             expect(ui("#download")).to_be_disabled()
+            expect(ui("#download")).to_be_hidden()
+            expect(ui("#note")).to_be_hidden()
+            expect(ui("#tools")).to_be_hidden()
+            expect(ui(".check-body:visible")).to_have_count(1)
             shot("workspace")
-            ui("#activity").click()
+            ui("#ev-open").click()
+            expect(ui("#ev-radius")).to_have_value("15")
+            expect(ui("#ev-review")).to_contain_text("91.90%")
+            expect(ui("#ev-review")).to_contain_text("4 regions")
+            expect(ui("#ev-review")).to_contain_text("1 extra · 3 missing")
+            expect(ui("#ev-table")).to_be_hidden()
+            expect(ui("#ev-targets")).to_be_hidden()
+            expect(ui("#ev-query")).to_be_hidden()
+            shot("evals")
+            for value, expected in [(5, "56.20%"), (10, "85.27%"), (20, "96.60%"), (15, "91.90%")]:
+                ui("#ev-radius").select_option(str(value))
+                expect(ui("#ev-review")).to_contain_text(expected)
+            ui('[data-report="usage"]').click()
             expect(ui("#stats")).to_be_visible()
             page.keyboard.press("Escape")
-            for width in [390, 840, 1440]:
+            ui("#ev-open").click()
+            expect(ui("#evals")).to_be_visible()
+            ui("#pilot-more summary").click()
+            expect(ui("#ev-outside")).to_contain_text("28,178")
+            expect(ui("#ev-gate")).to_contain_text("Release blocked")
+            expect(ui(".ev-row")).to_have_count(45)
+            expect(ui("#ev-table tbody tr")).to_have_count(4)
+            expect(ui("#ev-total")).to_contain_text("$0.9428")
+            ui('[data-report="library"]').click()
+            ui('[data-code="Q06"] summary').click()
+            expect(ui('[data-code="Q06"] dd').first).to_be_visible()
+            expect(ui('[data-code="Q06"] dd').first).to_be_in_viewport()
+            shot("matrix")
+            ui("#ev-group").select_option("Cost")
+            expect(ui(".ev-row")).to_have_count(7)
+            ui('#ev-status button[data-value="缺少证据"]').click()
+            expect(ui(".ev-row")).to_have_count(2)
+            ui("#ev-query").fill("C02")
+            expect(ui(".ev-row")).to_have_count(1)
+            expect(ui(".ev-row .ev-value").last).to_have_text("—")
+            ui("#ev-query").fill("unknown metric 42")
+            expect(ui(".ev-row")).to_have_count(0)
+            ui("#ev-clear").click()
+            expect(ui(".ev-row")).to_have_count(45)
+            page.set_viewport_size({"width": 390, "height": 845})
+            ui("#ev-query").fill("缓存")
+            expect(ui('[data-code="C07"]')).to_be_visible()
+            ui('[data-code="C07"] summary').click()
+            shot("evals-mobile")
+            assert ui("#evals").evaluate("el=>el.scrollWidth<=el.clientWidth")
+            page.keyboard.press("Escape")
+            for width in [320, 375, 390, 430, 770, 840, 910, 1024, 1440]:
                 page.set_viewport_size({"width": width, "height": 845})
                 assert page.locator("body").evaluate("el=>el.scrollWidth<=window.innerWidth")
                 if width == 390:
                     shot("mobile")
             for mode in ["source", "mask", "split", "overlay"]:
+                ui("#layers > summary").click()
                 ui(f'[data-mode="{mode}"]').click()
                 expect(ui(f'[data-mode="{mode}"]')).to_have_attribute("aria-pressed", "true")
+            ui("#sheet-details > summary").click()
             ui('[data-tab="roads"]').click()
             expect(ui(".road")).to_have_count(17)
+            ui("#sheet-details > summary").click()
             ui('[data-tab="trace"]').click()
             expect(ui(".trace")).to_be_visible()
-            ui('[data-tab="checks"]').click()
+            ui("#back-checks").click()
             ui('[data-focus="0"]').click()
             expect(ui("#mapState")).to_have_text("Native pixels", timeout=30000)
             shot("junction")
+            page.keyboard.press("b")
+            expect(ui("#tools")).to_be_visible()
+            expect(ui("#brush")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(ui("#brush")).to_be_hidden()
+            expect(ui("#tools")).to_be_hidden()
+            ui("#edit-toggle").click()
             ui('[data-tool="erase"]').click()
             box = ui("#map").bounding_box()
             x = box["x"] + box["width"] * 0.48
             y = box["y"] + box["height"] * 0.32
             page.mouse.click(x, y)
             expect(ui("#save")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(ui("#tools")).to_be_hidden()
+            expect(ui("#save")).to_be_visible()
+            ui("#edit-toggle").click()
+            ui('[data-tool="erase"]').click()
             ui("#undo").click()
             expect(ui("#save")).to_be_hidden()
             page.mouse.move(x, y)
@@ -121,9 +188,11 @@ def test_review_controls_and_versions(local_web, tmp_path, scan, envelope):
             ui("#version").click()
             expect(ui("#version")).to_contain_text("Viewing v2")
             expect(ui("#mapState")).to_have_text("Native pixels", timeout=30000)
+            ui("#add-note").click()
             ui("#note").fill("Synthetic approval inside the test workspace.")
             expect(ui("#approve")).to_be_disabled()
             for check in ui("[data-ack]").all():
+                expect(check).to_be_visible()
                 check.check()
             ui("#approve").click()
             ui("#confirm-yes").click()
@@ -151,5 +220,44 @@ def test_review_controls_and_versions(local_web, tmp_path, scan, envelope):
             expect(ui(".job")).to_have_count(2)
             assert not errors and all(r.startswith((url, "blob:", "data:")) for r in requests)
             assert store.ledger()["requests"] == 0
+        finally:
+            browser.close()
+
+
+@pytest.mark.parametrize("local_web", ["alternate"], indirect=True)
+def test_boundary_comparison_is_explicit(local_web):
+    from playwright.sync_api import expect, sync_playwright
+
+    url, store, job = local_web
+    errors = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch(
+            channel=os.getenv("STREETOPS_BROWSER_CHANNEL", "chrome"), headless=True
+        )
+        try:
+            page = browser.new_page(viewport=dict(width=1320, height=920))
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(url)
+            ui = page.locator
+            expect(ui("#boundary")).to_be_enabled()
+            ui("#layers > summary").click()
+            ui("#boundary").click()
+            expect(ui("#mapState")).to_contain_text("Ink center")
+            expect(ui("#approve")).to_be_hidden()
+            expect(ui("#save")).to_be_disabled()
+            expect(ui('[data-tool="erase"]')).to_be_disabled()
+            ui("#discard").click()
+            expect(ui("#mapState")).to_contain_text("Inner bank")
+            expect(ui("#save")).to_be_hidden()
+            ui("#layers > summary").click()
+            ui("#boundary").click()
+            ui("#note").fill("Prefer ink center for fixture")
+            ui("#save").click()
+            ui("#confirm-yes").click()
+            expect(ui("#version")).to_contain_text("Viewing v2")
+            expect(ui("#boundary")).to_be_hidden()
+            assert store.revision(job)["rev"] == 2
+            assert store.decision(job) is None
+            assert not errors and store.ledger()["requests"] == 0
         finally:
             browser.close()

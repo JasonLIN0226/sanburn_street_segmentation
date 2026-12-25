@@ -1,0 +1,121 @@
+{
+  "scope": "Development only, fixed A01/A02 proposals on a single nonblind scan",
+  "new_inference": false,
+  "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+  "arms": {
+    "ny2-a01": {
+      "before": {
+        "iou": 0.9592924954170846,
+        "precision": 0.9671101253822445,
+        "recall": 0.9916438952539124,
+        "boundary_f1_2": 0.27206223789123424,
+        "boundary_f1_5": 0.5714989324141367,
+        "boundary_f1_10": 0.8487660400536748,
+        "fp": 321708,
+        "fn": 79712
+      },
+      "after": {
+        "iou": 0.9618034869304201,
+        "precision": 0.9739956564960022,
+        "recall": 0.9871524050899362,
+        "boundary_f1_2": 0.2720206225915075,
+        "boundary_f1_5": 0.6110332075984632,
+        "boundary_f1_10": 0.861239295795008,
+        "fp": 251416,
+        "fn": 122558
+      },
+      "delta": {
+        "iou": 0.0025109915133354477,
+        "precision": 0.00688553111375767,
+        "recall": -0.004491490163976208,
+        "boundary_f1_2": -4.1615299726738275e-05,
+        "boundary_f1_5": 0.039534275184326506,
+        "boundary_f1_10": 0.012473255741333178,
+        "fp": -70292,
+        "fn": 42846
+      },
+      "boundary": {
+        "rule": "inner-bank-v1",
+        "passes_px": [
+          56098,
+          46924,
+          10116
+        ],
+        "removed_px": 113138,
+        "before_components_holes": [
+          2,
+          3
+        ],
+        "after_components_holes": [
+          2,
+          3
+        ],
+        "fallback": false
+      },
+      "source_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29"
+    },
+    "ny2-a02": {
+      "before": {
+        "iou": 0.9582620327012621,
+        "precision": 0.9673800039979551,
+        "recall": 0.9902598420252567,
+        "boundary_f1_2": 0.27814527797418837,
+        "boundary_f1_5": 0.5553934296854303,
+        "boundary_f1_10": 0.8349915573547809,
+        "fp": 318534,
+        "fn": 92915
+      },
+      "after": {
+        "iou": 0.9603061372490138,
+        "precision": 0.9739963734758389,
+        "recall": 0.9855744187799345,
+        "boundary_f1_2": 0.27507070666485267,
+        "boundary_f1_5": 0.5825351489933392,
+        "boundary_f1_10": 0.8477756445318544,
+        "fp": 251007,
+        "fn": 137611
+      },
+      "delta": {
+        "iou": 0.002044104547751724,
+        "precision": 0.006616369477883799,
+        "recall": -0.004685423245322284,
+        "boundary_f1_2": -0.003074571309335694,
+        "boundary_f1_5": 0.027141719307908985,
+        "boundary_f1_10": 0.012784087177073467,
+        "fp": -67527,
+        "fn": 44696
+      },
+      "boundary": {
+        "rule": "inner-bank-v1",
+        "passes_px": [
+          56371,
+          46597,
+          9255
+        ],
+        "removed_px": 112223,
+        "before_components_holes": [
+          1,
+          3
+        ],
+        "after_components_holes": [
+          1,
+          3
+        ],
+        "fallback": false
+      },
+      "source_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29"
+    }
+  },
+  "recorded_repair": {
+    "arm": "ny2-a02",
+    "observed_road_ids": 7,
+    "roads": 7,
+    "extra_non_roads_retained_for_review": 2,
+    "pixel_differences_without_repair": 0,
+    "total_pixels": 47789040,
+    "actual_repair_usd": 0.1481891,
+    "counterfactual_first_two_calls_usd": 0.275614,
+    "note": "The entire repair was paid. Exact pixel equality concerns rasterization only. Explanations and alerts can differ."
+  },
+  "both_development_checks_pass": true
+}

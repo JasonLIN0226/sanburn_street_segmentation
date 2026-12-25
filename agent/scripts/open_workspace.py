@@ -12,6 +12,7 @@ from contextlib import closing
 import uvicorn
 
 from streetops.api import create_app
+from streetops.cli import WEB_PORT
 from streetops.config import Settings, default_data
 
 
@@ -19,7 +20,7 @@ def main():
     os.umask(0o077)
     with closing(socket.socket()) as sock:
         try:
-            sock.bind(("127.0.0.1", 8797))
+            sock.bind(("127.0.0.1", WEB_PORT))
         except OSError:
             sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -41,7 +42,11 @@ def main():
             flush=True,
         )
         threading.Thread(target=ready, daemon=True).start()
-        server.run(sockets=[sock])
+        try:
+            server.run(sockets=[sock])
+        except KeyboardInterrupt:
+            # Uvicorn re-raises SIGINT after orderly shutdown on recent versions.
+            print("StreetOps stopped.", flush=True)
 
 
 if __name__ == "__main__":

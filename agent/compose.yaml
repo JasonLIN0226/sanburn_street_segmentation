@@ -25,7 +25,7 @@ services:
     command: ["serve", "--no-worker", "--demo"]
     secrets: [users]
     ports:
-      - "127.0.0.1:8797:8797"
+      - "127.0.0.1:18977:8797"
     healthcheck:
       test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8797/healthz',timeout=4).close()"]
       interval: 12s

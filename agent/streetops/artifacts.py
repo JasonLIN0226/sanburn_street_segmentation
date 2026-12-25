@@ -163,6 +163,7 @@ def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=No
         config = {
             "workflow": workflow_version(),
             "format": fmt,
+            "surface": bool(mode == "initial" and store.settings.surface),
             "geo": geo_info(path) if fmt == "TIFF" else None,
             "model": MODEL if mode != "replay" else None,
             "route": (
@@ -242,6 +243,8 @@ def build_revision(
     qa=None,
     edits=None,
     previous=None,
+    center=None,
+    surface=None,
 ):
     job = item["id"]
     if mask.dtype != np.uint8 or mask.shape != (image.height, image.width):
@@ -259,6 +262,15 @@ def build_revision(
         else:
             # A revision has its own immutable directory and shares an immutable scan.
             os.link(previous / "source.png", target / "source.png")
+        if center is not None:
+            if (
+                not surface
+                or surface["fallback"]
+                or np.count_nonzero(center != mask) != surface["removed_px"]
+                or np.any(mask > center)
+            ):
+                raise ValueError("Invalid inner-bank comparison")
+            Image.fromarray(center).save(target / "ink-center.png")
         imask = Image.fromarray(mask)
         imask.save(target / "mask.png")
         (target / "labelme.json").write_bytes(json_bytes(labelme(mask)))
@@ -287,6 +299,8 @@ def build_revision(
             "size_wh": list(image.size),
             "geometry_role": "pre-edit proposal" if previous else "agent proposal",
             "review_origin": "human_edit" if previous else item["mode"],
+            "boundary_info": surface,
+            "has_ink_center": center is not None,
         }
         (target / "inventory.json").write_bytes(json_bytes(inventory))
         (target / "review.json").write_bytes(
@@ -301,6 +315,7 @@ def build_revision(
             "workflow": item["config"]["workflow"],
             "mode": item["mode"],
             "geo": geo,
+            "has_ink_center": center is not None,
             "size_wh": list(image.size),
             "files": files,
         }
@@ -328,6 +343,8 @@ def verify(store, job, record, filename=None):
             raise Conflict("Manifest has changed")
         data = json.loads((root / "manifest.json").read_bytes())
         expected = MANDATORY | ({"mask.tif"} if data["geo"] else set())
+        if data.get("has_ink_center"):
+            expected = expected | {"ink-center.png"}
         if (
             data["job"] != job
             or data["revision"] != record["rev"]
@@ -335,7 +352,9 @@ def verify(store, job, record, filename=None):
             or data["files"]["mask.png"] != record["mask"]
         ):
             raise Conflict("Manifest not bound to this candidate")
-        if filename and filename not in PUBLIC_FILES:
+        if filename and filename not in PUBLIC_FILES | (
+            {"ink-center.png"} if data.get("has_ink_center") else set()
+        ):
             raise KeyError("Unknown artifact")
         for name in [filename] if filename else expected:
             if digest(root / name) != data["files"][name]:
@@ -356,7 +375,17 @@ def correct(store, job, actor, change: Correction):
         raise Conflict("Cannot edit a stale candidate")
     folder = verify(store, job, record)
     mask = load_mask(folder / "mask.png").astype(np.uint8) * 255
-    edited = apply_strokes(mask, change.strokes)
+    if change.use_ink_center:
+        if not record["meta"].get("has_ink_center"):
+            raise Conflict("No ink-center alternative exists for this draft")
+        edited = (
+            load_mask(verify(store, job, record, "ink-center.png") / "ink-center.png").astype(
+                np.uint8
+            )
+            * 255
+        )
+    else:
+        edited = apply_strokes(mask, change.strokes)
     initial = store.revision(job, 1)
     original = load_mask(verify(store, job, initial, "mask.png") / "mask.png")
     union = int(np.count_nonzero(original | (edited > 0)))
@@ -364,13 +393,18 @@ def correct(store, job, actor, change: Correction):
         "prior_mask": record["mask"],
         "initial_mask": initial["mask"],
         "reason": change.reason,
+        "operation": "ink_center" if change.use_ink_center else "brush",
         "strokes": [x.model_dump() for x in change.strokes],
         "added": int(np.count_nonzero(edited > mask)),
         "removed": int(np.count_nonzero(mask > edited)),
         "changed_vs_initial": int(np.count_nonzero(original != (edited > 0))),
         "union_with_initial": union,
     }
-    alerts = [a for a in record["meta"]["alerts"] if a["kind"] not in ("edited", "empty", "extent")]
+    alerts = [
+        a
+        for a in record["meta"]["alerts"]
+        if a["kind"] not in ("edited", "empty", "extent", "boundary")
+    ]
     alerts.append({"kind": "edited", "description": change.reason, "box": None})
     if not edited.any():
         alerts.append(
@@ -444,6 +478,8 @@ def verify_bundle(stream):
         doc = json.loads(manifest)
         approval = json.loads(z.read("acceptance.json"))
         expected = MANDATORY | ({"mask.tif"} if doc["geo"] else set())
+        if doc.get("has_ink_center"):
+            expected = expected | {"ink-center.png"}
         if (
             set(doc["files"]) != expected
             or len(infos) != len(expected) + 2

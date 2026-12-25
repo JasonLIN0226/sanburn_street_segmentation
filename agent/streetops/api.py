@@ -162,6 +162,11 @@ def create_app(settings: Settings | None = None, *, embedded=True, seed=False):
             "workflow": workflow_version(),
         }
 
+    @app.get("/api/pilot")
+    def pilot():
+        # Versioned, redacted evidence. No access to the worker, active jobs or private labels.
+        return FileResponse(ROOT / "pilot-card.json", media_type="application/json")
+
     @app.get("/api/summary")
     def stats():
         return summary(store)
@@ -174,6 +179,8 @@ def create_app(settings: Settings | None = None, *, embedded=True, seed=False):
     def jobs(limit: int = 100, offset: int = 0):
         if not 1 <= limit <= 200 or offset < 0:
             raise ValueError("Invalid page size or offset")
+        from .metrics import trial_label
+
         rows = store.jobs(limit + 1, offset)
         if rows:
             with store.connection() as con:
@@ -182,7 +189,7 @@ def create_app(settings: Settings | None = None, *, embedded=True, seed=False):
                 details = {
                     e["id"]: dict(e)
                     for e in con.execute(
-                        f"""SELECT id,json_extract(config,'$.workflow') AS workflow,
+                        f"""SELECT id,idem,json_extract(config,'$.workflow') AS workflow,
                   COALESCE(json_extract(config,'$.route'),CASE WHEN mode='replay' THEN 'replay' ELSE 'staged' END) AS route
                   FROM jobs WHERE id IN ({placeholders})""",
                         ids,
@@ -190,6 +197,8 @@ def create_app(settings: Settings | None = None, *, embedded=True, seed=False):
                 }
             for e in rows:
                 e.update(details[e["id"]])
+                e["trial_label"] = trial_label(e)
+                del e["idem"]
         return {
             "jobs": [
                 {
@@ -265,7 +274,7 @@ def create_app(settings: Settings | None = None, *, embedded=True, seed=False):
         )
 
     @app.get("/api/jobs/{job}/revisions/{rev}/layer/{name}")
-    def layer(job: str, rev: int, name: Literal["mask.png", "preview-mask.png"]):
+    def layer(job: str, rev: int, name: Literal["mask.png", "preview-mask.png", "ink-center.png"]):
         """Browser-only, indexed-color PNG with transparent background. Keep binary exports intact."""
         import io
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 from .masks import validate_size
 
@@ -132,8 +132,15 @@ class Stroke(Model):
 class Correction(Model):
     revision: int
     mask_sha256: Id
-    strokes: list[Stroke] = Field(min_length=1, max_length=128)
+    strokes: list[Stroke] = Field(default_factory=list, max_length=128)
     reason: Text
+    use_ink_center: bool = False
+
+    @model_validator(mode="after")
+    def one_operation(self):
+        if self.use_ink_center == bool(self.strokes):
+            raise ValueError("Choose either a boundary switch or brush strokes")
+        return self
 
 
 class Decision(Model):
@@ -141,7 +148,7 @@ class Decision(Model):
     mask_sha256: Id
     action: Literal["approve", "reject"]
     note: Text
-    acknowledged: list[Id] = Field(max_length=1000)
+    acknowledged: list[Id] = Field(max_length=2200)
     active_seconds: int | None = Field(default=None, ge=1, le=86400)
 
 
@@ -202,12 +209,12 @@ def check_plan(plan: Plan, notes: list[Observation], size: tuple[int, int]) -> d
     if not set(aliases) <= used:
         raise ValueError("Alias names must appear in observations")
     dismissed = {i.id for i in plan.dismissed}
-    if (
-        len(dismissed) != len(plan.dismissed)
-        or not dismissed <= used
-        or dismissed & (ids | set(aliases))
-    ):
+    if len(dismissed) != len(plan.dismissed) or dismissed & (ids | set(aliases)):
         raise ValueError("Only distinct, unassigned draft IDs may be dismissed")
+    # An additional non-road observation is legal even if no tile proposed it as
+    # a road. It becomes a human review item; it cannot hide an unmapped tile ID.
+    if len(plan.unresolved) + len(plan.dismissed) > 200:
+        raise ValueError("Too many combined review items")
     missing = {aliases.get(s, s) for s in used} - ids - dismissed
     if missing:
         raise ValueError(

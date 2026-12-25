@@ -28,3 +28,5 @@ node_modules/
 !evaluation/data/
 !evaluation/data/legacy-*.csv
 !evaluation/data/legacy-duration.json
+
+outputs/

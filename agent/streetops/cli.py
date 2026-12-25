@@ -12,11 +12,13 @@ import sys
 from pathlib import Path
 
 from . import artifacts
-from .config import USD, Settings, dollars, workflow_version
-from .evaluation import evaluate_manifest
+from .config import USD, Settings, default_data, dollars, workflow_version
+from .evaluation import DEFAULT_REVIEW_PX, REVIEW_RADII, SOURCES, evaluate_manifest, evaluate_pair
 from .masks import digest, json_bytes
 from .metrics import public_job, summary
 from .store import Conflict, Store
+
+WEB_PORT = 18977
 
 
 def parser():
@@ -24,7 +26,12 @@ def parser():
     p.add_argument("--data", type=Path, help="Use this local workspace and budget ledger")
     cmds = p.add_subparsers(required=True, dest="cmd")
     web = cmds.add_parser("serve", help="Serve the local review console")
-    web.add_argument("--port", type=int)
+    web.add_argument(
+        "--port",
+        type=int,
+        default=os.getenv("STREETOPS_PORT", str(WEB_PORT)),
+        help=f"Web UI port (default {WEB_PORT}, or STREETOPS_PORT)",
+    )
     web.add_argument("--no-worker", action="store_true")
     web.add_argument(
         "--demo", action="store_true", help="Queue a free example only on an empty workspace"
@@ -55,6 +62,32 @@ def parser():
     grade = cmds.add_parser("evaluate", help="Grade a frozen local manifest offline")
     grade.add_argument("manifest", type=Path)
     grade.add_argument("--out", type=Path)
+    single = cmds.add_parser(
+        "grade", help="Grade the immutable first draft locally without sending labels to the agent"
+    )
+    for command in (grade, single):
+        command.add_argument(
+            "--review-px",
+            type=int,
+            choices=REVIEW_RADII,
+            default=DEFAULT_REVIEW_PX,
+            help="Native-pixel review radius (default %(default)s); no automatic release decision",
+        )
+    single.add_argument("job")
+    single.add_argument("reference", type=Path, help="Native LabelMe st1 mask, binary PNG, or TIFF")
+    single.add_argument(
+        "--source", required=True, choices=SOURCES, help="How this reference was produced"
+    )
+    single.add_argument("--policy", required=True, help="Frozen annotation guideline identifier")
+    single.add_argument(
+        "--expected-scan-sha256", help="Digest recorded alongside the human reference"
+    )
+    single.add_argument(
+        "--anchors", type=Path, help="Local JSON array of native [[x,y],[x,y]] pairs"
+    )
+    single.add_argument(
+        "--out", type=Path, help="Write a fresh, path-free scorecard outside the workspace"
+    )
     seal = cmds.add_parser("bind", help="Bind trusted, matching archived geometry to its source")
     seal.add_argument("scan", type=Path)
     seal.add_argument("inventory", type=Path)
@@ -69,8 +102,77 @@ def parser():
 
 
 def execute(args):
+    if args.cmd == "grade":
+        # This is a separate, local-only process. Do not accept live credentials or user registry settings.
+        target = (
+            args.data or Path(os.environ.get("STREETOPS_DATA") or default_data())
+        ).expanduser()
+        if not (target / "streetops.sqlite3").is_file():
+            raise ValueError("No existing workspace at this location")
+        store = Store(Settings(data=target))
+        original = store.job(args.job)
+        current = store.revision(args.job, 1)
+        path = artifacts.verify(store, args.job, current)
+        if (
+            digest(store.cases / args.job / "input") != original["source"]
+            or current["meta"]["source_sha256"] != original["source"]
+        ):
+            raise Conflict("Unknown or changed source")
+        if args.expected_scan_sha256 and args.expected_scan_sha256 != original["source"]:
+            raise ValueError("Annotation does not match this job's scan")
+        if args.out and args.out.resolve().is_relative_to(store.root):
+            raise ValueError("Keep offline grades outside the worker data directory")
+        if not args.policy.strip():
+            raise ValueError("A non-empty annotation policy is required")
+        anchors = []
+        if args.anchors:
+            anchors = json.loads(args.anchors.read_bytes())
+            if (
+                not isinstance(anchors, list)
+                or not 1 <= len(anchors) <= 50000
+                or any(
+                    not isinstance(pair, list)
+                    or len(pair) != 2
+                    or any(not isinstance(pt, list) or len(pt) != 2 for pt in pair)
+                    for pair in anchors
+                )
+            ):
+                raise ValueError("Anchors must be 1 to 50,000 point pairs")
+        scores = evaluate_pair(
+            path / "mask.png",
+            args.reference,
+            source=args.source,
+            sheet=original["name"],
+            scan_sha256=original["source"],
+            policy=args.policy.strip(),
+            split="fixture" if args.source in ("synthetic", "replay") else "dev",
+            anchors=anchors,
+            review_px=args.review_px,
+        )
+        job = public_job(store, args.job)
+        result = {
+            "job": job["id"],
+            "workflow": job["workflow"],
+            "mode": job["mode"],
+            "revision_scored": 1,
+            "latest_revision": job["revision"],
+            "manifest_sha256": current["manifest"],
+            "scan_binding": "external_digest" if args.expected_scan_sha256 else "operator_asserted",
+            "anchors_sha256": digest(args.anchors) if args.anchors else None,
+            "api_estimated_usd": job["spent_usd"],
+            "pending_usd": job["pending_usd"],
+            "requests": job["requests"],
+            "to_draft_s": job["metrics"]["to_draft_s"],
+            "trajectory_pass": job["metrics"]["trajectory_pass"],
+            "scores": scores,
+            "release_decision": None,
+        }
+        if args.out:
+            with args.out.open("xb") as out:
+                out.write(json_bytes(result) + b"\n")
+        return result
     if args.cmd == "evaluate":
-        result = evaluate_manifest(args.manifest)
+        result = evaluate_manifest(args.manifest, review_px=args.review_px)
         if args.out:
             args.out.write_bytes(json_bytes(result) + b"\n")
             return result["summary"]
@@ -93,7 +195,9 @@ def execute(args):
             raise ValueError("Use a high-entropy ASCII token without whitespace")
         return {"token_sha256": hashlib.sha256(token.encode()).hexdigest()}
     changes = {"data": args.data} if args.data else {}
-    if getattr(args, "port", None):
+    if getattr(args, "port", None) is not None:
+        if not 0 <= args.port <= 65535:
+            raise ValueError("Port must be between 0 and 65535")
         changes["port"] = args.port
     settings = Settings.load(**changes)
     if args.cmd == "serve":

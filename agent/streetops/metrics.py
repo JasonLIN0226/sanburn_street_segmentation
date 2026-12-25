@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
+import time
 from collections import Counter
-from statistics import median, quantiles
+from statistics import mean, median, quantiles
 
 from .config import USD
 from .contracts import tiles
@@ -28,12 +29,62 @@ def distribution(values, minimum=30):
     }
 
 
+def diagnostics(events):
+    """Scope repeated accepted tool inputs to one candidate, excluding checkpoint replays.
+
+    The same unchanged verdict after a *different* render is not a loop. A duplicate
+    proposal after rejection has no accepted predecessor. A flag is for investigation.
+    """
+    seen, restored, rejected = set(), set(), set()
+    same = counted = repairs = repair_spend = 0
+    priced = True
+    for event in events:
+        kind, data = event["kind"], event["data"]
+        step = data.get("step")
+        if kind in ("claimed", "rendered"):
+            seen.clear()
+            restored.clear()
+        if kind == "checkpoint_reused":
+            restored.add(step)
+        if kind == "tool_rejected" and step:
+            rejected.add(step.rsplit(".", 1)[0])
+        if kind == "model" and step and step.rsplit(".", 1)[0] in rejected:
+            repairs += 1
+            if data.get("spent") is None:
+                priced = False
+            else:
+                repair_spend += data["spent"]
+        if kind != "tool_valid" or step in restored or not data.get("input_sha256"):
+            continue
+        key = (data["tool"], data["input_sha256"])
+        counted += 1
+        same += int(key in seen)
+        seen.add(key)
+    return {
+        "valid_fingerprints": counted,
+        "repeated_valid_inputs": same,
+        "repeat_fraction": ratio(same, counted),
+        "repair_attempts": repairs,
+        "repair_api_usd": repair_spend / USD if priced else None,
+    }
+
+
+def trial_label(row):
+    """Show only reserved pilot identifiers. Never expose arbitrary idempotency keys."""
+    import re
+
+    if row.get("actor") == "pilot" and re.fullmatch(r"ny2-a[0-9]{2}", row.get("idem", "")):
+        return row["idem"].split("-")[-1].upper()
+    return None
+
+
 def trace_measures(job, events):
     """The first published draft is immutable. Evaluate the producing attempt separately."""
     replay = job["mode"] == "replay"
     kinds = Counter(e["kind"] for e in events)
     model = [e["data"] for e in events if e["kind"] == "model"]
     result = {
+        "diagnostics": diagnostics(events),
         "queue_s": seconds(job["created"], job["started"]),
         "to_draft_s": seconds(job["created"], job["ready"]),
         "machine_s": seconds(job["started"], job["ready"]),
@@ -100,7 +151,32 @@ def trace_measures(job, events):
     return result
 
 
-def cohort(rows):
+def cohort(rows, *, now=None):
+    now = time.time() if now is None else now
+
+    def oldest(state, field):
+        return max(
+            (seconds(r[field], now) for r in rows if r["state"] == state and r[field] is not None),
+            default=None,
+        )
+
+    samples = [
+        r["active_seconds"]
+        for r in rows
+        if r["state"] in FINAL and r.get("active_seconds") is not None
+    ]
+    burden = []
+    for r in rows:
+        if r["state"] == "approved":
+            if r["revision"] == 1:
+                burden.append(0.0)
+            elif r.get("changed_vs_initial") is not None and r.get("union_with_initial"):
+                burden.append(r["changed_vs_initial"] / r["union_with_initial"])
+    expired = sum(
+        r["state"] == "running" and r.get("lease_until") is not None and r["lease_until"] <= now
+        for r in rows
+    )
+
     states = Counter(x["state"] for x in rows)
     completed = sum(x["ready"] is not None for x in rows)
     decided = states["approved"] + states["rejected"]
@@ -114,6 +190,13 @@ def cohort(rows):
     )
     return {
         "submitted": len(rows),
+        "oldest_waiting_s": oldest("queued", "updated"),
+        "oldest_review_s": oldest("review", "ready"),
+        "expired_leases": expired,
+        "active_review_samples": len(samples),
+        "mean_recorded_active_s": mean(samples) if samples else None,
+        "correction_samples": len(burden),
+        "mean_approved_edit_fraction": mean(burden) if burden else None,
         "states": dict(states),
         "final_machine": finished,
         "drafts": completed,
@@ -139,13 +222,23 @@ def cohort(rows):
 def summary(store):
     with store.connection() as con:
         con.execute("BEGIN")
-        rows = con.execute("""SELECT mode,state,created,updated,ready,decided,revision,
-          json_extract(config,'$.workflow') AS workflow,
-          COALESCE(json_extract(config,'$.route'), CASE WHEN mode='replay' THEN 'replay' ELSE 'staged' END) AS route,
-          COALESCE(SUM(c.spent),0) spent,
-          COALESCE(SUM(CASE WHEN c.spent IS NULL THEN c.reserved ELSE 0 END),0) pending
-          FROM jobs LEFT JOIN (SELECT job,spent,reserved FROM calls) c ON jobs.id=c.job
-          GROUP BY jobs.id""").fetchall()
+        stamp = time.time()
+        result = con.execute("""WITH latest AS
+            (SELECT job,MAX(seq) AS seq FROM events WHERE kind='edited' GROUP BY job),
+            charges AS (SELECT job, SUM(spent) AS total_spend,
+                       SUM(CASE WHEN spent IS NULL THEN reserved ELSE 0 END) AS held
+                       FROM calls GROUP BY job)
+          SELECT j.mode,j.state,j.created,j.updated,j.ready,j.decided,j.revision,j.lease_until,
+          json_extract(j.config,'$.workflow') AS workflow,
+          COALESCE(json_extract(j.config,'$.route'), CASE WHEN j.mode='replay' THEN 'replay' ELSE 'staged' END) AS route,
+          COALESCE(c.total_spend,0) spent, COALESCE(c.held,0) pending,
+          json_extract(d.decision,'$.active_seconds') active_seconds,
+          json_extract(e.data,'$.changed_vs_initial') changed_vs_initial,
+          json_extract(e.data,'$.union_with_initial') union_with_initial
+          FROM jobs j LEFT JOIN charges c ON j.id=c.job
+          LEFT JOIN decisions d ON j.id=d.job
+          LEFT JOIN latest l ON j.id=l.job LEFT JOIN events e ON e.seq=l.seq""")
+        rows = [dict(r) for r in result]
         money = store._ledger(con)
     cohorts = {}
     for row in rows:
@@ -153,11 +246,12 @@ def summary(store):
         cohorts.setdefault(key, []).append(row)
     return {
         "by_version": [
-            dict(workflow=w, mode=m, route=r, **cohort(group))
+            dict(workflow=w, mode=m, route=r, **cohort(group, now=stamp))
             for (w, m, r), group in sorted(cohorts.items())
         ],
         "by_mode": {
-            m: cohort([r for r in rows if r["mode"] == m]) for m in ("replay", "initial", "max")
+            m: cohort([r for r in rows if r["mode"] == m], now=stamp)
+            for m in ("replay", "initial", "max")
         },
         "ledger": {
             (k + "_usd" if k != "requests" else k): v / USD if k != "requests" else v
@@ -173,6 +267,7 @@ def public_job(store, job):
         for k, v in row.items()
         if k not in {"idem", "lease", "lease_until", "request_hash", "config", "cap"}
     }
+    public["trial_label"] = trial_label(row)
     public["workflow"] = row["config"]["workflow"]
     public["model"] = row["config"]["model"]
     public["route"] = row["config"].get("route", "replay" if row["mode"] == "replay" else "staged")
@@ -226,7 +321,18 @@ def prometheus(data):
             )
         ],
     )
-    for k in ("completion", "first_pass_acceptance", "api_per_accepted_usd"):
+    for k in (
+        "completion",
+        "first_pass_acceptance",
+        "api_per_accepted_usd",
+        "oldest_waiting_s",
+        "oldest_review_s",
+        "expired_leases",
+        "active_review_samples",
+        "mean_recorded_active_s",
+        "correction_samples",
+        "mean_approved_edit_fraction",
+    ):
         add(k, [({"mode": m}, g[k]) for m, g in data["by_mode"].items()])
     for k, v in data["ledger"].items():
         add("ledger_" + k, [({}, v)])

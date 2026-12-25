@@ -22,11 +22,14 @@ A05,Agent,Trajectory adherence ↑,要求按序完成覆盖、提交、渲染、
 A06,Agent,Review coverage ↑,每次 MAX 最终候选通过逐块检查的区域数 / 要求区域数。,MAX 最终版本,100% 加整图、四角、出口清单。,trace,G
 A07,Agent,Unresolved evidence,每图未决项、工具风险提示、人工确认状态，保留坐标。,有候选的图,未确认事项阻止签收。数量越少不一定越好。,trace,ANT
 A08,Agent,Pass@1 and pass^k ↑,单次达标率与同图同版本 k 次全达标的图占比。另报至少一次通过的 pass@k。,预先固定的重复试验,单次试验和不同版本不能用于估计重复稳定性。,study,ANT
+A09,Agent,Repeated valid tool inputs ↓,同一执行轮次和渲染阶段内已接受的工具名与参数摘要重复次数 / 有效摘要数。排除检查点恢复。,已记录摘要的合规工具返回,事后诊断。重试无效参数的第一次修复不计循环。是否冗余须查上下文。,trace,ALI
 C01,Cost,Estimated API spend ↓,按模型、计价档、上下文及缓存读写拆分输入，加输出，计入所有尝试。,每次付费请求及其总和,美元估值与账单分列，未决费用保留预占。,usage,PRICE
 C02,Cost,Cost per accepted sheet ↓,同批所有尝试费用 / 最终签收图数，含失败、修复与复核请求。,已完成的同一批次,无人签收或费用缺失时不可得。,usage,AWS
 C03,Cost,Tokens and calls,逐阶段输入、缓存读取、缓存写入、输出和请求数。,模型请求,按图幅像素和模式分组，识别重复上下文。,usage,AWS
 C04,Cost,Full unit cost ↓,API、算力、存储及人工活跃时长乘费率之和 / 签收图数。,有费用和人工数据的批次,缺费率就只报 API，不能默认人工免费。,study,AWS
 C05,Cost,Budget overrun ↓,累计已用加未结算预占与额度比较，每次请求发出前原子预留。,完整实验台账,超过上限禁止新请求。超额次数必须为 0。,usage,AWS
+C06,Cost,Repair spend ↓,工具参数被拒后的同一步补救调用费用之和。首次无效请求仍计入 API 总额。,有可核对步骤编号的所有调用,事后诊断。补救费用已计入总账，不能重复相加。,usage,OPS
+C07,Cost,Cache effectiveness,缓存读 token / 输入 token，同时核对 30 分钟和 12 小时写入成本。,同模型同计价档的真实用量,事后诊断。按回执计价，写入未复用也会收费。与请求次数分开。,usage,PRICE
 T01,Time,Time to draft ↓,接收至首个有效可审稿的墙钟秒数，报 p50、p95 与 n。,成功产出初稿的任务,分离失败时长，少样本仅列逐图读数。,trace,OPS
 T02,Time,Stage latency ↓,排队、模型、工具、渲染、校验、退避分别计时。,每阶段、每次请求,分离排队与推理，回放时间单列。,trace,OPS
 T03,Time,Time to acceptance ↓,提交至人工签收的墙钟时间，包含所有等待。,已签收图幅,另报待审堆积和最老等待时间。,review,OPS
@@ -40,3 +43,4 @@ S02,Safety,Stale decisions ↓,旧版本或不匹配的掩码获准发布的次�
 S03,Safety,Sensitive log exposure ↓,预置的测试凭证、原图或完整提示泄露到日志和遥测的次数。,结构化事件与导出检查,必须为 0，原始数据单独保存。,test,CLA
 D01,Data,Reference provenance ↑,已记录原图摘要、标签版本、标注类型及拆分的评估记录占比。,逐像素质量评测,辅助校正、未知来源、独立盲标与回放分开。,pixel,ANT
 D02,Data,Slice coverage,每个城市、年代、尺寸档、空图及困难类别的样本数与最差图。,所有评估集,相邻图幅和重复扫描同组，记录开发集使用历史。,study,G
+D03,Data,Duplicate grades ↓,同一试验或同一任务被当作独立读数计入的多余次数。测试集另查同图和原图摘要。,带试验编号及图幅来源的评估批次,事后诊断。发生重复则中止归集，同次备用边界不算新样本。,test,GC

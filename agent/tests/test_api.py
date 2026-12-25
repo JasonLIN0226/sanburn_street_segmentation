@@ -57,6 +57,10 @@ def test_authentication_and_roles(tmp_path, scan, envelope):
     )
     with web(Settings(tmp_path, users_file=users, host="0.0.0.0")) as (c, store):
         assert c.get("/api/session").status_code == 401
+        assert c.get("/api/pilot").status_code == 401
+        data = c.get("/api/pilot", headers=auth("viewer")).json()
+        assert len(data["metrics"]) == 45 and data["release"] == "blocked"
+        assert data["arms"][0]["name"] == "Archive"
         assert c.get("/metrics", headers=auth("bad")).status_code == 401
         assert c.get("/healthz").status_code == 200
         assert c.get("/api/session", headers=auth("reviewer")).json()["role"] == "reviewer"
@@ -141,3 +145,13 @@ def test_contract_controls_and_file_allowlist(tmp_path, scan, envelope):
         )
         assert 'streetops_jobs{mode="replay",state="review"} 1' in c.get("/metrics").text
         assert c.get("/api/summary").json()["ledger"]["available_usd"] == 50
+
+
+def test_cli_port_config_and_launcher_agree(monkeypatch):
+    from streetops.cli import WEB_PORT, parser
+
+    monkeypatch.delenv("STREETOPS_PORT", raising=False)
+    assert parser().parse_args(["serve"]).port == WEB_PORT == 18977
+    monkeypatch.setenv("STREETOPS_PORT", "8797")
+    assert parser().parse_args(["serve"]).port == 8797
+    assert parser().parse_args(["serve", "--port", "18811"]).port == 18811

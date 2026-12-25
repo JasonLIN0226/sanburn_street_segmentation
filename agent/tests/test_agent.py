@@ -82,6 +82,7 @@ class Simulator:
     def __init__(self, inventory, script):
         self.inv = inventory
         self.script = list(script)
+        self.bodies = []
         self.paid = []
         self.counted = []
         self.delays = []
@@ -90,7 +91,11 @@ class Simulator:
         assert req.headers["Authorization"] == "Bearer not-a-real-credential"
         assert req.method == "POST"
         body = json.loads(req.content)
-        assert body["model"] == MODEL and body["tool_choice"] == "required"
+        assert body["model"] == MODEL
+        choice = body["tool_choice"]
+        assert choice == "required" or (
+            choice["type"] == "allowed_tools" and choice["mode"] == "required"
+        )
         assert body["parallel_tool_calls"] is False
         assert (
             "labelme" not in json.dumps(body["input"][1])
@@ -104,9 +109,15 @@ class Simulator:
             return httpx.Response(200, json={"input_tokens": 4400})
         assert str(req.url) == ENDPOINT and body["store"] is False
         assert body["service_tier"] == "default" and 0 < body["max_output_tokens"] <= 32768
-        assert self.counted[-1]["input"] == body["input"]
+        assert body["prompt_cache_options"] == dict(mode="explicit", ttl="30m")
+        assert self.counted[-1]["input"][0] == body["input"][0]
+        assert self.counted[-1]["input"][1]["content"] == [
+            {k: v for k, v in part.items() if k != "prompt_cache_breakpoint"}
+            for part in body["input"][1]["content"]
+        ]
         assert self.counted[-1]["tools"] == body["tools"]
         assert req.headers["X-Client-Request-Id"] not in self.paid
+        self.bodies.append(body)
         self.paid.append(req.headers["X-Client-Request-Id"])
         action = self.script.pop(0)
         if action == "429":
@@ -310,3 +321,56 @@ def test_exit_diagnostic_does_not_change_pixels(inventory):
     assert np.array_equal(a, b)
     assert not any(x["kind"] == "exit" for x in flags1)
     assert any(x["kind"] == "exit" and x["length_px"] == 179 for x in flags2)
+
+
+def test_shared_image_prefix_and_scoped_tools(trial_store, scan, inventory):
+    sim, data = run(trial_store, scan, inventory, ["crop", "sheet"])
+    assert data["state"] == "review"
+    first, second = sim.bodies
+    assert first["tools"] == second["tools"]
+    assert first["tool_choice"] == "required"
+    assert second["tool_choice"] == {
+        "type": "allowed_tools",
+        "mode": "required",
+        "tools": [{"type": "function", "name": "record_sheet"}],
+    }
+    parts = first["input"][1]["content"]
+    assert parts[-1].get("prompt_cache_breakpoint") == {"mode": "explicit"}
+    assert parts == second["input"][1]["content"][: len(parts)]
+    assert all("prompt_cache_breakpoint" not in json.dumps(x) for x in sim.counted)
+
+
+def test_out_of_scope_registered_tool_is_stopped(trial_store, scan, inventory):
+    sim, data = run(trial_store, scan, inventory, ["crop", "crop"])
+    assert data["state"] == "failed"
+    assert len(sim.paid) == 2
+    assert trial_store.ledger()["spent"] == 2 * amount()
+    assert not trial_store.ledger()["pending"]
+
+
+def test_recovery_drill_reuses_checked_steps_after_process_exit(trial_store, scan, inventory):
+    from scripts.checkpoint_drill import exercise
+
+    _, data = run(trial_store, scan, inventory, ["crop", "sheet"])
+    job = data["id"]
+    seal = trial_store.revision(job, 1)["manifest"]
+    original = trial_store.ledger(), trial_store.events(job)
+    result = exercise(trial_store.root, job, seal)
+    assert result["saved_checkpoints"] == 2
+    assert (
+        result["new_generation_requests"]
+        == result["new_count_requests"]
+        == result["new_reservations"]
+        == 0
+    )
+    assert result["process_attempts"] == 2
+    assert result["drafts_published"] == result["recognized_lease_expiries"] == 1
+    assert result["approval"] is None and "labelme.json" in result["byte_identical"]
+    assert original == (trial_store.ledger(), trial_store.events(job))
+    with pytest.raises(ValueError, match="matching"):
+        exercise(trial_store.root, job, "0" * 64)
+    with trial_store.connection(True) as con:
+        con.execute("UPDATE calls SET signature=? WHERE job=?", ("0" * 64, job))
+    with pytest.raises(RuntimeError, match="Unexpected crash status"):
+        exercise(trial_store.root, job, seal)
+    assert original == (trial_store.ledger(), trial_store.events(job))

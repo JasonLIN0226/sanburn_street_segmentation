@@ -1,0 +1,81 @@
+{
+  "ledger_nano_usd": {
+    "spent": 942758500,
+    "pending": 0,
+    "requests": 10,
+    "budget": 50000000000,
+    "available": 49057241500
+  },
+  "jobs": [
+    {
+      "id": "ny2-a01",
+      "job": "snapshot-ny2-a01",
+      "workflow": "8e406b7ba4384e302a1a62b3d4b6c20a8528797bca16c1e3899bbb1ef657fcfe",
+      "diagnostics": {
+        "valid_fingerprints": 5,
+        "repeated_valid_inputs": 0,
+        "repeat_fraction": 0.0,
+        "repair_attempts": 0,
+        "repair_api_usd": 0.0
+      },
+      "version_one": "7046d2a121e05e1c3069746a32020b53ce4ad0f1d19ced3b30e573daf10bb4d2",
+      "requests": 5,
+      "state": "review",
+      "api_usd": 0.3534376,
+      "pending_usd": 0.0,
+      "report_sha256": "763099336d6ac399936dd6a6e4ef4d43bd97d01f2213f8783ff71abffbe0ee4a",
+      "spec_sha256": "efc2e98e576924e8aa91b95aad5c1105b55b8a80e1292a2c9385e242bc357ebb",
+      "count_endpoint_s": null
+    },
+    {
+      "id": "ny2-a02",
+      "job": "snapshot-ny2-a02",
+      "workflow": "3b16b84ff357ee5d9857dcfd133c44f01d9ad1125b0b47f5213b1ce53bc65737",
+      "diagnostics": {
+        "valid_fingerprints": 2,
+        "repeated_valid_inputs": 0,
+        "repeat_fraction": 0.0,
+        "repair_attempts": 1,
+        "repair_api_usd": 0.1481891
+      },
+      "version_one": "5d8b1887485a778b8ef38a28abcf5a0ea4081cb7c8f6c49e28866b6ee5cfec61",
+      "requests": 3,
+      "state": "review",
+      "api_usd": 0.4238031,
+      "pending_usd": 0.0,
+      "report_sha256": "8ddbd3259f5c24f70fd428827f20fb9a3de2fd4deb790f9902e9344eacdaab69",
+      "spec_sha256": "d89469b9ff8598a31ea636ee5e0813015feb56bae054829096b8b6cb8f53ff07",
+      "count_endpoint_s": null
+    },
+    {
+      "id": "ny2-a03",
+      "job": "snapshot-ny2-a03",
+      "workflow": "4299bbf690e502d51782813eb6742c8bb7ecfe87dbef047e2f044d7c9105e100",
+      "diagnostics": {
+        "valid_fingerprints": 2,
+        "repeated_valid_inputs": 0,
+        "repeat_fraction": 0.0,
+        "repair_attempts": 0,
+        "repair_api_usd": 0.0
+      },
+      "version_one": "ff655f499b217b6373e67378c55f3adade7c3e213dcb13116764f689ace17870",
+      "requests": 2,
+      "state": "review",
+      "api_usd": 0.1655178,
+      "pending_usd": 0.0,
+      "report_sha256": "db7c1d37414fae057e453df75dc5f23f85e1b3c5d7259c2bb4d7556763e2fb3a",
+      "spec_sha256": "283fabe69755a51b4e0aa5e04de3ddd1870b996c36fb8818d08b68afbe771787",
+      "count_endpoint_s": 35.9833
+    }
+  ],
+  "replay": {
+    "sheet": "Camden · 1885 · 16",
+    "mode": "replay",
+    "api_usd": 0.0,
+    "requests": 0,
+    "source_sha256": "752bd08117fd657ddb1ad24713595e5ed374f5033377dd055b33ee132ffe69d8",
+    "mask_sha256": "9b6aa3fa3a0a376f80d3e0daee782919a02cd087d2e7ed4778f55f3421c2c7a2",
+    "to_draft_s": 4.068,
+    "render_s": 0.5674
+  }
+}

@@ -1,0 +1,41 @@
+# StreetOps 的技术栈与设计依据
+
+**项目定位**　面向历史地图数字化的视觉 Agent。操作员上传扫描图，Agent 提出街道几何，复核员更正并签收，GIS 人员拿到可校验的街道图层。当前在单机运行。下面把直接使用的组件、借鉴的工程做法和实测分开。公开资料核对至 2026-12-25。
+
+## 两项可复查的工程结果
+
+1. **从调用记录定位浪费**。A02 的一次补救估价 $0.1482。离线重放发现，保留额外的非道路观察为待审项，就能通过完整道路校验，且地图 47,789,040 个像素与补救后逐点一致。A03 修正校验规则、复用图像前缀并限制后续工具。相同纽约图上，A02 到 A03 的请求从 3 次变成 2 次，输入缓存读取占比从 1.86% 到 47.10%，API 估价从 $0.4238 到 $0.1655，入队至首稿从 182.33 到 147.24 秒。两版各运行一次。还有内缘处理和模型输出变化，不能拆出单项因果效应。[费用与回放](../evaluation/results.md)
+2. **恢复流程有可验证的结果**。用 A03 两个真实工具检查点做离线故障演练。第二个 worker 接续已完成的步骤，生成、计数和费用预占各新增 0 次。掩码、LabelMe、复核文件、清单和备用边界 5 个文件逐字节一致。支付状态不确定时先核账，避免盲目重发。[恢复证据](../evaluation/reports/recovery.json)
+
+## 哪些技术真正在运行
+
+| 环节 | 实际技术与代码 | 借鉴的公开做法 | 对项目的作用与证据 |
+|---|---|---|---|
+| 多模态工具调用 | Python 3.12、[HTTPX 与 OpenAI Responses API](../streetops/provider.py)、`gpt-6.2-sol` / medium、[Pydantic v2 与严格 JSON Schema](../streetops/contracts.py) | [OpenAI function calling](https://developers.openai.com/api/docs/guides/function-calling) | 模型选择局部放大或提交整图。服务端另查坐标、重复请求、观察覆盖和几何关系。A03 读完 12 个图块，请求 4 个放大区并提交 7 条道路。 |
+| 流程编排 | [VisionAgent](../streetops/agent.py) 自研的有界 Python 工作流、工具允许列表、分阶段策略 | [Stripe Minions 的 Blueprints](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2) | 模型做街道判读，代码负责切图、校验、渲染和停止条件。固定的判断步骤可以单独离线测试。六种工具分阶段开放。A03 只实际使用两种。 |
+| 上下文与成本 | [共享图像前缀、显式缓存断点](../streetops/agent.py)、[计数预检](../streetops/provider.py)、[SQLite 费用账本](../streetops/store.py) | [OpenAI Prompt Caching](https://developers.openai.com/api/docs/guides/prompt-caching) 与 [AWS Bedrock Gateway 的预算控制](https://aws.amazon.com/blogs/machine-learning/reinvent-2026-recap-control-ai-costs-and-govern-agent-fleets-with-amazon-bedrock-agentcore-and-strands/) | A03 第二次输入的 47,030 个 token 中读取缓存 41,993 个。每次请求先预占，按 usage 结算，未知金额保留预占。缓存写入也计费。A03 预检耗时 35.98 秒，是能量化的工程取舍。 |
+| 持久任务 | [SQLite WAL、幂等键、租约与心跳](../streetops/store.py)、[独立或内置 worker](../streetops/worker.py)、本机文件系统 | [Microsoft Agent Framework 检查点](https://learn.microsoft.com/en-us/agent-framework/workflows/checkpoints) | 请求签名匹配才复用已确认结果。隔离回放中，4 个同键并发提交只创建 1 个任务、执行 1 次。[打包演练](../evaluation/reports/packaged-smoke.json) |
+| 视觉与 GIS | [NumPy、OpenCV、Pillow](../streetops/render.py)、[路口](../streetops/junctions.py)、[边界处理](../streetops/surface.py)、[Rasterio 与文件校验](../streetops/artifacts.py) | [Esri 地图工具实践](https://www.esri.com/arcgis-blog/products/developers/developers/introducing-the-arcgis-agentic-developer-toolkit-livestream-recap) | 模型只提交结构化几何。CPU 在原分辨率生成图层。Camden 六组配对中，渲染中位数从 1.015 到 0.470 秒，49,342,500 个像素一致。该收益限于渲染阶段。只在有有效地理参考时另交 GeoTIFF。[渲染证据](../evaluation/reports/render.json) |
+| 产品与签收 | [FastAPI、Uvicorn](../streetops/api.py)、[原生 JavaScript 模块与 Canvas](../streetops/web/workspace.js)、角色权限、版本与 SHA-256 绑定 | [Microsoft 人工介入](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) | 待审时释放 worker。复核者可定位、画改、撤销和退回。只有已批准的准确版本能导出。审批、修订、导出流程用隔离浏览器测试验证。真实图尚无人工签收耗时。 |
+| 评估与观察 | [离线评分](../streetops/evaluation.py)、[过程事件、Prometheus 文本指标](../streetops/metrics.py)、OpenTelemetry SDK 与可选 OTLP、pytest、Playwright、Ruff、uv、Docker Compose 配置 | [Anthropic 的结果与轨迹评估](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) 和 [Microsoft 工具评估](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators) | 几何、工具、成本、恢复、人审分别看。[45 项试点定义](../evaluation/matrix.csv)保留原口径，新增[成片差异复核](../evaluation/review-v2.md)。缺少的人工结果留空。当前证据来自本地进程，未验证集群和云端遥测。 |
+
+## 一次 A03 是怎么运行的
+
+```text
+原图 → 重叠分块 → 模型读图
+                     │
+                     ├─ view_source_details  放大 4 处，回到同一规划流程
+                     └─ record_sheet         提交观察与街道几何
+                 ↓
+本地契约校验 → 原图分辨率渲染 → 首稿与风险清单 → 人工修订、签收 → 校验导出
+                                      └→ 离线评分进程对照历史人工稿
+```
+
+- `compact` 只支持 Initial，输入限 12 个图块，至多一次局部放大请求。工具的参数补救另有上限。普通分阶段路线用 `record_source_batch`、`view_source_details` 和 `submit_roads`。MAX 才会调用 `record_review_batch`、`review_sheet` 做模型复核。MAX 仍需人工签收。
+- 提示缓存复用输入计算。检查点复用完整工具结果。幂等键防止重复创建同一业务作业。三个机制分别覆盖模型、步骤、任务三个层次。
+- 关键保障是本机实现。Stripe、Microsoft、AWS、Esri、Anthropic 是设计参考。当前未接入这些厂商的托管平台，也没有使用 LangGraph、Agents SDK、MCP、向量数据库、RAG 或多 Agent 调度。
+- [领域资料与更多公司案例](industry.md)列出产品与工程文章的适用范围。可对照 [A02 的补救重放](../evaluation/reports/offline-fixes.json)、[A03 的回执](../evaluation/reports/pilot-receipts.json)和[恢复脚本](../scripts/checkpoint_drill.py)。
+
+## 验证范围
+
+在同一张开发图上，A03 相比 A02 的 API 估价低 **60.9%**，到首稿时间短 **19.2%**。相对历史流程的 API 估价低 **32.6%**，后者的计时起点不同。15 px 下 A03 与历史版各有 4 处成片差异，原 5 px 边界要求未通过。单图不能证明泛化、少改几处或节省人工成本。保留盲测、人工计时、首稿签收率和每张合格图总成本作为下一轮验收条件。

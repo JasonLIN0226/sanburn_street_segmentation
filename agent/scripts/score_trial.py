@@ -150,6 +150,18 @@ def prepare_trial(trial, legacy, reference, store):
         revision_scored=1,
         manifest_sha256=record["manifest"],
     )
+    if plan.get("primary_boundary"):
+        info = record["meta"].get("boundary_info")
+        if not info or info.get("rule") != plan["primary_boundary"]:
+            raise ValueError("Predeclared boundary convention unavailable")
+        new["boundary"] = info
+        if record["meta"].get("has_ink_center"):
+            other = verify(store, job, record, "ink-center.png") / "ink-center.png"
+            new["secondary"] = {
+                "name": "ink-center",
+                "role": "Diagnostic only, shares the complete A03 trace and spend",
+                "scores": evaluate_pair(other, reference, **kwargs),
+            }
     target = load_mask(reference)
     # Pre-existing Sanborn exit audit uses a 400-pixel lower strip. Add matching edge slices for diagnostics.
     slices = {}

@@ -1,3 +1,4 @@
+import { showEvaluation } from "./evals.js"
 import { icons, icon } from "./icons.js"
 import { MapView } from "./map.js"
 import {
@@ -12,6 +13,7 @@ import {
   sheetName,
   badge,
   renderInspector,
+  selectCheck,
   metricsPanel,
   fact,
 } from "./review.js"
@@ -24,7 +26,8 @@ let token = "",
   job,
   queue = [],
   tab = "checks",
-  acks = new Set()
+  acks = new Set(),
+  noteRequested = false
 let busy = false,
   timer,
   toastTimer,
@@ -36,7 +39,8 @@ const reviewer = () => ["admin", "reviewer"].includes(me?.role)
 const running = (state) => ["queued", "running"].includes(state)
 const selected = () => location.hash.slice(1)
 const jobUrl = () => "/api/jobs/" + job.id
-const dirty = () => view.strokes.length || $("#note").value.trim().length
+const dirty = () =>
+  (view.comparing && view.editable) || view.strokes.length || $("#note").value.trim().length
 function notify(message) {
   const dialog = $("dialog[open]")
   if (dialog) {
@@ -139,24 +143,34 @@ function focus(a) {
   view.setMode("overlay")
   view.focus(a.box, a.id)
   const i = job.candidate.alerts.indexOf(a)
-  $$(".risk").forEach((r) => r.classList.toggle("focused", r.id === "risk" + i))
-  const r = $("#risk" + i)
-  if (r && window.innerWidth > 760) r.scrollIntoView({ block: "nearest" })
-  else if (r) $("#board").scrollIntoView({ block: "center" })
+  selectCheck(i, true)
+  if (window.innerWidth <= 760) $("#board").scrollIntoView({ block: "center" })
 }
 function changed() {
   if (!job) return
   const c = job.candidate,
-    edited = view.strokes.length > 0
+    edited = view.strokes.length > 0 || (view.comparing && view.editable)
   const prior = view.rev !== job.revision
   const note = $("#note").value.trim()
   const current = job.state === "review" && reviewer() && !prior
-  $("#undo").disabled = busy || !edited
+  $("#edit-toggle").hidden = !c || !current || !!view.comparing
+  $("#edit-toggle").disabled = busy || !view.source || view.failed
+  if (!c || !current || view.comparing) view.showTools(false)
+  $("#undo").disabled = busy || !view.strokes.length
+  $("#boundary").hidden = !c?.has_ink_center || job.revision !== 1
   $("#signoff").hidden = !current || !c
   $("#readOnly").hidden = !!(current && c) || !c
   if (!c) return
   const all = c.alerts.length === acks.size
+  const showForm = all || edited || noteRequested || !!note
+  $("#decision-form").hidden = !showForm
+  $("#add-note").hidden = all || edited || !!note
+  $("#add-note").setAttribute("aria-expanded", String(showForm))
+  $("#add-note").textContent = showForm ? "Close note" : "Add a note or reject"
   const ready = !!view.source && !view.failed && !view.loading && !busy
+  $("#boundary").textContent = view.comparing ? "Return to inner bank" : "Compare ink center"
+  $("#boundary").setAttribute("aria-pressed", String(!!view.comparing))
+  $("#boundary").disabled = !ready || !!view.strokes.length
   $("#approve").disabled = !(current && all && ready && note && !edited)
   $("#approve").title = !all
     ? "Acknowledge each check first"
@@ -168,13 +182,18 @@ function changed() {
   $("#save").disabled = !(current && note && ready && view.native && edited)
   $("#actions").hidden = edited
   $("#editing").hidden = !edited
-  $("#reason").textContent = edited ? "Reason for edit" : "Review note"
+  $("#reason").textContent = view.comparing
+    ? "Reason for choosing ink center"
+    : edited
+      ? "Reason for edit"
+      : "Review note"
   $("#edits").hidden = !edited
-  $("#edits").textContent =
-    view.strokes.length +
-    " unsaved stroke" +
-    (view.strokes.length === 1 ? "" : "s") +
-    " · Save to review exact pixels."
+  $("#edits").textContent = view.comparing
+    ? "Viewing ink center · Save to adopt this boundary as a new revision."
+    : view.strokes.length +
+      " unsaved stroke" +
+      (view.strokes.length === 1 ? "" : "s") +
+      " · Save to review exact pixels."
   $("#version").hidden = job.revision < 2
   $("#version").disabled = !!edited || busy
   $("#version").textContent = prior
@@ -207,6 +226,8 @@ function changed() {
   } else $("#readOnly").textContent = "Only a reviewer can change or approve this draft."
 }
 function panel() {
+  $("#sheet-details").open = false
+  $("#back-checks").hidden = tab === "checks" || !job?.candidate
   renderInspector(job, tab, view, acks, reviewer(), changed)
 }
 function working() {
@@ -241,6 +262,7 @@ async function display(data, change = true, preserve = false) {
   $("#workspace").hidden = false
   if (change) {
     $("#note").value = ""
+    noteRequested = false
     acks = new Set(job.decision?.acknowledged || [])
     if (!preserve) {
       elapsed = 0
@@ -249,14 +271,11 @@ async function display(data, change = true, preserve = false) {
   }
   $("#sheet").textContent = sheetName(job)
   $("#sheet").title = job.name
-  $("#archive").textContent =
-    job.name === "Camden · 1885 · 16"
-      ? "SANBORN FIRE INSURANCE MAP    /    JUNE 1885"
-      : "SANBORN FIRE INSURANCE MAP"
+  $("#rev-label").textContent = job.candidate ? "v" + job.revision : ""
   $("#status").className = "badge " + job.state
   $("#status").textContent = stateLabel(job.state)
   document.title = sheetName(job) + " · StreetOps"
-  $("#download").disabled = job.state !== "approved"
+  $("#download").hidden = $("#download").disabled = job.state !== "approved"
   $("#download").title = job.state !== "approved" ? "Approval required" : "Download approved ZIP"
   $("#origin").textContent = routeLabel(job)
   $("#size").innerHTML = icon("grid") + num(job.width) + " × " + num(job.height) + " px"
@@ -272,6 +291,7 @@ async function display(data, change = true, preserve = false) {
     : "Attempt " + job.attempt
   $("#working").hidden = !!c
   $("#version").hidden = !c || job.revision < 2
+  $("#boundary").hidden = true
   if (c) {
     if (change || !before?.candidate) tab = "checks"
     panel()
@@ -295,7 +315,6 @@ async function refreshList(all = false) {
   }
   queue = items
   $("#count").textContent = queue.length + (page.more ? "+" : "")
-  $("#switch").style.display = queue.length > 1 ? "inline-flex" : ""
 }
 async function refreshStats() {
   stats = await api("/api/summary")
@@ -444,7 +463,9 @@ async function writeRevision(action) {
   if (id !== job.id || revision !== job.revision) return
   await once(async () => {
     const body = save
-      ? { strokes: view.strokes, reason: note }
+      ? view.comparing
+        ? { use_ink_center: true, reason: note }
+        : { strokes: view.strokes, reason: note }
       : {
           action,
           note,
@@ -502,7 +523,7 @@ async function boot() {
     me = await api("/api/session")
     $("#login").close()
     $("#submit").hidden = $("#demo").hidden = !operator()
-    $("#deployment").textContent = me.live ? "Online enabled" : "Local workspace"
+    $("#budget").hidden = !me.live
     $("#role").textContent =
       "Signed in as " +
       me.actor +
@@ -566,11 +587,57 @@ $("#submit").onclick = guarded(async () => {
 })
 $("#new-job").onsubmit = guarded(submit)
 $("#workflow").onchange = workflow
-$("#activity").onclick = $("#budget").onclick = guarded(async () => {
+function reportTab(key) {
+  $$("[data-panel]").forEach((el) => (el.hidden = el.dataset.panel !== key))
+  $$("[data-report]").forEach((el) =>
+    el.setAttribute("aria-pressed", String(el.dataset.report === key)),
+  )
+  $("#evals").scrollTop = 0
+}
+async function reports(key) {
   await refreshStats()
-  modal("#stats")
-})
-$("#queue").onclick = $("#switch").onclick = guarded(async () => {
+  const snapshot = await api("/api/pilot")
+  const nav = snapshot.navigation
+  const sameDraft = (j) =>
+    j?.source === nav.scan && j.revision === 1 && j.candidate?.mask_sha256 === nav.mask
+  const canLocate = () =>
+    sameDraft(job) &&
+    view.rev === 1 &&
+    !view.comparing &&
+    !view.strokes.length &&
+    !!view.source &&
+    !view.failed &&
+    !view.loading
+  showEvaluation(
+    snapshot,
+    canLocate()
+      ? guarded(async (index) => {
+          if (!canLocate()) return
+          const id = job.id
+          const current = await api(jobUrl())
+          if (!canLocate() || job.id !== id || !sameDraft(current)) {
+            notify("Draft changed. Reopen the sheet to inspect the current revision.")
+            return
+          }
+          $("#evals").close()
+          view.showTools(false)
+          view.setMode("overlay")
+          view.focus(nav.windows[index].box)
+          if (window.innerWidth <= 760) $("#board").scrollIntoView({ block: "center" })
+          notify(
+            "Pilot window " + (index + 1) + " · Compare with the scan. Review checks are unchanged.",
+          )
+        })
+      : null,
+  )
+  $("#pilot-more").open = false
+  reportTab(key)
+  modal("#evals")
+}
+$("#ev-open").onclick = guarded(() => reports("pilot"))
+$("#budget").onclick = guarded(() => reports("usage"))
+$$("[data-report]").forEach((el) => (el.onclick = () => reportTab(el.dataset.report)))
+$("#queue").onclick = guarded(async () => {
   await refreshList(true)
   $("#search").value = ""
   list()
@@ -580,6 +647,27 @@ $("#search").oninput = list
 $("#demo").onclick = $("#welcome-demo").onclick = guarded(demo)
 $("#help").onclick = () => modal("#guide")
 $("#note").oninput = changed
+$("#add-note").onclick = () => {
+  noteRequested = !noteRequested
+  changed()
+  if (noteRequested) $("#note").focus()
+}
+$("#back-checks").onclick = () => {
+  tab = "checks"
+  panel()
+}
+const popups = [$("#sheet-details"), $("#layers")]
+document.addEventListener("click", (event) => {
+  for (const d of popups) if (d.open && !d.contains(event.target)) d.open = false
+})
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape")
+    for (const d of popups)
+      if (d.open) {
+        d.open = false
+        d.querySelector("summary").focus()
+      }
+})
 $$("[data-tab]").forEach(
   (b) =>
     (b.onclick = () => {
@@ -587,7 +675,18 @@ $$("[data-tab]").forEach(
       panel()
     }),
 )
+$("#boundary").onclick = guarded(async () => {
+  if (busy || !job?.candidate?.has_ink_center || view.strokes.length) return
+  await once(async () => {
+    await view.compareCenter()
+    $("#layers").open = false
+  })
+})
 $("#discard").onclick = guarded(async () => {
+  if (view.comparing) {
+    await view.compareCenter()
+    return
+  }
   if (
     await confirmAction(
       "Discard brush changes?",

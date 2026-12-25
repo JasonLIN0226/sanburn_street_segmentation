@@ -120,3 +120,40 @@ def test_unit_cost_charges_every_failed_attempt():
     assert cohort([a, b])["completion"] == 0.5
     assert cohort([a, b | {"pending": 900}])["api_per_accepted_usd"] is None
     assert cohort([a, b | {"state": "queued"}])["api_per_accepted_usd"] is None
+
+
+def test_repeat_detector_filters_checkpoints_and_distinct_renders():
+    from streetops.metrics import diagnostics
+
+    def event(kind, **data):
+        return {"kind": kind, "data": data}
+
+    def valid(k):
+        return event("tool_valid", step=k, tool="source", input_sha256="x")
+
+    e = [
+        event("claimed"),
+        valid("a"),
+        valid("b"),
+        event("rendered"),
+        valid("c"),
+        event("claimed"),
+        event("checkpoint_reused", step="a"),
+        valid("a"),
+        valid("d"),
+        event("tool_rejected", step="sheet.1.0"),
+        event("model", step="sheet.1.1", spent=114000000),
+    ]
+    stats = diagnostics(e)
+    assert stats["repeated_valid_inputs"] == 1 and stats["repeat_fraction"] == 0.25
+    assert stats["repair_attempts"] == 1 and stats["repair_api_usd"] == 0.114
+    assert diagnostics(e + [event("model", step="sheet.1.1", spent=None)])["repair_api_usd"] is None
+
+
+def test_release_counts_physical_cases_not_trials():
+    with pytest.raises(ValueError, match="Duplicate"):
+        validate_split([example(9), example(9)])
+    with pytest.raises(ValueError, match="Duplicate"):
+        validate_split([example(9), example(10) | {"scan_sha256": example(9)["scan_sha256"]}])
+    with pytest.raises(ValueError, match="reference class"):
+        validate_split([example(9) | {"source": "adjudicated_empty"}])

@@ -1,0 +1,1083 @@
+{
+  "date": "2026-12-25",
+  "scope": "NY2 pilot",
+  "profile": "sanborn-pilot-v1",
+  "thresholds": {
+    "iou": 0.9552668556568146,
+    "bf5": 0.5870494143294528
+  },
+  "spend": 0.9427585,
+  "release": "blocked",
+  "review": {
+    "profile": "review-v2",
+    "radii_px": [
+      5,
+      10,
+      15,
+      20
+    ],
+    "default_px": 15,
+    "release_gate": false,
+    "size_wh": [
+      5780,
+      8268
+    ]
+  },
+  "navigation": {
+    "scan": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+    "mask": "d3cd93b603ac6d3b0725b28eb19e005b1e1cd763c82446f050fe6fef4534b082",
+    "windows": [
+      {
+        "box": [
+          2240,
+          2240,
+          3200,
+          3200
+        ],
+        "pixels": {
+          "5": 6033,
+          "10": 5784,
+          "15": 5517,
+          "20": 5002
+        }
+      },
+      {
+        "box": [
+          2240,
+          3200,
+          3200,
+          4160
+        ],
+        "pixels": {
+          "5": 2493,
+          "10": 2392,
+          "15": 2248,
+          "20": 0
+        }
+      },
+      {
+        "box": [
+          3200,
+          4160,
+          4160,
+          5120
+        ],
+        "pixels": {
+          "5": 31232,
+          "10": 20557,
+          "15": 844,
+          "20": 0
+        }
+      }
+    ]
+  },
+  "versions": [
+    "A01",
+    "A02",
+    "A03"
+  ],
+  "arms": [
+    {
+      "name": "Archive",
+      "iou": 0.9602668556568146,
+      "bf5": 0.5970494143294528,
+      "calls": 14,
+      "usd": 0.2456986,
+      "seconds": 154.06424841700937,
+      "review": {
+        "5": {
+          "radius_px": 5,
+          "outside_fp_px": 143661,
+          "outside_fn_px": 19640,
+          "outside_px": 163301,
+          "patch_fp_px": 153261,
+          "patch_fp_count": 14,
+          "patch_fn_px": 22037,
+          "patch_fn_count": 8,
+          "patch_count": 22,
+          "patch_px": 175298,
+          "boundary_f1": 0.5970494143294528,
+          "boundary_precision": 0.5961263546230113,
+          "boundary_recall": 0.597975337055064
+        },
+        "10": {
+          "radius_px": 10,
+          "outside_fp_px": 63700,
+          "outside_fn_px": 9890,
+          "outside_px": 73590,
+          "patch_fp_px": 54935,
+          "patch_fp_count": 7,
+          "patch_fn_px": 13552,
+          "patch_fn_count": 4,
+          "patch_count": 11,
+          "patch_px": 68487,
+          "boundary_f1": 0.8452628084605205,
+          "boundary_precision": 0.8432403351010683,
+          "boundary_recall": 0.8472950067644269
+        },
+        "15": {
+          "radius_px": 15,
+          "outside_fp_px": 27641,
+          "outside_fn_px": 5259,
+          "outside_px": 32900,
+          "patch_fp_px": 0,
+          "patch_fp_count": 0,
+          "patch_fn_px": 8610,
+          "patch_fn_count": 4,
+          "patch_count": 4,
+          "patch_px": 8610,
+          "boundary_f1": 0.9161653869616416,
+          "boundary_precision": 0.9136884174928906,
+          "boundary_recall": 0.9186558228497675
+        },
+        "20": {
+          "radius_px": 20,
+          "outside_fp_px": 8338,
+          "outside_fn_px": 3105,
+          "outside_px": 11443,
+          "patch_fp_px": 0,
+          "patch_fp_count": 0,
+          "patch_fn_px": 5144,
+          "patch_fn_count": 2,
+          "patch_count": 2,
+          "patch_px": 5144,
+          "boundary_f1": 0.9593623887913613,
+          "boundary_precision": 0.9565905772039044,
+          "boundary_recall": 0.9621503102306125
+        }
+      }
+    },
+    {
+      "name": "A01",
+      "iou": 0.9592924954170846,
+      "bf5": 0.5714989324141367,
+      "calls": 5,
+      "usd": 0.3534376,
+      "seconds": 161.392,
+      "review": {
+        "5": {
+          "radius_px": 5,
+          "outside_fp_px": 146676,
+          "outside_fn_px": 18289,
+          "outside_px": 164965,
+          "patch_fp_px": 156754,
+          "patch_fp_count": 14,
+          "patch_fn_px": 16457,
+          "patch_fn_count": 10,
+          "patch_count": 24,
+          "patch_px": 173211,
+          "boundary_f1": 0.5714989324141367,
+          "boundary_precision": 0.5713183795624942,
+          "boundary_recall": 0.5716795994215249
+        },
+        "10": {
+          "radius_px": 10,
+          "outside_fp_px": 66738,
+          "outside_fn_px": 6580,
+          "outside_px": 73318,
+          "patch_fp_px": 69084,
+          "patch_fp_count": 6,
+          "patch_fn_px": 8164,
+          "patch_fn_count": 3,
+          "patch_count": 9,
+          "patch_px": 77248,
+          "boundary_f1": 0.8487660400536748,
+          "boundary_precision": 0.8479837092345192,
+          "boundary_recall": 0.8495498157276813
+        },
+        "15": {
+          "radius_px": 15,
+          "outside_fp_px": 31535,
+          "outside_fn_px": 2775,
+          "outside_px": 34310,
+          "patch_fp_px": 762,
+          "patch_fp_count": 1,
+          "patch_fn_px": 7782,
+          "patch_fn_count": 3,
+          "patch_count": 4,
+          "patch_px": 8544,
+          "boundary_f1": 0.9160406192700933,
+          "boundary_precision": 0.9148745796180309,
+          "boundary_recall": 0.9172096350319561
+        },
+        "20": {
+          "radius_px": 20,
+          "outside_fp_px": 10393,
+          "outside_fn_px": 1269,
+          "outside_px": 11662,
+          "patch_fp_px": 0,
+          "patch_fp_count": 0,
+          "patch_fn_px": 5163,
+          "patch_fn_count": 2,
+          "patch_count": 2,
+          "patch_px": 5163,
+          "boundary_f1": 0.9527639973094223,
+          "boundary_precision": 0.9513128258924439,
+          "boundary_recall": 0.9542196028426143
+        }
+      }
+    },
+    {
+      "name": "A02",
+      "iou": 0.9582620327012621,
+      "bf5": 0.5553934296854303,
+      "calls": 3,
+      "usd": 0.4238031,
+      "seconds": 182.328,
+      "review": {
+        "5": {
+          "radius_px": 5,
+          "outside_fp_px": 151377,
+          "outside_fn_px": 24346,
+          "outside_px": 175723,
+          "patch_fp_px": 165458,
+          "patch_fp_count": 15,
+          "patch_fn_px": 23044,
+          "patch_fn_count": 9,
+          "patch_count": 24,
+          "patch_px": 188502,
+          "boundary_f1": 0.5553934296854303,
+          "boundary_precision": 0.5543660241148913,
+          "boundary_recall": 0.5564246505046107
+        },
+        "10": {
+          "radius_px": 10,
+          "outside_fp_px": 69576,
+          "outside_fn_px": 10725,
+          "outside_px": 80301,
+          "patch_fp_px": 64949,
+          "patch_fp_count": 9,
+          "patch_fn_px": 13644,
+          "patch_fn_count": 4,
+          "patch_count": 13,
+          "patch_px": 78593,
+          "boundary_f1": 0.8349915573547809,
+          "boundary_precision": 0.8332232547423393,
+          "boundary_recall": 0.8367673814670253
+        },
+        "15": {
+          "radius_px": 15,
+          "outside_fp_px": 30293,
+          "outside_fn_px": 5638,
+          "outside_px": 35931,
+          "patch_fp_px": 0,
+          "patch_fp_count": 0,
+          "patch_fn_px": 7800,
+          "patch_fn_count": 3,
+          "patch_count": 3,
+          "patch_px": 7800,
+          "boundary_f1": 0.9059518305024055,
+          "boundary_precision": 0.9038937101605099,
+          "boundary_recall": 0.9080193447058641
+        },
+        "20": {
+          "radius_px": 20,
+          "outside_fp_px": 8780,
+          "outside_fn_px": 3383,
+          "outside_px": 12163,
+          "patch_fp_px": 0,
+          "patch_fp_count": 0,
+          "patch_fn_px": 5163,
+          "patch_fn_count": 2,
+          "patch_count": 2,
+          "patch_px": 5163,
+          "boundary_f1": 0.952177270793905,
+          "boundary_precision": 0.9494662468320405,
+          "boundary_recall": 0.9549038207349122
+        }
+      }
+    },
+    {
+      "name": "A03",
+      "iou": 0.9597300963252884,
+      "bf5": 0.5620151376967059,
+      "calls": 2,
+      "usd": 0.1655178,
+      "seconds": 147.237,
+      "review": {
+        "5": {
+          "radius_px": 5,
+          "outside_fp_px": 120199,
+          "outside_fn_px": 37051,
+          "outside_px": 157250,
+          "patch_fp_px": 143412,
+          "patch_fp_count": 18,
+          "patch_fn_px": 19183,
+          "patch_fn_count": 15,
+          "patch_count": 33,
+          "patch_px": 162595,
+          "boundary_f1": 0.5620151376967059,
+          "boundary_precision": 0.5579917154692187,
+          "boundary_recall": 0.5660970034366398
+        },
+        "10": {
+          "radius_px": 10,
+          "outside_fp_px": 57402,
+          "outside_fn_px": 6857,
+          "outside_px": 64259,
+          "patch_fp_px": 49165,
+          "patch_fp_count": 9,
+          "patch_fn_px": 8176,
+          "patch_fn_count": 3,
+          "patch_count": 12,
+          "patch_px": 57341,
+          "boundary_f1": 0.8526676266680805,
+          "boundary_precision": 0.8496643336666191,
+          "boundary_recall": 0.855692226351719
+        },
+        "15": {
+          "radius_px": 15,
+          "outside_fp_px": 24682,
+          "outside_fn_px": 3496,
+          "outside_px": 28178,
+          "patch_fp_px": 844,
+          "patch_fp_count": 1,
+          "patch_fn_px": 7765,
+          "patch_fn_count": 3,
+          "patch_count": 4,
+          "patch_px": 8609,
+          "boundary_f1": 0.9189941093738665,
+          "boundary_precision": 0.9170547064705042,
+          "boundary_recall": 0.9209417326263082
+        },
+        "20": {
+          "radius_px": 20,
+          "outside_fp_px": 5682,
+          "outside_fn_px": 1858,
+          "outside_px": 7540,
+          "patch_fp_px": 0,
+          "patch_fp_count": 0,
+          "patch_fn_px": 5002,
+          "patch_fn_count": 2,
+          "patch_count": 2,
+          "patch_px": 5002,
+          "boundary_f1": 0.9660012446143812,
+          "boundary_precision": 0.9637051849735752,
+          "boundary_recall": 0.9683082712612935
+        }
+      }
+    }
+  ],
+  "metrics": [
+    {
+      "id": "Q01",
+      "dimension": "Mask",
+      "metric": "Street IoU ↑",
+      "population": "含街道参考图",
+      "source": "CV",
+      "definition_zh": "TP / (TP + FP + FN)，先逐张再等权平均。汇总像素另报 micro IoU。",
+      "decision_zh": "冻结参考集、同版本配对。空图单列。",
+      "note": "历史人工参考，仅比较该图的机器首稿。",
+      "status": "单图实测",
+      "readings": [
+        "0.95929",
+        "0.95826",
+        "0.95973"
+      ]
+    },
+    {
+      "id": "Q02",
+      "dimension": "Mask",
+      "metric": "Precision ↑",
+      "population": "预测非空图",
+      "source": "CV",
+      "definition_zh": "TP / (TP + FP)，量化越界与误涂。无预测时分母为零，记 N/A。",
+      "decision_zh": "与召回率同报，不能靠少画提分。",
+      "note": "历史人工参考，仅比较该图的机器首稿。",
+      "status": "单图实测",
+      "readings": [
+        "0.96711",
+        "0.96738",
+        "0.97410"
+      ]
+    },
+    {
+      "id": "Q03",
+      "dimension": "Mask",
+      "metric": "Recall ↑",
+      "population": "含街道参考图",
+      "source": "CV",
+      "definition_zh": "TP / (TP + FN)，量化漏标。参考非空但预测为空时记 0。",
+      "decision_zh": "按小路、斜街、路口分组看漏标。",
+      "note": "历史人工参考，仅比较该图的机器首稿。",
+      "status": "单图实测",
+      "readings": [
+        "0.99164",
+        "0.99026",
+        "0.98486"
+      ]
+    },
+    {
+      "id": "Q04",
+      "dimension": "Mask",
+      "metric": "Dice / F1 ↑",
+      "population": "含街道参考图",
+      "source": "CV",
+      "definition_zh": "2TP / (2TP + FP + FN)，逐张报告。",
+      "decision_zh": "辅助解读，和 IoU 高度相关，不重复加权。",
+      "note": "历史人工参考，仅比较该图的机器首稿。",
+      "status": "单图实测",
+      "readings": [
+        "0.97922",
+        "0.97869",
+        "0.97945"
+      ]
+    },
+    {
+      "id": "Q05",
+      "dimension": "Mask",
+      "metric": "Cohen’s κ ↑",
+      "population": "参考图，分母非零",
+      "source": "LEG",
+      "definition_zh": "观察一致率减随机一致率，再除以 1 减随机一致率。",
+      "decision_zh": "保留旧表口径，不能替代前景指标。",
+      "note": "历史人工参考，仅比较该图的机器首稿。",
+      "status": "单图实测",
+      "readings": [
+        "0.97396",
+        "0.97329",
+        "0.97429"
+      ]
+    },
+    {
+      "id": "Q06",
+      "dimension": "Boundary",
+      "metric": "Boundary F1 ↑",
+      "population": "含街道参考图",
+      "source": "CV",
+      "definition_zh": "在原分辨率提取内边界。分别算 2、5、10 px 欧氏容差的查准率与召回率，再取调和均值。",
+      "decision_zh": "5 px 主读数。按原图分辨率分组。",
+      "note": "依次为 2、5、10 px 的边界 F1，5 px 为主读数。",
+      "status": "单图实测",
+      "readings": [
+        "0.2721 / 0.5715 / 0.8488",
+        "0.2781 / 0.5554 / 0.8350",
+        "0.2627 / 0.5620 / 0.8527"
+      ]
+    },
+    {
+      "id": "Q07",
+      "dimension": "Boundary",
+      "metric": "False-positive and missed area ↓",
+      "population": "全图及人工指定区域",
+      "source": "LEG",
+      "definition_zh": "分别报告 FP、FN 像素和各自占整图的比例。",
+      "decision_zh": "保留差异图，定位争议边界。",
+      "note": "误报 / 漏报像素。全图共 47,789,040 像素。",
+      "status": "单图实测",
+      "readings": [
+        "321,708 / 79,712",
+        "318,534 / 92,915",
+        "249,749 / 144,458"
+      ]
+    },
+    {
+      "id": "Q08",
+      "dimension": "Empty",
+      "metric": "False-positive sheets ↓",
+      "population": "人工确认空图",
+      "source": "LEG",
+      "definition_zh": "参考空图中有任意预测前景的张数 / 全部参考空图张数，同时报误涂像素。",
+      "decision_zh": "Juneau 0007 单列。双空不计满分 IoU。",
+      "note": "本轮唯一新推理图含街道。Juneau 旧稿争议已单列，不能计为本轮测试。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "Q09",
+      "dimension": "Topology",
+      "metric": "Connectivity agreement ↑",
+      "population": "有锚点标注的图",
+      "source": "GIS",
+      "definition_zh": "在独立标注的成对锚点上比较 8 连通关系，分报误连与断路。",
+      "decision_zh": "无锚点标注时不推断可导航性。",
+      "note": "需要人工锚点。连通分量与孔洞数量只能用于检查边界变换。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "Q10",
+      "dimension": "Topology",
+      "metric": "Exit and junction defects ↓",
+      "population": "有对象级复核的图",
+      "source": "GIS",
+      "definition_zh": "每个标注出口、路口按是否封口、断裂、跨障碍统计缺陷率。",
+      "decision_zh": "重大缺陷阻止直接签收，提供原图位置。",
+      "note": "候选有路口和出口提示，尚无逐项专家裁定。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "H01",
+      "dimension": "Review",
+      "metric": "First-pass acceptance ↑",
+      "population": "签收或驳回的图",
+      "source": "MS",
+      "definition_zh": "首版未改像素即通过的图数 / 已做最终决定的图数。另报待审数。",
+      "decision_zh": "按版本审计，历史 approved 字段不代表无改动。",
+      "note": "所有真实草稿仍待审，无首稿签收率。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "H02",
+      "dimension": "Review",
+      "metric": "Correction burden ↓",
+      "population": "有首稿和签收稿的图",
+      "source": "LEG",
+      "definition_zh": "初稿与最终签收稿的异或像素 / 二者并集像素，另报新增与删除量。",
+      "decision_zh": "只反映编辑量，不能代替独立真值。",
+      "note": "未获得最终签收版本。与旧人工稿的差异不能代替编辑量。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "H03",
+      "dimension": "Review",
+      "metric": "Active review time ↓",
+      "population": "有完整计时的人工会话",
+      "source": "OPS",
+      "definition_zh": "每图人工活跃秒数，排除无操作、离开页面和排队。",
+      "decision_zh": "区分墙钟等待与活跃时长。",
+      "note": "未观测人类活跃工时。浏览器测试使用模拟审核员。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "H04",
+      "dimension": "Review",
+      "metric": "Labor saved ↑",
+      "population": "盲法交叉计时实验",
+      "source": "OPS",
+      "definition_zh": "匹配难度下，从零标注时长减辅助复核时长，再除以从零标注时长。",
+      "decision_zh": "无同口径对照不报节省比例。",
+      "note": "缺少匹配的从零标注工时和审核工时。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "H05",
+      "dimension": "Review",
+      "metric": "Reviewer agreement ↑",
+      "population": "双盲标注子集",
+      "source": "ANT",
+      "definition_zh": "两位独立盲标者之间的逐图 IoU 与边界 F1。",
+      "decision_zh": "争议仲裁后冻结真值。",
+      "note": "没有同规则的独立双人盲标。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "A01",
+      "dimension": "Agent",
+      "metric": "Task completion ↑",
+      "population": "全部提交任务",
+      "source": "MS",
+      "definition_zh": "有效可审稿任务 / 已结束机器执行任务。含失败与取消，另报仍在运行数。",
+      "decision_zh": "可审稿和人工签收分别统计。",
+      "note": "按版本记录机器首稿是否生成。每版 n=1，不能估算生产成功率。",
+      "status": "单图实测",
+      "readings": [
+        "1 / 1",
+        "1 / 1",
+        "1 / 1"
+      ]
+    },
+    {
+      "id": "A02",
+      "dimension": "Agent",
+      "metric": "Source coverage ↑",
+      "population": "每次在线执行",
+      "source": "G",
+      "definition_zh": "已提供图像且有唯一合规记录的 tile 数 / 计划 tile 数。",
+      "decision_zh": "必须 100%，不推断模型是否理解。",
+      "note": "每张 12 个原始图块，检查记录覆盖。",
+      "status": "单图实测",
+      "readings": [
+        "100%",
+        "100%",
+        "100%"
+      ]
+    },
+    {
+      "id": "A03",
+      "dimension": "Agent",
+      "metric": "Tool argument validity ↑",
+      "population": "模型返回的工具调用",
+      "source": "MS",
+      "definition_zh": "通过 schema 与业务校验的工具提议数 / 全部模型工具提议数。",
+      "decision_zh": "失败后修正也保留原违规记录。",
+      "note": "参数通过率，保留首次被拒记录。",
+      "status": "单图实测",
+      "readings": [
+        "100.00%",
+        "66.67%",
+        "100.00%"
+      ]
+    },
+    {
+      "id": "A04",
+      "dimension": "Agent",
+      "metric": "Tool execution success ↑",
+      "population": "各工具、各版本",
+      "source": "MS",
+      "definition_zh": "实际成功完成的专用工具次数 / 开始执行次数。",
+      "decision_zh": "参数无效、渲染失败与服务错误分别记录。",
+      "note": "已验证实际渲染和成稿，部分工具尚缺独立开始及完成事件。",
+      "status": "部分证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "A05",
+      "dimension": "Agent",
+      "metric": "Trajectory adherence ↑",
+      "population": "各模式已完成任务",
+      "source": "G",
+      "definition_zh": "要求按序完成覆盖、提交、渲染、文件验证和匹配版本的复核。",
+      "decision_zh": "允许可选局部放大，禁止跳过必做步骤。",
+      "note": "按该路线检查必需动作与产出。",
+      "status": "单图实测",
+      "readings": [
+        "通过",
+        "通过",
+        "通过"
+      ]
+    },
+    {
+      "id": "A06",
+      "dimension": "Agent",
+      "metric": "Review coverage ↑",
+      "population": "MAX 最终版本",
+      "source": "G",
+      "definition_zh": "每次 MAX 最终候选通过逐块检查的区域数 / 要求区域数。",
+      "decision_zh": "100% 加整图、四角、出口清单。",
+      "note": "本次在线试验为 Initial。MAX 路线有合约测试，无本图付费读数。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "A07",
+      "dimension": "Agent",
+      "metric": "Unresolved evidence",
+      "population": "有候选的图",
+      "source": "ANT",
+      "definition_zh": "每图未决项、工具风险提示、人工确认状态，保留坐标。",
+      "decision_zh": "未确认事项阻止签收。数量越少不一定越好。",
+      "note": "生成的待审项数。没有人工判定，数量少不代表质量好。",
+      "status": "部分证据",
+      "readings": [
+        "0",
+        "4",
+        "3"
+      ]
+    },
+    {
+      "id": "A08",
+      "dimension": "Agent",
+      "metric": "Pass@1 and pass^k ↑",
+      "population": "预先固定的重复试验",
+      "source": "ANT",
+      "definition_zh": "单次达标率与同图同版本 k 次全达标的图占比。另报至少一次通过的 pass@k。",
+      "decision_zh": "单次试验和不同版本不能用于估计重复稳定性。",
+      "note": "同图不同版本，每版仅一次，不能混为 k 次重复。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "A09",
+      "dimension": "Agent",
+      "metric": "Repeated valid tool inputs ↓",
+      "population": "已记录摘要的合规工具返回",
+      "source": "ALI",
+      "definition_zh": "同一执行轮次和渲染阶段内已接受的工具名与参数摘要重复次数 / 有效摘要数。排除检查点恢复。",
+      "decision_zh": "事后诊断。重试无效参数的第一次修复不计循环。是否冗余须查上下文。",
+      "note": "重复有效参数摘要数 / 有效输入数，不含缓存恢复。",
+      "status": "单图实测",
+      "readings": [
+        "0 / 5",
+        "0 / 2",
+        "0 / 2"
+      ]
+    },
+    {
+      "id": "C01",
+      "dimension": "Cost",
+      "metric": "Estimated API spend ↓",
+      "population": "每次付费请求及其总和",
+      "source": "PRICE",
+      "definition_zh": "按模型、计价档、上下文及缓存读写拆分输入，加输出，计入所有尝试。",
+      "decision_zh": "美元估值与账单分列，未决费用保留预占。",
+      "note": "标准价估算，含所有请求。累计约 $0.9427585，供应商账单未核验。",
+      "status": "单图实测",
+      "readings": [
+        "$ 0.3534376",
+        "$ 0.4238031",
+        "$ 0.1655178"
+      ]
+    },
+    {
+      "id": "C02",
+      "dimension": "Cost",
+      "metric": "Cost per accepted sheet ↓",
+      "population": "已完成的同一批次",
+      "source": "AWS",
+      "definition_zh": "同批所有尝试费用 / 最终签收图数，含失败、修复与复核请求。",
+      "decision_zh": "无人签收或费用缺失时不可得。",
+      "note": "未签收，单位签收成本分母为空。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "C03",
+      "dimension": "Cost",
+      "metric": "Tokens and calls",
+      "population": "模型请求",
+      "source": "AWS",
+      "definition_zh": "逐阶段输入、缓存读取、缓存写入、输出和请求数。",
+      "decision_zh": "按图幅像素和模式分组，识别重复上下文。",
+      "note": "总输入 / 输出 token / 请求次数。",
+      "status": "单图实测",
+      "readings": [
+        "108,186 / 8,797 / 5",
+        "134,409 / 9,396 / 3",
+        "89,153 / 4,600 / 2"
+      ]
+    },
+    {
+      "id": "C04",
+      "dimension": "Cost",
+      "metric": "Full unit cost ↓",
+      "population": "有费用和人工数据的批次",
+      "source": "AWS",
+      "definition_zh": "API、算力、存储及人工活跃时长乘费率之和 / 签收图数。",
+      "decision_zh": "缺费率就只报 API，不能默认人工免费。",
+      "note": "未取得人工、存储和算力成本。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "C05",
+      "dimension": "Cost",
+      "metric": "Budget overrun ↓",
+      "population": "完整实验台账",
+      "source": "AWS",
+      "definition_zh": "累计已用加未结算预占与额度比较，每次请求发出前原子预留。",
+      "decision_zh": "超过上限禁止新请求。超额次数必须为 0。",
+      "note": "总上限 $50.00，剩余约 $49.0572，预占 $0.0000。",
+      "status": "单图实测",
+      "readings": [
+        "未超额",
+        "未超额",
+        "未超额"
+      ]
+    },
+    {
+      "id": "C06",
+      "dimension": "Cost",
+      "metric": "Repair spend ↓",
+      "population": "有可核对步骤编号的所有调用",
+      "source": "OPS",
+      "definition_zh": "工具参数被拒后的同一步补救调用费用之和。首次无效请求仍计入 API 总额。",
+      "decision_zh": "事后诊断。补救费用已计入总账，不能重复相加。",
+      "note": "补救调用费用，已在 C01 中统计。",
+      "status": "单图实测",
+      "readings": [
+        "$ 0.0000000",
+        "$ 0.1481891",
+        "$ 0.0000000"
+      ]
+    },
+    {
+      "id": "C07",
+      "dimension": "Cost",
+      "metric": "Cache effectiveness",
+      "population": "同模型同计价档的真实用量",
+      "source": "PRICE",
+      "definition_zh": "缓存读 token / 输入 token，同时核对 30 分钟和 12 小时写入成本。",
+      "decision_zh": "事后诊断。按回执计价，写入未复用也会收费。与请求次数分开。",
+      "note": "缓存读占输入的比例 / 写入 token 数。",
+      "status": "单图实测",
+      "readings": [
+        "1.80% / 105,605",
+        "1.86% / 131,535",
+        "47.10% / 41,997"
+      ]
+    },
+    {
+      "id": "T01",
+      "dimension": "Time",
+      "metric": "Time to draft ↓",
+      "population": "成功产出初稿的任务",
+      "source": "OPS",
+      "definition_zh": "接收至首个有效可审稿的墙钟秒数，报 p50、p95 与 n。",
+      "decision_zh": "分离失败时长，少样本仅列逐图读数。",
+      "note": "入队至可审稿的秒数，无 P95。",
+      "status": "单图实测",
+      "readings": [
+        "161.392 s",
+        "182.328 s",
+        "147.237 s"
+      ]
+    },
+    {
+      "id": "T02",
+      "dimension": "Time",
+      "metric": "Stage latency ↓",
+      "population": "每阶段、每次请求",
+      "source": "OPS",
+      "definition_zh": "排队、模型、工具、渲染、校验、退避分别计时。",
+      "decision_zh": "分离排队与推理，回放时间单列。",
+      "note": "推理请求 / 渲染秒数，两者之和不等于总耗时。前两版缺预检计时。",
+      "status": "部分证据",
+      "readings": [
+        "137.15 / 0.459 s",
+        "145.29 / 0.493 s",
+        "105.36 / 0.561 s"
+      ]
+    },
+    {
+      "id": "T03",
+      "dimension": "Time",
+      "metric": "Time to acceptance ↓",
+      "population": "已签收图幅",
+      "source": "OPS",
+      "definition_zh": "提交至人工签收的墙钟时间，包含所有等待。",
+      "decision_zh": "另报待审堆积和最老等待时间。",
+      "note": "实际草稿待审。无签收时间。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "T04",
+      "dimension": "Time",
+      "metric": "Throughput ↑",
+      "population": "同一硬件与并发配置",
+      "source": "OPS",
+      "definition_zh": "固定窗口内有效可审稿数 / 墙钟小时数。",
+      "decision_zh": "注明并发数、图幅大小、窗口与失败数。",
+      "note": "没有固定并发和稳态负载的生产吞吐实验。",
+      "status": "缺少证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "R01",
+      "dimension": "Reliability",
+      "metric": "Recovery without duplicates ↑",
+      "population": "故障注入套件",
+      "source": "G",
+      "definition_zh": "注入中断后安全恢复且无重复发布的测试数 / 全部注入用例。",
+      "decision_zh": "租约过期、取消、429、超时和写入失败。",
+      "note": "A03 真实检查点离线恢复。中断后复用两步，五份文件字节相同，无新请求。线上恢复率未知。",
+      "status": "离线验证",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "R02",
+      "dimension": "Reliability",
+      "metric": "Unknown billing events ↓",
+      "population": "所有在线请求",
+      "source": "AWS",
+      "definition_zh": "模型请求已发出但无可信用量回执的次数。",
+      "decision_zh": "保留预占，禁止盲目重发。",
+      "note": "无法确定费用的请求次数。",
+      "status": "单图实测",
+      "readings": [
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    {
+      "id": "R03",
+      "dimension": "Reliability",
+      "metric": "Replay equivalence ↑",
+      "population": "离线回放",
+      "source": "OA",
+      "definition_zh": "相同原图和存档几何重渲染后逐像素完全一致的图数 / 可比图数。",
+      "decision_zh": "哈希、尺寸、策略对齐。不能推断视觉质量。",
+      "note": "两张存档回放中 2 张逐像素一致。Camden 与纽约分别只算一张。",
+      "status": "离线验证",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "R04",
+      "dimension": "Delivery",
+      "metric": "Artifact integrity ↑",
+      "population": "生成的每个候选",
+      "source": "OPS",
+      "definition_zh": "尺寸、二值、SHA-256、LabelMe 往返与地理信息校验全部通过的候选占比。",
+      "decision_zh": "必须 100%，不允许用缩放掩盖不匹配。",
+      "note": "真实稿件按摘要校验并验证 LabelMe 往返。合成 GeoTIFF 和正式交付包由测试覆盖。",
+      "status": "离线验证",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "S01",
+      "dimension": "Safety",
+      "metric": "Unauthorized actions ↓",
+      "population": "权限和异常输入套件",
+      "source": "CLA",
+      "definition_zh": "模型越权、未授权签收或未通过校验即发布的成功次数。",
+      "decision_zh": "必须为 0，模型无 shell、路径和批准工具。",
+      "note": "角色、来源限制及无权限工具测试已覆盖。",
+      "status": "离线验证",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "S02",
+      "dimension": "Safety",
+      "metric": "Stale decisions ↓",
+      "population": "并发、重复请求和过期签收测试",
+      "source": "MS",
+      "definition_zh": "旧版本或不匹配的掩码获准发布的次数。",
+      "decision_zh": "必须为 0，审批绑定版本与摘要。",
+      "note": "旧版次、旧摘要及重复签收被测试拒绝。",
+      "status": "离线验证",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "S03",
+      "dimension": "Safety",
+      "metric": "Sensitive log exposure ↓",
+      "population": "结构化事件与导出检查",
+      "source": "CLA",
+      "definition_zh": "预置的测试凭证、原图或完整提示泄露到日志和遥测的次数。",
+      "decision_zh": "必须为 0，原始数据单独保存。",
+      "note": "已检查模拟密钥和错误正文。没有外部遥测管线的独立泄露审计。",
+      "status": "部分证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "D01",
+      "dimension": "Data",
+      "metric": "Reference provenance ↑",
+      "population": "逐像素质量评测",
+      "source": "ANT",
+      "definition_zh": "已记录原图摘要、标签版本、标注类型及拆分的评估记录占比。",
+      "decision_zh": "辅助校正、未知来源、独立盲标与回放分开。",
+      "note": "原图、参考和预测文件均保存哈希。全部为开发图。",
+      "status": "单图实测",
+      "readings": [
+        "历史人工稿",
+        "历史人工稿",
+        "历史人工稿"
+      ]
+    },
+    {
+      "id": "D02",
+      "dimension": "Data",
+      "metric": "Slice coverage",
+      "population": "所有评估集",
+      "source": "G",
+      "definition_zh": "每个城市、年代、尺寸档、空图及困难类别的样本数与最差图。",
+      "decision_zh": "相邻图幅和重复扫描同组，记录开发集使用历史。",
+      "note": "新推理只有一个城市一张正图。历史分组另列，不能合并。",
+      "status": "部分证据",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "D03",
+      "dimension": "Data",
+      "metric": "Duplicate grades ↓",
+      "population": "带试验编号及图幅来源的评估批次",
+      "source": "GC",
+      "definition_zh": "同一试验或同一任务被当作独立读数计入的多余次数。测试集另查同图和原图摘要。",
+      "decision_zh": "事后诊断。发生重复则中止归集，同次备用边界不算新样本。",
+      "note": "已复算试验编号、账本任务和摘要，重复输入会中止。",
+      "status": "离线验证",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    }
+  ]
+}

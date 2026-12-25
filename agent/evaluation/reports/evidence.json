@@ -1,0 +1,555 @@
+{
+  "versions": [
+    "A01",
+    "A02",
+    "A03"
+  ],
+  "counts": {
+    "单图实测": 20,
+    "缺少证据": 14,
+    "部分证据": 5,
+    "离线验证": 6
+  },
+  "rows": [
+    {
+      "id": "Q01",
+      "metric": "Street IoU ↑",
+      "status": "单图实测",
+      "note": "历史人工参考，仅比较该图的机器首稿。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "0.95929",
+        "0.95826",
+        "0.95973"
+      ]
+    },
+    {
+      "id": "Q02",
+      "metric": "Precision ↑",
+      "status": "单图实测",
+      "note": "历史人工参考，仅比较该图的机器首稿。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "0.96711",
+        "0.96738",
+        "0.97410"
+      ]
+    },
+    {
+      "id": "Q03",
+      "metric": "Recall ↑",
+      "status": "单图实测",
+      "note": "历史人工参考，仅比较该图的机器首稿。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "0.99164",
+        "0.99026",
+        "0.98486"
+      ]
+    },
+    {
+      "id": "Q04",
+      "metric": "Dice / F1 ↑",
+      "status": "单图实测",
+      "note": "历史人工参考，仅比较该图的机器首稿。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "0.97922",
+        "0.97869",
+        "0.97945"
+      ]
+    },
+    {
+      "id": "Q05",
+      "metric": "Cohen’s κ ↑",
+      "status": "单图实测",
+      "note": "历史人工参考，仅比较该图的机器首稿。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "0.97396",
+        "0.97329",
+        "0.97429"
+      ]
+    },
+    {
+      "id": "Q06",
+      "metric": "Boundary F1 ↑",
+      "status": "单图实测",
+      "note": "依次为 2、5、10 px 的边界 F1，5 px 为主读数。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "0.2721 / 0.5715 / 0.8488",
+        "0.2781 / 0.5554 / 0.8350",
+        "0.2627 / 0.5620 / 0.8527"
+      ]
+    },
+    {
+      "id": "Q07",
+      "metric": "False-positive and missed area ↓",
+      "status": "单图实测",
+      "note": "误报 / 漏报像素。全图共 47,789,040 像素。",
+      "source": "spatial-audit.json",
+      "readings": [
+        "321,708 / 79,712",
+        "318,534 / 92,915",
+        "249,749 / 144,458"
+      ]
+    },
+    {
+      "id": "Q08",
+      "metric": "False-positive sheets ↓",
+      "status": "缺少证据",
+      "note": "本轮唯一新推理图含街道。Juneau 旧稿争议已单列，不能计为本轮测试。",
+      "source": "history.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "Q09",
+      "metric": "Connectivity agreement ↑",
+      "status": "缺少证据",
+      "note": "需要人工锚点。连通分量与孔洞数量只能用于检查边界变换。",
+      "source": "offline-fixes.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "Q10",
+      "metric": "Exit and junction defects ↓",
+      "status": "缺少证据",
+      "note": "候选有路口和出口提示，尚无逐项专家裁定。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "H01",
+      "metric": "First-pass acceptance ↑",
+      "status": "缺少证据",
+      "note": "所有真实草稿仍待审，无首稿签收率。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "H02",
+      "metric": "Correction burden ↓",
+      "status": "缺少证据",
+      "note": "未获得最终签收版本。与旧人工稿的差异不能代替编辑量。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "H03",
+      "metric": "Active review time ↓",
+      "status": "缺少证据",
+      "note": "未观测人类活跃工时。浏览器测试使用模拟审核员。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "H04",
+      "metric": "Labor saved ↑",
+      "status": "缺少证据",
+      "note": "缺少匹配的从零标注工时和审核工时。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "H05",
+      "metric": "Reviewer agreement ↑",
+      "status": "缺少证据",
+      "note": "没有同规则的独立双人盲标。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "A01",
+      "metric": "Task completion ↑",
+      "status": "单图实测",
+      "note": "按版本记录机器首稿是否生成。每版 n=1，不能估算生产成功率。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        "1 / 1",
+        "1 / 1",
+        "1 / 1"
+      ]
+    },
+    {
+      "id": "A02",
+      "metric": "Source coverage ↑",
+      "status": "单图实测",
+      "note": "每张 12 个原始图块，检查记录覆盖。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "100%",
+        "100%",
+        "100%"
+      ]
+    },
+    {
+      "id": "A03",
+      "metric": "Tool argument validity ↑",
+      "status": "单图实测",
+      "note": "参数通过率，保留首次被拒记录。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "100.00%",
+        "66.67%",
+        "100.00%"
+      ]
+    },
+    {
+      "id": "A04",
+      "metric": "Tool execution success ↑",
+      "status": "部分证据",
+      "note": "已验证实际渲染和成稿，部分工具尚缺独立开始及完成事件。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "A05",
+      "metric": "Trajectory adherence ↑",
+      "status": "单图实测",
+      "note": "按该路线检查必需动作与产出。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "通过",
+        "通过",
+        "通过"
+      ]
+    },
+    {
+      "id": "A06",
+      "metric": "Review coverage ↑",
+      "status": "缺少证据",
+      "note": "本次在线试验为 Initial。MAX 路线有合约测试，无本图付费读数。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "A07",
+      "metric": "Unresolved evidence",
+      "status": "部分证据",
+      "note": "生成的待审项数。没有人工判定，数量少不代表质量好。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "0",
+        "4",
+        "3"
+      ]
+    },
+    {
+      "id": "A08",
+      "metric": "Pass@1 and pass^k ↑",
+      "status": "缺少证据",
+      "note": "同图不同版本，每版仅一次，不能混为 k 次重复。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "A09",
+      "metric": "Repeated valid tool inputs ↓",
+      "status": "单图实测",
+      "note": "重复有效参数摘要数 / 有效输入数，不含缓存恢复。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        "0 / 5",
+        "0 / 2",
+        "0 / 2"
+      ]
+    },
+    {
+      "id": "C01",
+      "metric": "Estimated API spend ↓",
+      "status": "单图实测",
+      "note": "标准价估算，含所有请求。累计约 $0.9427585，供应商账单未核验。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        "$ 0.3534376",
+        "$ 0.4238031",
+        "$ 0.1655178"
+      ]
+    },
+    {
+      "id": "C02",
+      "metric": "Cost per accepted sheet ↓",
+      "status": "缺少证据",
+      "note": "未签收，单位签收成本分母为空。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "C03",
+      "metric": "Tokens and calls",
+      "status": "单图实测",
+      "note": "总输入 / 输出 token / 请求次数。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "108,186 / 8,797 / 5",
+        "134,409 / 9,396 / 3",
+        "89,153 / 4,600 / 2"
+      ]
+    },
+    {
+      "id": "C04",
+      "metric": "Full unit cost ↓",
+      "status": "缺少证据",
+      "note": "未取得人工、存储和算力成本。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "C05",
+      "metric": "Budget overrun ↓",
+      "status": "单图实测",
+      "note": "总上限 $50.00，剩余约 $49.0572，预占 $0.0000。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        "未超额",
+        "未超额",
+        "未超额"
+      ]
+    },
+    {
+      "id": "C06",
+      "metric": "Repair spend ↓",
+      "status": "单图实测",
+      "note": "补救调用费用，已在 C01 中统计。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        "$ 0.0000000",
+        "$ 0.1481891",
+        "$ 0.0000000"
+      ]
+    },
+    {
+      "id": "C07",
+      "metric": "Cache effectiveness",
+      "status": "单图实测",
+      "note": "缓存读占输入的比例 / 写入 token 数。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "1.80% / 105,605",
+        "1.86% / 131,535",
+        "47.10% / 41,997"
+      ]
+    },
+    {
+      "id": "T01",
+      "metric": "Time to draft ↓",
+      "status": "单图实测",
+      "note": "入队至可审稿的秒数，无 P95。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "161.392 s",
+        "182.328 s",
+        "147.237 s"
+      ]
+    },
+    {
+      "id": "T02",
+      "metric": "Stage latency ↓",
+      "status": "部分证据",
+      "note": "推理请求 / 渲染秒数，两者之和不等于总耗时。前两版缺预检计时。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "137.15 / 0.459 s",
+        "145.29 / 0.493 s",
+        "105.36 / 0.561 s"
+      ]
+    },
+    {
+      "id": "T03",
+      "metric": "Time to acceptance ↓",
+      "status": "缺少证据",
+      "note": "实际草稿待审。无签收时间。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "T04",
+      "metric": "Throughput ↑",
+      "status": "缺少证据",
+      "note": "没有固定并发和稳态负载的生产吞吐实验。",
+      "source": "pilot-receipts.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "R01",
+      "metric": "Recovery without duplicates ↑",
+      "status": "离线验证",
+      "note": "A03 真实检查点离线恢复。中断后复用两步，五份文件字节相同，无新请求。线上恢复率未知。",
+      "source": "recovery.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "R02",
+      "metric": "Unknown billing events ↓",
+      "status": "单图实测",
+      "note": "无法确定费用的请求次数。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "0",
+        "0",
+        "0"
+      ]
+    },
+    {
+      "id": "R03",
+      "metric": "Replay equivalence ↑",
+      "status": "离线验证",
+      "note": "两张存档回放中 2 张逐像素一致。Camden 与纽约分别只算一张。",
+      "source": "render.json + ny2-a01.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "R04",
+      "metric": "Artifact integrity ↑",
+      "status": "离线验证",
+      "note": "真实稿件按摘要校验并验证 LabelMe 往返。合成 GeoTIFF 和正式交付包由测试覆盖。",
+      "source": "tests/test_lifecycle.py",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "S01",
+      "metric": "Unauthorized actions ↓",
+      "status": "离线验证",
+      "note": "角色、来源限制及无权限工具测试已覆盖。",
+      "source": "tests/test_api.py",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "S02",
+      "metric": "Stale decisions ↓",
+      "status": "离线验证",
+      "note": "旧版次、旧摘要及重复签收被测试拒绝。",
+      "source": "tests/test_lifecycle.py",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "S03",
+      "metric": "Sensitive log exposure ↓",
+      "status": "部分证据",
+      "note": "已检查模拟密钥和错误正文。没有外部遥测管线的独立泄露审计。",
+      "source": "tests/test_agent.py",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "D01",
+      "metric": "Reference provenance ↑",
+      "status": "单图实测",
+      "note": "原图、参考和预测文件均保存哈希。全部为开发图。",
+      "source": "ny2-a0*.json",
+      "readings": [
+        "历史人工稿",
+        "历史人工稿",
+        "历史人工稿"
+      ]
+    },
+    {
+      "id": "D02",
+      "metric": "Slice coverage",
+      "status": "部分证据",
+      "note": "新推理只有一个城市一张正图。历史分组另列，不能合并。",
+      "source": "history.json",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "id": "D03",
+      "metric": "Duplicate grades ↓",
+      "status": "离线验证",
+      "note": "已复算试验编号、账本任务和摘要，重复输入会中止。",
+      "source": "tests/test_experiments.py",
+      "readings": [
+        null,
+        null,
+        null
+      ]
+    }
+  ]
+}

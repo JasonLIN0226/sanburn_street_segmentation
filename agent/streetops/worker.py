@@ -91,8 +91,48 @@ def execute(store: Store, item, check, gateway_factory):
         finally:
             gateway.close()
     check()
+    center = surface = None
+    if item["config"].get("surface") and item["mode"] == "initial":
+        from .surface import inner_surface
+
+        start = time.monotonic()
+        proposed, surface = inner_surface(image, mask, inventory, check)
+        log(
+            "boundary_checked",
+            dict(surface, seconds=round(time.monotonic() - start, 4)),
+            "boundary",
+        )
+        if surface["fallback"]:
+            alerts.append(
+                {
+                    "kind": "boundary",
+                    "box": None,
+                    "description": "Topology guard retained the original printed boundary. Check narrow junctions.",
+                }
+            )
+        elif surface["removed_px"]:
+            center, mask = mask, proposed
+            alerts.append(
+                {
+                    "kind": "boundary",
+                    "box": None,
+                    "description": "Compare the inner bank with the ink center. Confirm that the street width and exits are preserved.",
+                }
+            )
     log("stage", {"alert_count": len(alerts)}, "verify")
-    build_revision(store, item, image, mask, inventory, alerts, roads, qa=qa, token=token)
+    build_revision(
+        store,
+        item,
+        image,
+        mask,
+        inventory,
+        alerts,
+        roads,
+        qa=qa,
+        token=token,
+        center=center,
+        surface=surface,
+    )
 
 
 def run_one(store: Store, only=None, *, gateway_factory=Gateway):

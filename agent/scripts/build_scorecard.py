@@ -1,0 +1,121 @@
+"""Publish an immutable, redacted pilot scorecard for the workbench. No private DB required."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+from pathlib import Path
+
+PROJECT = Path(__file__).resolve().parents[1]
+EVAL = PROJECT / "evaluation"
+TARGET = PROJECT / "streetops" / "pilot-card.json"
+
+
+def load(file):
+    return json.loads((EVAL / file).read_bytes())
+
+
+def scorecard():
+    pilot = load("reports/pilot.json")
+    definitions = list(csv.DictReader((EVAL / "matrix.csv").read_text().splitlines()))
+    grades = load("reports/evidence.json")
+    limits = load("profiles/pilot.json")["comparison"]
+    receipts = load("reports/pilot-receipts.json")["jobs"]
+    table = []
+    versions = grades["versions"]
+    if [r["id"].rsplit("-", 1)[1].upper() for r in receipts] != versions:
+        raise ValueError("Receipt order mismatches grade columns")
+    if (
+        pilot["release"] != "blocked"
+        or pilot["inference_runs"] != len(versions)
+        or pilot["frozen_development_sheets"] != 1
+    ):
+        raise ValueError("This view is restricted to this single development sheet")
+    for m, g in zip(definitions, grades["rows"], strict=True):
+        if m["id"] != g["id"] or m["metric"] != g["metric"] or len(g["readings"]) != len(versions):
+            raise ValueError("Grade and definition disagree")
+        table.append(
+            {
+                **{
+                    field: m[field]
+                    for field in [
+                        "id",
+                        "dimension",
+                        "metric",
+                        "population",
+                        "source",
+                        "definition_zh",
+                        "decision_zh",
+                    ]
+                },
+                **{field: g[field] for field in ["note", "status", "readings"]},
+            }
+        )
+    arms = []
+    for row in pilot["rows"]:
+        if row[1] not in ("历史", "在线"):
+            continue
+        arms.append(
+            dict(
+                name="Archive" if row[1] == "历史" else row[0].split(" · ")[-1],
+                iou=row[3],
+                bf5=row[4],
+                calls=row[6],
+                usd=row[7],
+                seconds=row[8],
+            )
+        )
+    if [a["name"] for a in arms] != ["Archive", *versions]:
+        raise ValueError("Unexpected arm order")
+    if round(sum(a["usd"] for a in arms[1:]), 9) != pilot["estimated_usd"]:
+        raise ValueError("Unexpected pilot total")
+    review = load("reports/review-v2.json")
+    if review["release_gate"] or review["profile"] != "review-v2":
+        raise ValueError("Review sensitivity must stay separate from release criteria")
+    for arm in arms:
+        key = "legacy" if arm["name"] == "Archive" else "ny2-" + arm["name"].lower()
+        [case] = [row for row in review["arms"] if row["id"] == key]
+        arm["review"] = case["results"]
+        if arm["review"]["5"]["boundary_f1"] != arm["bf5"]:
+            raise ValueError("Frozen BF1 at 5px must match")
+    pinned = load("reports/ny2-a03.json")["trial"]["scores"]
+    if (
+        review["arms"][-1]["prediction_sha256"] != pinned["prediction_sha256"]
+        or review["arms"][-1]["reference_sha256"] != pinned["reference_sha256"]
+        or review["size_wh"] != pinned["size_wh"]
+    ):
+        raise ValueError("Pilot regions must be bound to the original A03 mask and scan")
+    first = arms[0]
+    return dict(
+        date=load("reports/costs.json")["date"],
+        scope="NY2 pilot",
+        profile=pilot["profile"],
+        thresholds=dict(
+            iou=first["iou"] - limits["iou_drop_max"],
+            bf5=first["bf5"] - limits["boundary_f1_drop_max"],
+        ),
+        spend=pilot["estimated_usd"],
+        release=pilot["release"],
+        review={
+            k: review[k] for k in ("profile", "radii_px", "default_px", "release_gate", "size_wh")
+        },
+        navigation=dict(
+            scan=pinned["scan_sha256"],
+            mask=pinned["prediction_sha256"],
+            windows=[
+                dict(box=w["box"], pixels={k: r["fp"] + r["fn"] for k, r in w["arms"][-1].items()})
+                for w in review["wide_regions"]
+            ],
+        ),
+        versions=versions,
+        arms=arms,
+        metrics=table,
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=TARGET)
+    out = parser.parse_args().out
+    out.write_text(json.dumps(scorecard(), ensure_ascii=False, allow_nan=False, indent=2) + "\n")

@@ -16,10 +16,12 @@
 | [Microsoft Agent Framework 检查点](https://learn.microsoft.com/en-us/agent-framework/workflows/checkpoints) 和 [HITL](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) | 工作流可保存执行状态，向外部审阅者发出请求，收到响应后继续。 [Foundry 迁移说明](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow) 说明旧门户可视化工作流在 12 月 1 日退役，托管 YAML 路径仍有支持。 | 待审时不占用 worker。批准绑定候选版本和摘要。状态转换用可测试的代码表达。 |
 | [Meta 广告排序团队，11 月 18 日](https://engineering.fb.com/2026/11/18/ml-applications/ai-agents-to-scale-ml-innovations-across-ads-ranking-models/) | 内部 agent 管理长实验并按发现、泛化、采用等阶段分别衡量产物，结合效果、成本约束及人效。 | 每阶段有可检查产物。先低成本回放和故障注入，再使用固定图做新推理。 |
 | [Stripe Minions 工程案例，2 月 19 日](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2) | 内部编程 agent 在隔离 devbox 工作。代码定义的 blueprint 交替执行确定性步骤和模型判断，Toolshed 提供 MCP 工具。 | 允许 agent 识别有争议的街道、请求原图细节、修正几何。几何边界、重试次数、预算、图像校验和发布权限由程序控制。 |
+| [Salesforce Agentforce Testing Center](https://help.salesforce.com/s/articleView?id=ai.agent_studio_testing_center_evaluations.htm&language=en_US&type=5) | 默认检查回复、子代理和动作断言，可以按需要加入完整性、连贯性和延迟等评分器。 | 每个必做动作都需要可验证的事件。工具选择与地图像素质量分开，耗时单列。 |
+| [阿里云百炼 Evolution](https://help.aliyun.com/zh/model-studio/agenteval-introduction) 和 [火山引擎 AgentKit](https://docs.volcengine.com/docs/agentkit/whatisareview?lang=en) | 百炼面向轨迹分析及评估，AgentKit 划分数据、评估器与评估实验。 | 固定样本和版本，把失败变成可重放的合约测试。与只比较最终文本的场景相比，图幅还需原图、标签和交付掩码的关联证据。 |
 
 ## 大厂如何做 evaluation
 
-下列代号对应 [41 项指标](../evaluation/matrix.csv) 的方法来源。项目里的指标定义与容差针对 Sanborn 设计，没有统一的厂商认证阈值。
+下列代号对应 [45 项指标](../evaluation/matrix.csv) 的方法来源。项目里的指标定义与容差针对 Sanborn 设计，没有统一的厂商认证阈值。
 
 | 代号 | 官方做法与适用范围 | Sanborn 可执行的检查 |
 |---|---|---|
@@ -34,6 +36,14 @@
 | CV | [轮廓 F 分数定义](https://www.mathworks.com/help/images/ref/bfscore.html) 与 [边界敏感评测动机](https://openaccess.thecvf.com/content/CVPR2021/html/Cheng_Boundary_IoU_Improving_Object-Centric_Image_Segmentation_Evaluation_CVPR_2021_paper.html) | 本项目实现的是指定欧氏容差的 Boundary F1。与边界带的 Boundary IoU 分开命名。 |
 | GIS | [Esri 的 GIS 工具场景](https://www.esri.com/arcgis-blog/products/developers/developers/introducing-the-arcgis-agentic-developer-toolkit-livestream-recap) 和 [Sanborn 原有路口提醒](https://github.com/JasonLIN0226/sanburn_street_segmentation/blob/f74d710b92440fc638299cd73f0af5768e562015/workflow/src/junction_checks.py) | 断路、错误连接和图幅出口是本项目的附加质量维度。无人工锚点时不估算路网准确率。 |
 | LEG | [上游代码与样本](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/f74d710b92440fc638299cd73f0af5768e562015) 和 [历史审核来源说明](../evaluation/README.md) | 旧审核数字与新版的独立证据分列，错误标注保留可追溯记录。 |
+| ALI | [百炼的轨迹评估器](https://help.aliyun.com/zh/model-studio/agenteval-grader) 提供代码与模型两种判定方式，动作循环检测可识别相同参数的重复调用。 | 按同一候选阶段的工具和输入摘要识别重复。排除已保存检查点，不把一次合法的参数修复归为循环。记录重复占比，交人工判断是否冗余。 |
+| GC | [Google Cloud Consulting，12 月 18 日](https://cloud.google.com/blog/topics/consulting/fix-production-issues-faster-with-real-time-agent-evaluation) 以 Pub/Sub 异步缓冲，Cloud Run 分发评分，BigQuery 存证，Looker 展示。高负载下加入按调用 ID 防重、并发上限和流量控制。 | 图幅评测器离线独立运行。按任务、试验、扫描稿来源多重去重，同一轮的第二种边界只作诊断。避免评估服务影响工作流。 |
+
+### 为什么要单算缓存
+
+[OpenAI 提示缓存](https://developers.openai.com/api/docs/guides/prompt-caching) 允许在输入文本块标记可复用前缀，图像也可包含在此前缀中。[函数调用](https://developers.openai.com/api/docs/guides/function-calling) 可以保留工具定义和顺序，只收窄允许调用的集合。第三轮把已有图块放在固定前缀，变化的局部裁图置后，逐次检查回执。命中并无保证。
+
+[模型价目](https://developers.openai.com/api/docs/models/gpt-6.2-sol) 在本项目所用标准档短上下文下，每百万 token 的常规输入为 2 美元、30 分钟写入 2.50 美元、12 小时写入 5 美元、读取 0.10 美元、输出 10 美元。计费时四种输入互斥。若只看请求数量，可能错误奖励减少轮次却反复写入整张图的设计。每次开始推理前，用保守的最高写入价、计数余量和输出上限预占。价格快照不自动更新。最终费用以供应商账单为准。
 
 ## 为什么这套技术栈适合当前规模
 

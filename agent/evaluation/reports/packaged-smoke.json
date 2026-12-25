@@ -1,0 +1,11 @@
+{
+  "mode": "isolated replay only",
+  "workflow": "4299bbf690e502d51782813eb6742c8bb7ecfe87dbef047e2f044d7c9105e100",
+  "concurrent_submissions": 4,
+  "unique_jobs": 1,
+  "attempts": 1,
+  "archived_mask_sha256": "9b6aa3fa3a0a376f80d3e0daee782919a02cd087d2e7ed4778f55f3421c2c7a2",
+  "api_requests": 0,
+  "review": "simulated approver in a throwaway test workspace",
+  "verified_revision": 1
+}

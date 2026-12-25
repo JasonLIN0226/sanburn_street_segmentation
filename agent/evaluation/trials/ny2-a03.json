@@ -1,0 +1,18 @@
+{
+  "id": "ny2-a03",
+  "date": "2026-12-25",
+  "sheet": "NEW_YORK_2",
+  "mode": "initial",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "cap_usd": 0.8,
+  "source_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+  "workflow": "4299bbf690e502d51782813eb6742c8bb7ecfe87dbef047e2f044d7c9105e100",
+  "baseline": "NEW_YORK_2_api_sol62_medium_initial_20261118",
+  "hypothesis": "Keep both planning tools in a stable order and scope follow-up use with allowed_tools. Write only the reusable image prefix at the 30 minute rate. Preserve extra non-road exclusions for review without forcing an unneeded repair. Evaluate a topology-guarded inner bank on the resulting draft.",
+  "evidence": "See reports/offline-fixes.json. A02's rejected plan reproduces every one of 47,789,040 mask pixels with both extra non-road observations retained. The extra repair cost 0.1481891 USD. Inner banks improved IoU and BF1@5 for both recorded proposals, with fewer false positives and more false negatives. Local tests also verify identical first and detail tool schemas, scoped invocation, strict response checks, hole and bridge protection, and exact revisions.",
+  "stop": "One matched run, no resampling. Stop with the actual readings even on failure or no cache hit. Pixel gates use the original pilot-v1 limits against the matched legacy surface. Compare cost and time with A01 and A02 separately. No deployment claim. No additional paid arms without material new evidence.",
+  "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+  "primary_boundary": "inner-bank-v1",
+  "secondary_only": "ink center, identical proposal, no additional model calls. Never select the better of these two scores."
+}
