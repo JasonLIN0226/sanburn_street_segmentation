@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -14,6 +15,40 @@ TARGET = PROJECT / "streetops" / "pilot-card.json"
 
 def load(file):
     return json.loads((EVAL / file).read_bytes())
+
+
+def continuation(pinned, original_spend):
+    """Add the follow-up separately. Keep the original 45-metric cohort unchanged."""
+    receipt = load("reports/a03-ws-receipt.json")
+    raw = (EVAL / "reports/ny2-a03-ws.json").read_bytes()
+    data = json.loads(raw)
+    t = data["trial"]
+    scores = t["scores"]
+    spec = EVAL / "trials/ny2-a03-ws.json"
+    if (
+        hashlib.sha256(raw).hexdigest() != receipt["report_sha256"]
+        or data["spec_sha256"] != hashlib.sha256(spec.read_bytes()).hexdigest()
+        or t["workflow"] != json.loads(spec.read_bytes())["workflow"]
+        or t["job"] != receipt["job"]
+        or t["manifest_sha256"] != receipt["version_one"]
+        or any(
+            scores[k] != pinned[k] for k in ("scan_sha256", "reference_sha256", "size_wh", "policy")
+        )
+        or data["release"] != "blocked"
+        or t["pending_usd"]
+        or t["revision_scored"] != 1
+        or round(original_spend + t["api_usd"], 9) != data["ledger_at_trial"]["estimated_usd"]
+    ):
+        raise ValueError("A03.1 receipt, source, policy or ledger mismatch")
+    return dict(
+        name="A03.1",
+        iou=scores["iou"],
+        bf5=scores["boundary_f1_5"],
+        calls=t["requests"],
+        usd=t["api_usd"],
+        seconds=t["metrics"]["to_draft_s"],
+        review=t["review"],
+    )
 
 
 def scorecard():
@@ -96,6 +131,7 @@ def scorecard():
             bf5=first["bf5"] - limits["boundary_f1_drop_max"],
         ),
         spend=pilot["estimated_usd"],
+        followup=continuation(pinned, pilot["estimated_usd"]),
         release=pilot["release"],
         review={
             k: review[k] for k in ("profile", "radii_px", "default_px", "release_gate", "size_wh")

@@ -73,6 +73,8 @@ def trial_label(row):
     """Show only reserved pilot identifiers. Never expose arbitrary idempotency keys."""
     import re
 
+    if row.get("actor") == "pilot" and row.get("idem") == "ny2-a03-ws":
+        return "A03.1"
     if row.get("actor") == "pilot" and re.fullmatch(r"ny2-a[0-9]{2}", row.get("idem", "")):
         return row["idem"].split("-")[-1].upper()
     return None

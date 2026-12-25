@@ -12,7 +12,7 @@ const fixed = (v, n = 4) => (v === null ? "—" : Number(v).toFixed(n))
 function armTable(data) {
   const grade = (v, min) =>
     '<td class="' + (v === null ? "" : v + 1e-12 < min ? "below" : "within") + '">' + fixed(v) + "</td>"
-  const lines = data.arms.map((a, i) => {
+  const lines = [...data.arms, data.followup].map((a, i) => {
     const q = i
       ? grade(a.iou, data.thresholds.iou) + grade(a.bf5, data.thresholds.bf5)
       : "<td>" + fixed(a.iou) + "</td><td>" + fixed(a.bf5) + "</td>"
@@ -95,7 +95,7 @@ function reviewSummary(data, locate) {
         links.append(b)
       })
     }
-    const arm = data.arms.at(-1)
+    const arm = locate ? data.arms.at(-1) : data.followup
     const old = data.arms[0].review[radius.value]
     const current = arm.review[radius.value]
     const metric = (name, value, detail) =>
@@ -150,7 +150,7 @@ export function showEvaluation(data, locate) {
   const rows = data.metrics
   const dates = $("#ev-date")
   dates.textContent = "DEVELOPMENT   /   " + data.date
-  $("#ev-total").textContent = usd(data.spend) + " across " + data.versions.length + " runs"
+  $("#ev-total").textContent = usd(data.spend + data.followup.usd) + " across " + (data.versions.length + 1) + " runs"
   $("#ev-table").innerHTML = armTable(data)
   $("#ev-gate").textContent =
     "Original pilot at 5 px   ·   IoU ≥ " +

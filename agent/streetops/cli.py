@@ -40,6 +40,13 @@ def parser():
     demo = cmds.add_parser("demo", help="Render Camden from archived geometry, offline")
     demo.add_argument("--idempotency-key")
     tx = cmds.add_parser("submit", help="Queue a source scan with an explicit idempotency key")
+    for command in (web, tx):
+        command.add_argument(
+            "--transport",
+            choices=("websocket", "http"),
+            default=os.getenv("STREETOPS_TRANSPORT", "websocket"),
+            help="Compact Initial transport (default websocket, or STREETOPS_TRANSPORT)",
+        )
     tx.add_argument("scan", type=Path)
     tx.add_argument("--name", required=True)
     tx.add_argument("--idempotency-key", required=True)
@@ -199,6 +206,8 @@ def execute(args):
         if not 0 <= args.port <= 65535:
             raise ValueError("Port must be between 0 and 65535")
         changes["port"] = args.port
+    if hasattr(args, "transport"):
+        changes["transport"] = args.transport
     settings = Settings.load(**changes)
     if args.cmd == "serve":
         import uvicorn

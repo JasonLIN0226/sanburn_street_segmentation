@@ -200,3 +200,73 @@ def test_native_patch_plane_packed_for_display_preserves_sign_and_area():
             assert np.array_equal(np.asarray(img), tile[3:83, 2:146])
         else:
             assert set(np.unique(img)) == set(np.unique(tile))
+
+
+def test_continuation_evidence_reconciles_without_rewriting_pilot():
+    import hashlib
+
+    from scripts.pilot_summary import price_check, verdict
+
+    original = read(reports / "ny2-a03.json")["trial"]
+    data = read(reports / "ny2-a03-ws.json")
+    t = data["trial"]
+    spec = root / "evaluation/trials/ny2-a03-ws.json"
+    assert hashlib.sha256(spec.read_bytes()).hexdigest() == data["spec_sha256"]
+    assert read(spec)["transport"] == "websocket"
+    assert (
+        read(spec)["source_sha256"]
+        == t["scores"]["scan_sha256"]
+        == original["scores"]["scan_sha256"]
+    )
+    assert (
+        read(spec)["reference_sha256"]
+        == t["scores"]["reference_sha256"]
+        == original["scores"]["reference_sha256"]
+    )
+    assert t["pending_usd"] == 0 and t["api_usd"] <= read(spec)["cap_usd"]
+    assert t["api_usd"] == sum(price_check(call) for call in t["calls"]) / 1e9
+    assert t["state_at_scoring"] == "review" and t["revision_scored"] == 1
+    assert t["requests"] == len(t["calls"]) == 2 and t["attempts"] == 1
+    assert t["alerts"] == sum(t["alert_counts"].values())
+    assert data["release"] == "blocked" and data["decision"]["pixel_non_regression"]
+    rules = read(root / "evaluation/profiles/pilot.json")["comparison"]
+    assert data["matched_a03"] == verdict(original, t, rules)
+    assert data["matched_a03"]["status"] == "incomplete"
+    card = read(root / "streetops/pilot-card.json")
+    assert card["followup"]["review"] == t["review"]
+    assert t["review"]["5"]["boundary_f1"] == t["scores"]["boundary_f1_5"]
+    assert t["review"]["15"]["patch_count"] == 4
+    assert t["job"] not in json.dumps(card)
+    ledger = data["ledger_at_trial"]
+    assert ledger["estimated_usd"] == pytest.approx(card["spend"] + card["followup"]["usd"])
+    assert ledger["remaining_usd"] + ledger["estimated_usd"] == pytest.approx(ledger["budget_usd"])
+    assert ledger["budget_usd"] <= 50 and not ledger["pending_usd"]
+    assert [v["images"] for v in t["transfers"]] == [13, 13, 2]
+    assert [v["continuation"] for v in t["transfers"]] == [False, False, True]
+    stats = t["metrics"]["transport"]
+    assert sum(v["json_bytes"] for v in t["transfers"]) == stats["attempted_json_bytes"]
+    assert stats["count_requests"] == stats["continuations"] == 1 and stats["fallbacks"] == 0
+    assert t["calls"][1]["usage"]["input_tokens"] < t["continuation_budget"][0]["input_allowance"]
+    recovery = read(reports / "a03-ws-recovery.json")
+    assert recovery["draft_mask_sha256"] == t["scores"]["prediction_sha256"]
+    assert recovery["workflow"] == t["workflow"]
+    assert recovery["saved_checkpoints"] == 2 and len(recovery["byte_identical"]) == 5
+    assert recovery["new_generation_requests"] == recovery["new_count_requests"] == 0
+
+
+def test_same_proposal_payload_comparison_is_separate_from_live_trial():
+    result = read(reports / "a03-transport.json")
+    a03 = read(reports / "ny2-a03.json")["trial"]
+    assert result["prediction_sha256"] == a03["scores"]["prediction_sha256"]
+    assert result["paid_requests"] == 0
+    http, ws = result["http"], result["websocket"]
+    for mode, expected in [(http, [13, 13, 17, 17]), (ws, [13, 13, 4])]:
+        assert [r["images"] for r in mode["requests"]] == expected
+        assert mode["image_occurrences"] == sum(expected)
+        assert mode["total_json_bytes"] == sum(r["json_bytes"] for r in mode["requests"])
+        assert mode["logical_input_signatures_match"] and mode["mask_png_identical"]
+    assert result["total_fraction_saved"] == 1 - ws["total_json_bytes"] / http["total_json_bytes"]
+    assert (
+        result["second_generation_fraction_saved"]
+        == 1 - ws["requests"][-1]["json_bytes"] / http["requests"][-1]["json_bytes"]
+    )

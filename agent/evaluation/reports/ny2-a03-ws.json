@@ -1,0 +1,543 @@
+{
+  "baseline": {
+    "id": "NEW_YORK_2_api_sol62_medium_initial_20261118",
+    "source": "historical, first version, initial",
+    "run_scope": "full agent run",
+    "run_s": 154.06424841700937,
+    "setup_s": 57.11022754199803,
+    "request_s": 127.28232420896529,
+    "requests": 14,
+    "api_usd": 0.2456986,
+    "input_tokens": 468148,
+    "output_tokens": 6432,
+    "cached_tokens": 412071,
+    "usage_source_sha256": "8c77f2452b92cc976b401c9cee46895c29ceb9e198fea11953689ee2a8b1ebb6",
+    "scores": {
+      "sheet": "NEW_YORK_2",
+      "source": "manual_legacy",
+      "split": "dev",
+      "policy": "sanborn-policy-v1-legacy-native",
+      "scan_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+      "prediction_sha256": "34ff44951e41a60f8d02a7fa6bab30605fd38d7198e0b52302bae88c7ff63168",
+      "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+      "tp": 9472417,
+      "fp": 324986,
+      "fn": 66956,
+      "tn": 37924681,
+      "iou": 0.9602668556568146,
+      "precision": 0.9668293730491642,
+      "recall": 0.9929810900569671,
+      "dice": 0.9797307472559025,
+      "kappa": 0.9745910855153787,
+      "false_positive_fraction": 0.006800429554558954,
+      "missed_fraction": 0.0014010743886045838,
+      "empty_reference": false,
+      "empty_false_alarm": null,
+      "changed_pixels": 391942,
+      "edit_fraction": 0.0397331443431854,
+      "size_wh": [
+        5780,
+        8268
+      ],
+      "boundary_p_2": 0.29827069402813006,
+      "boundary_r_2": 0.2994852815401123,
+      "boundary_f1_2": 0.2988767538166791,
+      "boundary_p_5": 0.5961263546230113,
+      "boundary_r_5": 0.597975337055064,
+      "boundary_f1_5": 0.5970494143294528,
+      "boundary_p_10": 0.8432403351010683,
+      "boundary_r_10": 0.8472950067644269,
+      "boundary_f1_10": 0.8452628084605205,
+      "topology": null
+    },
+    "offline_render": {
+      "plan_sha256": "a7f452f765dbd7d45ff52171fd2a6984d565b3bb6933bec16926cbd3b4ccaf50",
+      "pixel_differences": 0,
+      "roads": 7,
+      "tiles": 12,
+      "alerts": 2
+    }
+  },
+  "trial": {
+    "id": "ny2-a03-ws",
+    "workflow": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+    "job": "snapshot-ny2-a03-ws",
+    "mode": "initial",
+    "sheet": "NEW_YORK_2",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "state_at_scoring": "review",
+    "attempts": 1,
+    "requests": 2,
+    "api_usd": 0.1545218,
+    "pending_usd": 0.0,
+    "metrics": {
+      "diagnostics": {
+        "valid_fingerprints": 2,
+        "repeated_valid_inputs": 0,
+        "repeat_fraction": 0.0,
+        "repair_attempts": 0,
+        "repair_api_usd": 0.0
+      },
+      "queue_s": 0.003,
+      "to_draft_s": 81.374,
+      "machine_s": 81.372,
+      "to_decision_s": null,
+      "api_s": 61.289,
+      "backoff_s": 0,
+      "render_s": 0.4537,
+      "checkpoints_used": 0,
+      "rejected_tool_arguments": 0,
+      "tool_argument_validity": 1.0,
+      "billing_unknown_events": 0,
+      "input_tokens": 85715,
+      "cached_tokens": 41993,
+      "cache_write_tokens": 41997,
+      "output_tokens": 4188,
+      "transport": {
+        "attempted_json_bytes": 61879422,
+        "image_occurrences": 28,
+        "count_requests": 1,
+        "continuations": 1,
+        "fallbacks": 0
+      },
+      "source_coverage": 1.0,
+      "review_coverage": null,
+      "trajectory_pass": true,
+      "selected_candidate": 1,
+      "edit_fraction": null
+    },
+    "calls": [
+      {
+        "seconds": 14.7244,
+        "spent": 107924500,
+        "status": "done",
+        "step": "sheet.0.0",
+        "usage": {
+          "cache_write_30m_tokens": 41997,
+          "cache_write_tokens": 41997,
+          "cached_tokens": 0,
+          "input_tokens": 42123,
+          "model": "gpt-6.2-sol",
+          "output_tokens": 268
+        }
+      },
+      {
+        "seconds": 46.5646,
+        "spent": 46597300,
+        "status": "done",
+        "step": "sheet.1.0",
+        "usage": {
+          "cache_write_30m_tokens": 0,
+          "cache_write_tokens": 0,
+          "cached_tokens": 41993,
+          "input_tokens": 43592,
+          "model": "gpt-6.2-sol",
+          "output_tokens": 3920
+        }
+      }
+    ],
+    "error": null,
+    "scores": {
+      "sheet": "NEW_YORK_2",
+      "source": "manual_legacy",
+      "split": "dev",
+      "policy": "sanborn-policy-v1-legacy-native",
+      "scan_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+      "prediction_sha256": "93ce5e9fdfccba4724005ba69d93542f4055b966534d402317f68e8f9cb65bf4",
+      "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+      "tp": 9404256,
+      "fp": 245374,
+      "fn": 135117,
+      "tn": 38004293,
+      "iou": 0.9611138642624076,
+      "precision": 0.974571667514713,
+      "recall": 0.9858358615393276,
+      "dice": 0.9801714033814055,
+      "kappa": 0.9751906483083482,
+      "false_positive_fraction": 0.005134524568813268,
+      "missed_fraction": 0.0028273637637416444,
+      "empty_reference": false,
+      "empty_false_alarm": null,
+      "changed_pixels": 380491,
+      "edit_fraction": 0.0388861357375924,
+      "size_wh": [
+        5780,
+        8268
+      ],
+      "boundary_p_2": 0.2701995751260893,
+      "boundary_r_2": 0.27912979924425024,
+      "boundary_f1_2": 0.27459209967527004,
+      "boundary_p_5": 0.5908348627830686,
+      "boundary_r_5": 0.6047242135381841,
+      "boundary_f1_5": 0.5976988587244448,
+      "boundary_p_10": 0.8542855904157695,
+      "boundary_r_10": 0.859984138585224,
+      "boundary_f1_10": 0.857125392988899,
+      "topology": null
+    },
+    "roads": 7,
+    "tiles": 12,
+    "alerts": 6,
+    "revision_scored": 1,
+    "manifest_sha256": "89682fd224018ad8e2960890040d4205205e02d82d950f5495fbb96f7df587b4",
+    "boundary": {
+      "after_components_holes": [
+        1,
+        3
+      ],
+      "before_components_holes": [
+        1,
+        3
+      ],
+      "fallback": false,
+      "passes_px": [
+        51255,
+        42455,
+        7687
+      ],
+      "removed_px": 101397,
+      "rule": "inner-bank-v1"
+    },
+    "secondary": {
+      "name": "ink-center",
+      "role": "Diagnostic only, shares the complete A03-WS trace and spend",
+      "scores": {
+        "sheet": "NEW_YORK_2",
+        "source": "manual_legacy",
+        "split": "dev",
+        "policy": "sanborn-policy-v1-legacy-native",
+        "scan_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+        "prediction_sha256": "2931011949678076a221c36082ca24d5b7c35ce846ea263483ae65d8fe6b4330",
+        "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+        "tp": 9445001,
+        "fp": 306026,
+        "fn": 94372,
+        "tn": 37943641,
+        "iou": 0.9593314603095314,
+        "precision": 0.968616023727552,
+        "recall": 0.9901071066201101,
+        "dice": 0.979243665242815,
+        "kappa": 0.9739959291514408,
+        "false_positive_fraction": 0.006403685866047947,
+        "missed_fraction": 0.001974762414143494,
+        "empty_reference": false,
+        "empty_false_alarm": null,
+        "changed_pixels": 400398,
+        "edit_fraction": 0.040668539690468616,
+        "size_wh": [
+          5780,
+          8268
+        ],
+        "boundary_p_2": 0.2772364241882266,
+        "boundary_r_2": 0.27825897647223474,
+        "boundary_f1_2": 0.27774675917646746,
+        "boundary_p_5": 0.5637084091399673,
+        "boundary_r_5": 0.5655993904240596,
+        "boundary_f1_5": 0.5646523165952959,
+        "boundary_p_10": 0.8481914335933887,
+        "boundary_r_10": 0.8503428864664812,
+        "boundary_f1_10": 0.8492657974582724,
+        "topology": null
+      }
+    },
+    "review": {
+      "5": {
+        "radius_px": 5,
+        "outside_fp_px": 111340,
+        "outside_fn_px": 36935,
+        "outside_px": 148275,
+        "patch_fp_px": 133424,
+        "patch_fp_count": 12,
+        "patch_fn_px": 26189,
+        "patch_fn_count": 15,
+        "patch_count": 27,
+        "patch_px": 159613,
+        "boundary_f1": 0.5976988587244448,
+        "boundary_precision": 0.5908348627830686,
+        "boundary_recall": 0.6047242135381841
+      },
+      "10": {
+        "radius_px": 10,
+        "outside_fp_px": 56440,
+        "outside_fn_px": 8233,
+        "outside_px": 64673,
+        "patch_fp_px": 57026,
+        "patch_fp_count": 10,
+        "patch_fn_px": 8147,
+        "patch_fn_count": 3,
+        "patch_count": 13,
+        "patch_px": 65173,
+        "boundary_f1": 0.857125392988899,
+        "boundary_precision": 0.8542855904157695,
+        "boundary_recall": 0.859984138585224
+      },
+      "15": {
+        "radius_px": 15,
+        "outside_fp_px": 25287,
+        "outside_fn_px": 3149,
+        "outside_px": 28436,
+        "patch_fp_px": 816,
+        "patch_fp_count": 1,
+        "patch_fn_px": 7761,
+        "patch_fn_count": 3,
+        "patch_count": 4,
+        "patch_px": 8577,
+        "boundary_f1": 0.9285929666757995,
+        "boundary_precision": 0.9266731216671243,
+        "boundary_recall": 0.9305207831184785
+      },
+      "20": {
+        "radius_px": 20,
+        "outside_fp_px": 7496,
+        "outside_fn_px": 1843,
+        "outside_px": 9339,
+        "patch_fp_px": 0,
+        "patch_fp_count": 0,
+        "patch_fn_px": 5040,
+        "patch_fn_count": 2,
+        "patch_count": 2,
+        "patch_px": 5040,
+        "boundary_f1": 0.9619827624666963,
+        "boundary_precision": 0.9596803329624116,
+        "boundary_recall": 0.964296266347365
+      }
+    },
+    "transfers": [
+      {
+        "continuation": false,
+        "images": 13,
+        "json_bytes": 30683850,
+        "phase": "count",
+        "transport": "http"
+      },
+      {
+        "continuation": false,
+        "images": 13,
+        "json_bytes": 30684041,
+        "phase": "generate",
+        "transport": "websocket"
+      },
+      {
+        "continuation": true,
+        "images": 2,
+        "json_bytes": 511531,
+        "phase": "generate",
+        "transport": "websocket"
+      }
+    ],
+    "count_seconds": 10.7477,
+    "continuation_budget": [
+      {
+        "input_allowance": 79669,
+        "max_output_tokens": 14336,
+        "step": "sheet.1.0"
+      }
+    ],
+    "alert_counts": {
+      "boundary": 1,
+      "ink": 3,
+      "uncertain": 2
+    }
+  },
+  "comparison": {
+    "iou": {
+      "old": 0.9602668556568146,
+      "new": 0.9611138642624076,
+      "delta": 0.0008470086055930581,
+      "relative_change": 0.0008820554417799948
+    },
+    "dice": {
+      "old": 0.9797307472559025,
+      "new": 0.9801714033814055,
+      "delta": 0.0004406561255030361,
+      "relative_change": 0.00044977268166509647
+    },
+    "precision": {
+      "old": 0.9668293730491642,
+      "new": 0.974571667514713,
+      "delta": 0.00774229446554886,
+      "relative_change": 0.00800792226774347
+    },
+    "recall": {
+      "old": 0.9929810900569671,
+      "new": 0.9858358615393276,
+      "delta": -0.007145228517639546,
+      "relative_change": -0.007195734731695269
+    },
+    "kappa": {
+      "old": 0.9745910855153787,
+      "new": 0.9751906483083482,
+      "delta": 0.0005995627929695768,
+      "relative_change": 0.0006151942100440195
+    },
+    "fp": {
+      "old": 324986,
+      "new": 245374,
+      "delta": -79612,
+      "relative_change": -0.2449705525776495
+    },
+    "fn": {
+      "old": 66956,
+      "new": 135117,
+      "delta": 68161,
+      "relative_change": 1.017996893482287
+    },
+    "boundary_f1_2": {
+      "old": 0.2988767538166791,
+      "new": 0.27459209967527004,
+      "delta": -0.024284654141409068,
+      "relative_change": -0.08125307114485208
+    },
+    "boundary_f1_5": {
+      "old": 0.5970494143294528,
+      "new": 0.5976988587244448,
+      "delta": 0.0006494443949920381,
+      "relative_change": 0.001087756523003092
+    },
+    "boundary_f1_10": {
+      "old": 0.8452628084605205,
+      "new": 0.857125392988899,
+      "delta": 0.011862584528378517,
+      "relative_change": 0.014034196713308463
+    },
+    "requests": {
+      "old": 14,
+      "new": 2,
+      "delta": -12,
+      "relative_change": -0.8571428571428571
+    },
+    "api_usd": {
+      "old": 0.2456986,
+      "new": 0.1545218,
+      "delta": -0.0911768,
+      "relative_change": -0.37109206157462843
+    },
+    "input_tokens": {
+      "old": 468148,
+      "new": 85715,
+      "delta": -382433,
+      "relative_change": -0.8169061920589216
+    },
+    "output_tokens": {
+      "old": 6432,
+      "new": 4188,
+      "delta": -2244,
+      "relative_change": -0.34888059701492535
+    },
+    "cached_tokens": {
+      "old": 412071,
+      "new": 41993,
+      "delta": -370078,
+      "relative_change": -0.8980928043953591
+    },
+    "request_s": {
+      "old": 127.28232420896529,
+      "new": 61.289,
+      "delta": -65.99332420896529,
+      "relative_change": -0.5184798802119687
+    }
+  },
+  "edge_strips_400px": {
+    "top": {
+      "iou": null,
+      "fp": {
+        "old": 0,
+        "new": 0,
+        "delta": 0,
+        "relative_change": null
+      },
+      "fn": {
+        "old": 0,
+        "new": 0,
+        "delta": 0,
+        "relative_change": null
+      }
+    },
+    "bottom": {
+      "iou": {
+        "old": 0.955239654566221,
+        "new": 0.9635150932585613,
+        "delta": 0.008275438692340376,
+        "relative_change": 0.008663206822269426
+      },
+      "fp": {
+        "old": 16222,
+        "new": 12022,
+        "delta": -4200,
+        "relative_change": -0.258907656269264
+      },
+      "fn": {
+        "old": 5293,
+        "new": 5362,
+        "delta": 69,
+        "relative_change": 0.013036085395805782
+      }
+    },
+    "left": {
+      "iou": {
+        "old": 0.9473212991155575,
+        "new": 0.9299134034796187,
+        "delta": -0.017407895635938808,
+        "relative_change": -0.01837591496379449
+      },
+      "fp": {
+        "old": 13103,
+        "new": 16449,
+        "delta": 3346,
+        "relative_change": 0.2553613676257346
+      },
+      "fn": {
+        "old": 1430,
+        "new": 3121,
+        "delta": 1691,
+        "relative_change": 1.1825174825174825
+      }
+    },
+    "right": {
+      "iou": {
+        "old": 0.9447638062394392,
+        "new": 0.9493842344136652,
+        "delta": 0.004620428174225921,
+        "relative_change": 0.004890564333340823
+      },
+      "fp": {
+        "old": 52459,
+        "new": 42735,
+        "delta": -9724,
+        "relative_change": -0.18536380792618998
+      },
+      "fn": {
+        "old": 11449,
+        "new": 15335,
+        "delta": 3886,
+        "relative_change": 0.33941828980697003
+      }
+    }
+  },
+  "decision": {
+    "pixel_non_regression": true,
+    "blind_reference": false,
+    "paired_end_to_end_time": null,
+    "topology_adjudicated": false,
+    "human_workstudy": false,
+    "reason": "Development sheet. Historical full agent run excluded setup. New job includes validation and delivery preparation. Worker times are descriptive. No human or topology sign-off."
+  },
+  "release": "blocked",
+  "matched_a03": {
+    "status": "incomplete",
+    "quality": true,
+    "efficiency": true,
+    "critical_defects_checked_and_clear": null,
+    "delta_cost_fraction": -0.06643394245211093,
+    "delta_latency_fraction": -0.4473264193103636
+  },
+  "ledger_at_trial": {
+    "estimated_usd": 1.0972803,
+    "pending_usd": 0.0,
+    "budget_usd": 50.0,
+    "remaining_usd": 48.9027197
+  },
+  "spec_sha256": "16c6267ab9da61a91fe9ea1da948fb40ef114d2468eeb0ff1388176543fd900e",
+  "scope": "One more development run on the same sheet. Different detail requests and outputs. Do not attribute price, time or quality changes solely to the transport."
+}

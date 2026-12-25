@@ -235,14 +235,10 @@ def exercise(workspace, job, expected_manifest):
 
 
 def trial(workspace):
-    receipt = next(
-        x
-        for x in json.loads((REPORTS / "pilot-receipts.json").read_bytes())["jobs"]
-        if x["id"] == "ny2-a03"
-    )
-    report = REPORTS / "ny2-a03.json"
+    receipt = json.loads((REPORTS / "a03-ws-receipt.json").read_bytes())
+    report = REPORTS / "ny2-a03-ws.json"
     if receipt["report_sha256"] != digest(report):
-        raise ValueError("A03 report changed")
+        raise ValueError("A03.1 report changed")
     t = json.loads(report.read_bytes())["trial"]
     if t["job"] != receipt["job"] or receipt["version_one"] != t["manifest_sha256"]:
         raise ValueError("Wrong archived result")
@@ -251,8 +247,8 @@ def trial(workspace):
         t["scores"]["prediction_sha256"] != result["draft_mask_sha256"]
         or t["requests"] != result["saved_checkpoints"]
     ):
-        raise ValueError("Expected all A03 steps and the submitted mask")
-    return result | {"trial": "ny2-a03"}
+        raise ValueError("Expected all A03.1 steps and the submitted mask")
+    return result | {"trial": "ny2-a03-ws"}
 
 
 if __name__ == "__main__":

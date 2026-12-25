@@ -231,6 +231,14 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
         ["Rendering", sec(m.render_s)],
         ["Model calls", job.requests],
         ["Model time", sec(m.api_s)],
+        ...(m.transport
+          ? [
+              ["Requested transport", job.transport === "websocket" ? "WebSocket" : "HTTP"],
+              ["Outgoing JSON", (m.transport.attempted_json_bytes / 1e6).toFixed(2) + " MB"],
+              ["Count requests", m.transport.count_requests],
+              ["Continuations / fallbacks", m.transport.continuations + " / " + m.transport.fallbacks],
+            ]
+          : []),
         ["Input / output tokens", num(m.input_tokens) + " / " + num(m.output_tokens)],
         ...(job.mode === "replay"
           ? []

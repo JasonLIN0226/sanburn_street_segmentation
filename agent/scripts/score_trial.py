@@ -159,7 +159,7 @@ def prepare_trial(trial, legacy, reference, store):
             other = verify(store, job, record, "ink-center.png") / "ink-center.png"
             new["secondary"] = {
                 "name": "ink-center",
-                "role": "Diagnostic only, shares the complete A03 trace and spend",
+                "role": f"Diagnostic only, shares the complete {trial.removeprefix('ny2-').upper()} trace and spend",
                 "scores": evaluate_pair(other, reference, **kwargs),
             }
     target = load_mask(reference)

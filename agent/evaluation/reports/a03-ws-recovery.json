@@ -1,0 +1,27 @@
+{
+  "scope": "offline checkpoint replay in an isolated workspace, process exit before rendering, accelerated lease expiry",
+  "workflow": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+  "source_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+  "revision_one_manifest": "89682fd224018ad8e2960890040d4205205e02d82d950f5495fbb96f7df587b4",
+  "saved_checkpoints": 2,
+  "steps_reused_on_restart": [
+    "sheet.0.0",
+    "sheet.1.0"
+  ],
+  "process_attempts": 2,
+  "drafts_published": 1,
+  "recognized_lease_expiries": 1,
+  "new_count_requests": 0,
+  "new_generation_requests": 0,
+  "new_reservations": 0,
+  "byte_identical": [
+    "mask.png",
+    "inventory.json",
+    "labelme.json",
+    "review.json",
+    "ink-center.png"
+  ],
+  "draft_mask_sha256": "93ce5e9fdfccba4724005ba69d93542f4055b966534d402317f68e8f9cb65bf4",
+  "approval": null,
+  "trial": "ny2-a03-ws"
+}

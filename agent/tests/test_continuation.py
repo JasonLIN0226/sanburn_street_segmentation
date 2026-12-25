@@ -337,3 +337,18 @@ def test_parent_bound_to_original_content():
     original[0]["text"] = "other sheet"
     with pytest.raises(ValueError, match="Changed"):
         parent.followup(body)
+
+
+def test_transport_defaults_and_safe_pilot_labels(monkeypatch):
+    from streetops.cli import parser
+    from streetops.metrics import trial_label
+
+    monkeypatch.delenv("STREETOPS_TRANSPORT", raising=False)
+    for command in (["serve"], ["submit", "scan.png", "--name", "n", "--idempotency-key", "k"]):
+        assert parser().parse_args(command).transport == "websocket"
+        assert parser().parse_args(command + ["--transport", "http"]).transport == "http"
+    monkeypatch.setenv("STREETOPS_TRANSPORT", "http")
+    assert parser().parse_args(["serve"]).transport == "http"
+    assert trial_label({"actor": "pilot", "idem": "ny2-a03-ws"}) == "A03.1"
+    assert trial_label({"actor": "test", "idem": "ny2-a03-ws"}) is None
+    assert trial_label({"actor": "pilot", "idem": "private"}) is None

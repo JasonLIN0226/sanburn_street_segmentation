@@ -7,6 +7,76 @@
     "bf5": 0.5870494143294528
   },
   "spend": 0.9427585,
+  "followup": {
+    "name": "A03.1",
+    "iou": 0.9611138642624076,
+    "bf5": 0.5976988587244448,
+    "calls": 2,
+    "usd": 0.1545218,
+    "seconds": 81.374,
+    "review": {
+      "5": {
+        "radius_px": 5,
+        "outside_fp_px": 111340,
+        "outside_fn_px": 36935,
+        "outside_px": 148275,
+        "patch_fp_px": 133424,
+        "patch_fp_count": 12,
+        "patch_fn_px": 26189,
+        "patch_fn_count": 15,
+        "patch_count": 27,
+        "patch_px": 159613,
+        "boundary_f1": 0.5976988587244448,
+        "boundary_precision": 0.5908348627830686,
+        "boundary_recall": 0.6047242135381841
+      },
+      "10": {
+        "radius_px": 10,
+        "outside_fp_px": 56440,
+        "outside_fn_px": 8233,
+        "outside_px": 64673,
+        "patch_fp_px": 57026,
+        "patch_fp_count": 10,
+        "patch_fn_px": 8147,
+        "patch_fn_count": 3,
+        "patch_count": 13,
+        "patch_px": 65173,
+        "boundary_f1": 0.857125392988899,
+        "boundary_precision": 0.8542855904157695,
+        "boundary_recall": 0.859984138585224
+      },
+      "15": {
+        "radius_px": 15,
+        "outside_fp_px": 25287,
+        "outside_fn_px": 3149,
+        "outside_px": 28436,
+        "patch_fp_px": 816,
+        "patch_fp_count": 1,
+        "patch_fn_px": 7761,
+        "patch_fn_count": 3,
+        "patch_count": 4,
+        "patch_px": 8577,
+        "boundary_f1": 0.9285929666757995,
+        "boundary_precision": 0.9266731216671243,
+        "boundary_recall": 0.9305207831184785
+      },
+      "20": {
+        "radius_px": 20,
+        "outside_fp_px": 7496,
+        "outside_fn_px": 1843,
+        "outside_px": 9339,
+        "patch_fp_px": 0,
+        "patch_fp_count": 0,
+        "patch_fn_px": 5040,
+        "patch_fn_count": 2,
+        "patch_count": 2,
+        "patch_px": 5040,
+        "boundary_f1": 0.9619827624666963,
+        "boundary_precision": 0.9596803329624116,
+        "boundary_recall": 0.964296266347365
+      }
+    }
+  },
   "release": "blocked",
   "review": {
     "profile": "review-v2",
