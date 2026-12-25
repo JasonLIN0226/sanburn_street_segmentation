@@ -1,4 +1,4 @@
-"""Metered, stateless OpenAI Responses transport.
+"""Metered OpenAI Responses transport with a bounded, job-local continuation.
 
 Only the fixed service endpoint receives a bearer credential. Nothing sent by a model is
 treated as a path, URL, executable expression or command. No SDK retry layer is hidden here.
@@ -16,7 +16,8 @@ import httpx
 from opentelemetry import trace
 
 from .config import EFFORT, MODEL
-from .masks import fingerprint
+from .continuation import MissingParent, Parent, Refused, SheetSession, Unconfirmed, open_socket
+from .masks import fingerprint, json_bytes
 from .store import Limit, Store
 
 ENDPOINT = "https://api.openai.com/v1/responses"
@@ -115,7 +116,7 @@ def _reason(response):
 
 
 class Gateway:
-    def __init__(self, store: Store, item, *, transport=None, sleep=time.sleep):
+    def __init__(self, store: Store, item, *, transport=None, sleep=time.sleep, dial=None):
         self.store = store
         self.job = item["id"]
         self.token = item["lease"]
@@ -130,7 +131,15 @@ class Gateway:
             },
         )
 
+        self.session = None
+        if item["config"].get("transport") == "websocket":
+            self.session = SheetSession(
+                dial or (lambda: open_socket(self.client.headers["Authorization"]))
+            )
+
     def close(self):
+        if self.session:
+            self.session.close()
         self.client.close()
 
     def _wait(self, response, n):
@@ -157,7 +166,9 @@ class Gateway:
         for attempt in range(3):
             self.store.check(self.job, self.token)
             try:
-                reply = self.client.post(ENDPOINT + "/input_tokens", json=payload)
+                data = json_bytes(payload)
+                self._transfer("count", "http", payload, size=len(data))
+                reply = self.client.post(ENDPOINT + "/input_tokens", content=data)
                 if reply.status_code == 200:
                     return reply.json()["input_tokens"]
                 if self._wait(reply, attempt):
@@ -170,6 +181,119 @@ class Gateway:
                 f"Count endpoint HTTP {reply.status_code} {' '.join(_reason(reply))}".strip()
             )
         raise ProviderFailure("Token count unavailable")
+
+    def _transfer(self, kind, channel, payload, *, size):
+        parts = [
+            part for msg in payload["input"] for part in msg.get("content", msg.get("output", []))
+        ]
+        self.store.trace(
+            self.job,
+            self.token,
+            "transfer",
+            {
+                "phase": kind,
+                "transport": channel,
+                "images": sum(p["type"] == "input_image" for p in parts),
+                "json_bytes": size,
+                "continuation": "previous_response_id" in payload,
+            },
+        )
+
+    def _full_count(self, step, body, content, max_tokens):
+        # Count the exact independent prompt without placement metadata.
+        counted = [{k: v for k, v in p.items() if k != "prompt_cache_breakpoint"} for p in content]
+        count_request = dict(body, input=[body["input"][0], {"role": "user", "content": counted}])
+        start = time.monotonic()
+        n = self._count(count_request)
+        amount = preflight(n, max_tokens)
+        self.store.trace(
+            self.job,
+            self.token,
+            "counted",
+            {
+                "step": step,
+                "input_tokens": n,
+                "max_output_tokens": max_tokens,
+                "seconds": round(time.monotonic() - start, 4),
+                "explicit_breakpoints": sum("prompt_cache_breakpoint" in x for x in content),
+            },
+        )
+        return amount
+
+    def _prepare(self, step, body, content, max_tokens):
+        session = self.session
+        if session and step == "sheet.1.0" and session.parent:
+            extra, allowance = session.parent.followup(body)
+            amount = preflight(allowance, max_tokens)
+            self.store.trace(
+                self.job,
+                self.token,
+                "continuation_budget",
+                {
+                    "step": step,
+                    "input_allowance": allowance,
+                    "max_output_tokens": max_tokens,
+                },
+            )
+            return session, extra, amount
+
+        amount = self._full_count(step, body, content, max_tokens)
+        if session and step == "sheet.0.0":
+            if session.open():
+                return session, {}, amount
+            self.store.trace(self.job, self.token, "http_fallback", {"reason": "handshake"})
+        elif session:
+            # A checkpoint restores a proposal, never the connection that produced it.
+            # A validator repair also rebuilds its own complete, independent prompt.
+            session.close()
+            self.store.trace(
+                self.job, self.token, "http_fallback", {"reason": "independent_prompt"}
+            )
+        return None, {}, amount
+
+    def _send(self, step, signature, request, amount, session, attempt):
+        frame = {"type": "response.create", **request} if session else request
+        payload = json_bytes(frame)
+        ref = self.store.reserve(self.job, self.token, step, signature, amount)
+        try:
+            self._transfer("generate", "websocket" if session else "http", frame, size=len(payload))
+        except Exception:
+            # No send has been attempted.
+            self.store.settle(ref, "refused", 0)
+            raise
+        try:
+            if session:
+                return session.exchange(payload), ref
+            reply = self.client.post(
+                ENDPOINT, content=payload, headers={"X-Client-Request-Id": ref}
+            )
+        except MissingParent:
+            self.store.settle(ref, "refused", 0)
+            raise
+        except Refused:
+            self.store.settle(ref, "refused", 0)
+            raise ProviderFailure("WebSocket request rejected before generation.") from None
+        except (httpx.HTTPError, Unconfirmed):
+            self.store.settle(ref, "unknown")
+            raise ProviderFailure(
+                "Unconfirmed provider response. Reservation held. No automatic retry."
+            ) from None
+        if reply.status_code != 200:
+            rejected = reply.status_code in (400, 401, 403, 404, 413, 422, 429)
+            self.store.settle(ref, "refused" if rejected else "unknown", 0 if rejected else None)
+            if self._wait(reply, attempt):
+                return None, ref
+            raise ProviderFailure(
+                f"Responses HTTP {reply.status_code} {' '.join(_reason(reply))}".strip()
+            )
+        try:
+            obj = reply.json()
+            if not isinstance(obj, dict):
+                raise ValueError("Expected a Responses object")
+            return obj, ref
+        except (ValueError, RecursionError):
+            self.store.settle(ref, "unknown")
+            raise ProviderFailure("Invalid provider response. Reservation held.") from None
 
     def call(self, step, instructions, content, tools, max_tokens, *, allowed=None):
         declared = {t["name"] for t in tools}
@@ -203,25 +327,7 @@ class Gateway:
         if cached is not None:
             self.store.trace(self.job, self.token, "checkpoint_reused", {"step": step})
             return cached
-        # The counting endpoint receives precisely the same content and tool definitions,
-        # excluding only the cache-placement metadata, which carries no message tokens.
-        counted = [{k: v for k, v in p.items() if k != "prompt_cache_breakpoint"} for p in content]
-        count_request = dict(body, input=[body["input"][0], {"role": "user", "content": counted}])
-        count_start = time.monotonic()
-        n = self._count(count_request)
-        amount = preflight(n, max_tokens)
-        self.store.trace(
-            self.job,
-            self.token,
-            "counted",
-            {
-                "step": step,
-                "input_tokens": n,
-                "max_output_tokens": max_tokens,
-                "seconds": round(time.monotonic() - count_start, 4),
-                "explicit_breakpoints": sum("prompt_cache_breakpoint" in x for x in content),
-            },
-        )
+        session, extra, amount = self._prepare(step, body, content, max_tokens)
         request = dict(
             body,
             store=False,
@@ -237,28 +343,26 @@ class Gateway:
             span.set_attribute("gen_ai.provider.name", "openai")
             span.set_attribute("streetops.step", step)
             for attempt in range(3):
-                ref = self.store.reserve(self.job, self.token, step, signature, amount)
                 try:
-                    reply = self.client.post(
-                        ENDPOINT, json=request, headers={"X-Client-Request-Id": ref}
+                    obj, ref = self._send(
+                        step, signature, request | extra, amount, session, attempt
                     )
-                except httpx.HTTPError:
-                    self.store.settle(ref, "unknown")
-                    raise ProviderFailure(
-                        "Unconfirmed provider response. Reservation held. No automatic retry."
-                    ) from None
-                if reply.status_code != 200:
-                    rejected = reply.status_code in (400, 401, 403, 404, 413, 422, 429)
-                    self.store.settle(
-                        ref, "refused" if rejected else "unknown", 0 if rejected else None
+                except MissingParent:
+                    if not session or not extra:
+                        raise ProviderFailure("Unexpected missing response ID") from None
+                    session.close()
+                    self.store.trace(
+                        self.job,
+                        self.token,
+                        "http_fallback",
+                        {"reason": "previous_response_not_found"},
                     )
-                    if self._wait(reply, attempt):
-                        continue
-                    raise ProviderFailure(
-                        f"Responses HTTP {reply.status_code} {' '.join(_reason(reply))}".strip()
-                    )
+                    session, extra = None, {}
+                    amount = self._full_count(step, body, content, max_tokens)
+                    continue
+                if obj is None:
+                    continue
                 try:
-                    obj = reply.json()
                     if obj.get("service_tier") not in ("default", None) or not (
                         obj["model"] == MODEL or obj["model"].startswith(MODEL + "-")
                     ):
@@ -304,5 +408,9 @@ class Gateway:
                         "Charge exceeded preflight. Inference disabled for this ledger."
                     )
                 self.store.check(self.job, self.token)
+                if session and step == "sheet.0.0" and name == "view_source_details":
+                    session.parent = Parent.capture(body, obj, calls[0], usage)
+                elif session:
+                    session.close()
                 return result
         raise ProviderFailure("Rate limit exhausted")

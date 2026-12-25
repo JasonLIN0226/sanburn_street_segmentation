@@ -30,6 +30,7 @@ def check_spec(trial, scan):
             spec["effort"] == profile["reasoning_effort"] == EFFORT,
             spec["sheet"] in profile["allowed_sheets"],
             len(profile["allowed_sheets"]) <= 3,
+            spec.get("transport", "http") in ("http", "websocket"),
             spec["mode"] in ("initial", "max"),
             spec["workflow"] == workflow_version(),
             0 < spec["cap_usd"] <= profile["job_limit_usd"] <= 3,
@@ -56,6 +57,7 @@ def run(trial, scan, paid=False):
         budget=dollars(profile["budget_usd"]),
         job_cap=dollars(profile["job_limit_usd"]),
         api_key_file=key,
+        transport=spec.get("transport", "http"),
     )
     store = Store(settings)
     with store.connection() as con:

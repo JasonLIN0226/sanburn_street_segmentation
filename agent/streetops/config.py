@@ -44,7 +44,14 @@ def workflow_version():
             "code": {str(p.relative_to(ROOT)): digest(p) for p in files},
             "deps": {
                 k: version(k)
-                for k in ("pillow", "numpy", "opencv-python-headless", "pydantic", "rasterio")
+                for k in (
+                    "pillow",
+                    "numpy",
+                    "opencv-python-headless",
+                    "pydantic",
+                    "rasterio",
+                    "websockets",
+                )
             },
             "model": MODEL,
             "effort": EFFORT,
@@ -72,6 +79,11 @@ class Settings:
     otlp: bool = False
     compact: bool = True
     surface: bool = True
+    transport: str = "http"
+
+    def __post_init__(self):
+        if self.transport not in ("http", "websocket"):
+            raise ValueError("STREETOPS_TRANSPORT must be http or websocket")
 
     @classmethod
     def load(cls, **changes):
@@ -82,6 +94,7 @@ class Settings:
             data=path("STREETOPS_DATA") or default_data(),
             live=os.getenv("STREETOPS_LIVE") == "1",
             compact=os.getenv("STREETOPS_COMPACT", "1") == "1",
+            transport=os.getenv("STREETOPS_TRANSPORT", "http"),
             surface=os.getenv("STREETOPS_SURFACE", "1") == "1",
             budget=dollars(os.getenv("STREETOPS_BUDGET_USD", "50")),
             job_cap=dollars(os.getenv("STREETOPS_JOB_CAP_USD", "3")),

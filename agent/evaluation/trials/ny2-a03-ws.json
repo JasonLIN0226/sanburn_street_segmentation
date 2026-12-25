@@ -1,0 +1,19 @@
+{
+  "id": "ny2-a03-ws",
+  "date": "2026-12-25",
+  "sheet": "NEW_YORK_2",
+  "mode": "initial",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "cap_usd": 0.95,
+  "source_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+  "workflow": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+  "baseline": "NEW_YORK_2_api_sol62_medium_initial_20261118",
+  "hypothesis": "Keep A03's source, model, policy, tools, geometry and human review. Use one store=false Responses socket. If the model requests details, return only the tool output, with a local follow-up reservation instead of a second count upload.",
+  "evidence": "NY2 offline reconstruction in reports/a03-transport.json reproduced both logical request signatures and the exact 47,789,040-pixel PNG. Four crops reduced follow-up generation JSON by 93.91% and total outgoing JSON by 50.00% including counts. No latency or fee inference. Local contract, transport, browser and recovery tests passed.",
+  "stop": "One same-sheet submission, no resampling, no automatic approval. Stop on ambiguous charge. Report whether continuation occurred, measured bytes and usage, time to first draft, IoU and BF1 at 5/15 px. Preserve pilot-v1 and its 5 px gate. No causal claims from one sample. Keep prior snapshots frozen.",
+  "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+  "primary_boundary": "inner-bank-v1",
+  "secondary_only": "Ink center is diagnostic only. Never select a boundary after scoring.",
+  "transport": "websocket"
+}

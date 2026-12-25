@@ -101,6 +101,16 @@ def trace_measures(job, events):
             for k in ("input_tokens", "cached_tokens", "cache_write_tokens", "output_tokens")
         },
     }
+    transfers = [e["data"] for e in events if e["kind"] == "transfer"]
+    # Missing instrumentation in historical jobs must not look like a zero-byte transfer.
+    if transfers:
+        result["transport"] = {
+            "attempted_json_bytes": sum(x["json_bytes"] for x in transfers),
+            "image_occurrences": sum(x["images"] for x in transfers),
+            "count_requests": sum(x["phase"] == "count" for x in transfers),
+            "continuations": sum(x["continuation"] for x in transfers),
+            "fallbacks": kinds["http_fallback"],
+        }
     last_claim = max((i for i, e in enumerate(events) if e["kind"] == "claimed"), default=0)
     attempt = events[last_claim:]
 
@@ -231,6 +241,7 @@ def summary(store):
           SELECT j.mode,j.state,j.created,j.updated,j.ready,j.decided,j.revision,j.lease_until,
           json_extract(j.config,'$.workflow') AS workflow,
           COALESCE(json_extract(j.config,'$.route'), CASE WHEN j.mode='replay' THEN 'replay' ELSE 'staged' END) AS route,
+          COALESCE(json_extract(j.config,'$.transport'), CASE WHEN j.mode='replay' THEN 'offline' ELSE 'http' END) AS transport,
           COALESCE(c.total_spend,0) spent, COALESCE(c.held,0) pending,
           json_extract(d.decision,'$.active_seconds') active_seconds,
           json_extract(e.data,'$.changed_vs_initial') changed_vs_initial,
@@ -242,12 +253,12 @@ def summary(store):
         money = store._ledger(con)
     cohorts = {}
     for row in rows:
-        key = (row["workflow"], row["mode"], row["route"])
+        key = (row["workflow"], row["mode"], row["route"], row["transport"])
         cohorts.setdefault(key, []).append(row)
     return {
         "by_version": [
-            dict(workflow=w, mode=m, route=r, **cohort(group, now=stamp))
-            for (w, m, r), group in sorted(cohorts.items())
+            dict(workflow=w, mode=m, route=r, transport=t, **cohort(group, now=stamp))
+            for (w, m, r, t), group in sorted(cohorts.items())
         ],
         "by_mode": {
             m: cohort([r for r in rows if r["mode"] == m], now=stamp)
@@ -269,6 +280,9 @@ def public_job(store, job):
     }
     public["trial_label"] = trial_label(row)
     public["workflow"] = row["config"]["workflow"]
+    public["transport"] = row["config"].get(
+        "transport", "offline" if row["mode"] == "replay" else "http"
+    )
     public["model"] = row["config"]["model"]
     public["route"] = row["config"].get("route", "replay" if row["mode"] == "replay" else "staged")
     events = store.events(job)

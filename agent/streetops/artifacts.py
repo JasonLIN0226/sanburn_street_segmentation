@@ -174,6 +174,8 @@ def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=No
                 else "staged"
             ),
         }
+        if config["route"] == "compact":
+            config["transport"] = store.settings.transport
         if replay is not None:
             if len(replay) > MAX_INVENTORY:
                 raise ValueError("Replay inventory exceeds size limit")

@@ -1,0 +1,75 @@
+{
+  "trial": "ny2-a03",
+  "workflow": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+  "scope": "Offline reconstruction with archived A03 tool results. HTTP mock and loopback WebSocket. JSON payload bytes only, including count requests. No network overhead, latency, pricing or new model quality claim.",
+  "paid_requests": 0,
+  "pixels": 47789040,
+  "prediction_sha256": "d3cd93b603ac6d3b0725b28eb19e005b1e1cd763c82446f050fe6fef4534b082",
+  "http": {
+    "requests": [
+      {
+        "continuation": false,
+        "images": 13,
+        "json_bytes": 30683850,
+        "phase": "count",
+        "transport": "http"
+      },
+      {
+        "continuation": false,
+        "images": 13,
+        "json_bytes": 30684016,
+        "phase": "generate",
+        "transport": "http"
+      },
+      {
+        "continuation": false,
+        "images": 17,
+        "json_bytes": 32669400,
+        "phase": "count",
+        "transport": "http"
+      },
+      {
+        "continuation": false,
+        "images": 17,
+        "json_bytes": 32669566,
+        "phase": "generate",
+        "transport": "http"
+      }
+    ],
+    "total_json_bytes": 126706832,
+    "image_occurrences": 60,
+    "logical_input_signatures_match": true,
+    "mask_png_identical": true
+  },
+  "websocket": {
+    "requests": [
+      {
+        "continuation": false,
+        "images": 13,
+        "json_bytes": 30683850,
+        "phase": "count",
+        "transport": "http"
+      },
+      {
+        "continuation": false,
+        "images": 13,
+        "json_bytes": 30684041,
+        "phase": "generate",
+        "transport": "websocket"
+      },
+      {
+        "continuation": true,
+        "images": 4,
+        "json_bytes": 1989588,
+        "phase": "generate",
+        "transport": "websocket"
+      }
+    ],
+    "total_json_bytes": 63357479,
+    "image_occurrences": 30,
+    "logical_input_signatures_match": true,
+    "mask_png_identical": true
+  },
+  "total_fraction_saved": 0.49996793385221727,
+  "second_generation_fraction_saved": 0.9390996501147276
+}
