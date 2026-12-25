@@ -25,6 +25,7 @@ from .contracts import (
     validate_box,
 )
 from .exits import review_extensions
+from .margins import propose_margins
 from .masks import fingerprint
 from .provider import ProviderFailure, overview, pixels, text
 from .render import alert, overlay, render
@@ -495,7 +496,11 @@ class VisionAgent:
             if extra:
                 self.log("extra_exclusions_retained", {"count": extra})
             if grouped:
+                pending = len(plan.unresolved)
                 plan, held = review_extensions(self.source, plan)
+                plan, proposed = propose_margins(self.source, plan, pending=pending)
+                if proposed:
+                    self.log("margin_proposals", {"count": proposed})
                 if held:
                     self.log("extensions_held", {"count": held})
             inv = check_plan(plan, self.notes, self.source.size)

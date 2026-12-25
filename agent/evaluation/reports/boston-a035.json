@@ -1,0 +1,164 @@
+{
+  "trial": {
+    "id": "boston-a035",
+    "workflow": "fd56a5d188e32fc21dc7ff43585cfa707f15e03b5acc9d76bf56c3964353bb56",
+    "prompt_sha256": "2d4b8eb8f6550a5ba26557fece756e522b71a6023ed6b1359ee263a65b406992",
+    "small_sheet_prompt_sha256": "86d715b059ec359a9efa0bcf9f8c860ab38c8edf9e5a69534643ab7ef7db65f1",
+    "previous": "a853f098b6221ccc350af1f2660d26149c0f94eb8f6a773493a328cada634252",
+    "sample": [
+      "13L",
+      "13R",
+      "14R"
+    ]
+  },
+  "type": "offline extension study on 15 prior first drafts. 13L development case reused for the expansion decision.",
+  "replay_api_calls": 0,
+  "method": "Apply the A03.4 hold rule and then propose exits from existing localized uncertainties, paired printed approaches and visible paper margins. Recompute geometry using the source only. Only afterwards measure changed drafts against the reconstructed assisted references. Prior runs on the same scan are dependent. For A03.4 13L all six request signatures were also reproduced and the complete draft was rebuilt with the original outputs. New model usage at this step is zero.",
+  "rows": [
+    {
+      "case": "control-01",
+      "prior": "A03.1",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "control-02",
+      "prior": "A03.1",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "13L",
+      "prior": "A03.1",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "13R",
+      "prior": "A03.1",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "14R",
+      "prior": "A03.1",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "control-07",
+      "prior": "A03.1",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "control-08",
+      "prior": "A03.1",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "control-09",
+      "prior": "A03.1",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "control-10",
+      "prior": "A03.1",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "13L",
+      "prior": "A03.2",
+      "draft_holds": 0,
+      "provisional": 1,
+      "unchanged": false,
+      "before": {
+        "iou": 0.8768045724046184,
+        "bf15": 0.7943115577651992,
+        "large_px": 47237
+      },
+      "after": {
+        "iou": 0.9005751623971849,
+        "bf15": 0.8137543359144961,
+        "large_px": 33843
+      }
+    },
+    {
+      "case": "13R",
+      "prior": "A03.2",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "14R",
+      "prior": "A03.2",
+      "draft_holds": 0,
+      "provisional": 2,
+      "unchanged": false,
+      "before": {
+        "iou": 0.8955612314504444,
+        "bf15": 0.9100342582891664,
+        "large_px": 29717
+      },
+      "after": {
+        "iou": 0.9079571206417751,
+        "bf15": 0.9196342610416032,
+        "large_px": 22156
+      }
+    },
+    {
+      "case": "13L",
+      "prior": "A03.3",
+      "draft_holds": 0,
+      "provisional": 0,
+      "unchanged": true
+    },
+    {
+      "case": "13L",
+      "prior": "A03.3.1",
+      "draft_holds": 1,
+      "provisional": 0,
+      "unchanged": false,
+      "before": {
+        "iou": 0.8608261125657861,
+        "bf15": 0.8465355914778295,
+        "large_px": 60116
+      },
+      "after": {
+        "iou": 0.8978467147993505,
+        "bf15": 0.8628365536972276,
+        "large_px": 36380
+      }
+    },
+    {
+      "case": "13L",
+      "prior": "A03.4",
+      "draft_holds": 0,
+      "provisional": 1,
+      "unchanged": false,
+      "before": {
+        "iou": 0.875735824969585,
+        "bf15": 0.8313156338556364,
+        "large_px": 50546
+      },
+      "after": {
+        "iou": 0.8996559549613767,
+        "bf15": 0.8500742840683587,
+        "large_px": 37171
+      }
+    }
+  ]
+}

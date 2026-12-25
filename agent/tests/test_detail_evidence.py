@@ -198,3 +198,27 @@ def test_a034_measured_13l_did_not_pass_expansion():
     assert not measured["expansion"]["checks"]["sufficient_change"]
     assert row["projection_holds"] == row["validator_repairs"] == 0
     assert row["observations"]["with_local_pair"] == row["observations"]["with_road_ids"]
+
+
+def test_a035_changes_only_geometry_after_a034_requests():
+    spec = json.loads((EVAL / "trials/boston-a035.json").read_bytes())
+    before = json.loads((EVAL / "trials/boston-a034.json").read_bytes())
+    report = json.loads((EVAL / "reports/boston-a035.json").read_bytes())
+    assert spec["previous"] == before["workflow"] != spec["workflow"]
+    for k in ("model", "effort", "prompt_sha256", "small_sheet_prompt_sha256", "max_rounds"):
+        assert before[k] == spec[k]
+    assert report["trial"] == {k: spec[k] for k in report["trial"]}
+    assert spec["live_sample"] == ["13R", "14R"]
+    assert len(report["rows"]) == 15 and report["replay_api_calls"] == 0
+    assert sum(row["provisional"] for row in report["rows"]) == 4
+    assert sum(row["draft_holds"] for row in report["rows"]) == 1
+    for row in report["rows"]:
+        assert row["unchanged"] == (row["provisional"] + row["draft_holds"] == 0)
+        if not row["unchanged"]:
+            for stage in ("before", "after"):
+                assert 0 <= row[stage]["iou"] <= 1 and 0 <= row[stage]["bf15"] <= 1
+                assert row[stage]["large_px"] >= 0
+    seed = report["rows"][-1]
+    assert seed["case"] == "13L" and seed["prior"] == "A03.4"
+    old = check_first_drafts("boston-a034")["summary"]
+    assert all(old[k] == v for k, v in seed["before"].items())
