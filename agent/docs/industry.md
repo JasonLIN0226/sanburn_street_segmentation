@@ -54,3 +54,17 @@
 ## 从旧仓库迁移时保留的能力
 
 基线为 [f74d710](https://github.com/JasonLIN0226/sanburn_street_segmentation/commit/f74d710b92440fc638299cd73f0af5768e562015)。[旧 runner](https://github.com/JasonLIN0226/sanburn_street_segmentation/blob/f74d710b92440fc638299cd73f0af5768e562015/runner.py) 已有图幅切块、429 退避、部分恢复、Initial 与 MAX 分支。Initial 已过滤命令工具，MAX 仍提供命令工具。[渲染器](https://github.com/JasonLIN0226/sanburn_street_segmentation/blob/f74d710b92440fc638299cd73f0af5768e562015/workflow/src/regions.py) 已实现可移动边缘贴合墨线、固定边、道路并集与障碍扣除。这些是领域资产。新工程优先验证渲染一致性，然后改造执行权限、状态、质量证据和人在回路的交付流程。
+
+## 公开 Agent 仓库怎样组织代码
+
+2026-12-25 核对。下表仅比较公开代码结构。项目使用自研工具调用循环，未引入这些仓库作为运行时依赖。
+
+| 公开项目 | 可核对的组织方式 | StreetOps 对应做法 |
+|---|---|---|
+| [OpenAI Agents SDK for Python](https://github.com/openai/openai-agents-python) | SDK 源码、示例、单元与集成测试分开，提供文档、贡献指南、锁文件与变更记录。 | [运行包](../streetops/)、[内置示例](../streetops/example/)、[测试](../tests/)、[变更记录](../CHANGELOG.md)与[贡献说明](../../.github/CONTRIBUTING.md)分别维护。演示和 CI 不需密钥。 |
+| [Anthropic Claude Agent SDK for Python](https://github.com/anthropics/claude-agent-sdk-python) | 测试与端到端验证分开，示例和变更记录随源码提供。 | 校验与账本测试使用合成输入。传输使用本机服务回放，浏览器与打包进程各有独立测试入口。 |
+| [Google ADK Recipes](https://github.com/google/adk-recipes) | 参考实现、文档、协作指南、锁文件和仓库级自动检查共同维护。 | 新应用在单独的 [agent 目录](../)运行，和原工程共存。仓库根级 [CI](../../.github/workflows/streetops.yml) 指向该目录。 |
+
+**本项目额外保留的证据**　[版本索引](../evaluation/versions.json)把每轮试验关联到完整 Git 提交。CI 从当时的代码、提示词与依赖锁重建工作流指纹，并验证试验文件和报告没有被后续版本覆盖。私有原始数据需要留在授权环境，因此公开交付包括可跑的 Camden 示例、协议和脱敏数值。无法从这些数值重新生成纽约人工标注。
+
+[OpenAI 会话状态](https://developers.openai.com/api/docs/guides/conversation-state)、[WebSocket 模式](https://developers.openai.com/api/docs/guides/websocket-mode)和[返回图片的工具调用](https://developers.openai.com/api/docs/guides/function-calling)用于 A03.1。保留独立 HTTP 路径，避免套接字断开后错误复用临时响应 ID。见[实测与故障边界](../evaluation/continuation.md)。

@@ -1,0 +1,71 @@
+"""Check the ordered workflow snapshots, reading Git objects without running old code."""
+
+import hashlib
+import json
+import re
+import subprocess
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = "f74d710b92440fc638299cd73f0af5768e562015"
+EXCLUDED = {"api", "cli", "evaluation", "metrics", "experiments"}
+DEPS = {"pillow", "numpy", "opencv-python-headless", "pydantic", "rasterio", "websockets"}
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT.parent)
+
+
+def verify(snapshot, previous):
+    commit = snapshot["commit"]
+    trial = snapshot["trial"]
+    if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch("ny2-a[0-9]{2}(-ws)?", trial):
+        raise ValueError("Invalid snapshot reference")
+    git("merge-base", "--is-ancestor", previous, commit)
+    if previous == commit:
+        raise ValueError("Repeated version")
+
+    def blob(name):
+        return git("show", f"{commit}:agent/{name}")
+
+    def evidence(group):
+        path = f"evaluation/{group}/{trial}.json"
+        raw = blob(path)
+        if raw != (ROOT / path).read_bytes():
+            raise ValueError(f"Historical evidence changed: {path}")
+        return json.loads(raw)
+
+    spec = evidence("trials")
+    report = evidence("reports")["trial"]
+    lock = tomllib.loads(blob("uv.lock").decode())
+    deps = {p["name"]: p["version"] for p in lock["package"] if p["name"] in DEPS}
+    code = {}
+    tree = git("ls-tree", "-r", "--name-only", commit, "--", "agent/streetops").decode()
+    for filename in tree.splitlines():
+        path = Path(filename.removeprefix("agent/streetops/"))
+        if (
+            path.match("*.py") and len(path.parts) == 1 and path.stem not in EXCLUDED
+        ) or path.match("policy/*.txt"):
+            code[str(path)] = hashlib.sha256(blob("streetops/" + str(path))).hexdigest()
+    body = dict(code=code, deps=deps, model=spec["model"], effort=spec["effort"])
+    result = hashlib.sha256(
+        json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    if (
+        not spec["workflow"] == report["workflow"] == result
+        or not spec["id"] == report["id"] == trial
+    ):
+        raise ValueError(f"{trial} did not reproduce its workflow")
+    print(snapshot["name"], commit[:10], result, "OK")
+    return commit
+
+
+if __name__ == "__main__":
+    previous = BASE
+    versions = json.loads((ROOT / "evaluation/versions.json").read_bytes())
+    if not versions or len({row["name"] for row in versions}) != len(versions):
+        raise ValueError("Expected a nonempty list of uniquely named versions")
+    for row in versions:
+        previous = verify(row, previous)
+    git("merge-base", "--is-ancestor", previous, "HEAD")

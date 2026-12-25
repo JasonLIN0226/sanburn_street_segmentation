@@ -1,64 +1,46 @@
-> **[StreetOps agent development](agent/README.md)** · [Version history](agent/CHANGELOG.md) · Run the separate agent from `agent/`. The original workflow below remains available.
+# StreetOps · Sanborn street segmentation
 
-# Sanborn Street Masks
+A visual agent turns a historical map scan into an editable street mask. It reads overlapping tiles, asks for close-ups when a junction is unclear and proposes street geometry. A local renderer fits the geometry to the printed edges. A reviewer checks the draft and signs off on the exact revision before export.
 
-Turn a Sanborn map into a full-resolution street mask and overlay. A vision-language agent reads historical fire insurance sheets, distinguishes streets from lot boundaries and utility lines, and produces an annotation you can edit in LabelMe.
+[Run the agent](agent/README.md) · [Version history](agent/CHANGELOG.md) · [Transport experiment](agent/evaluation/continuation.md) · [Evaluation matrix](agent/evaluation/matrix.csv) · [Original workflow on main](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/main)
 
-[Workflow](#workflow) · [Quick start](#quick-start) · [Results](#results)
+![The offline review workspace with the Camden map and a junction flagged for inspection](agent/docs/workspace.png)
 
-<picture>
-  <source media="(max-width: 640px) and (prefers-reduced-motion: reduce)" srcset="docs/assets/sanborn-mobile.jpg">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/sanborn-cover.jpg">
-  <source media="(max-width: 640px)" type="image/webp" srcset="docs/assets/edge-fit-flow-fc8909be-mobile.webp">
-  <source media="(max-width: 640px)" type="image/svg+xml" srcset="docs/assets/edge-fit-flow-7fc6ba40-mobile.svg">
-  <source type="image/svg+xml" srcset="docs/assets/edge-fit-flow-7fc6ba40.svg">
-  <img src="docs/assets/edge-fit-flow-7fc6ba40.webp" alt="On the Boston scan, the agent draws an amber polygon around Pemberton Square. In the magnifier, a blue line follows the printed street edge from top to bottom while the dashed proposal stays visible. Blue then fills the street around the central island." width="100%">
-</picture>
+## Try it without an API key
 
-*Pemberton Square, Boston, 1885.*
-
-## Workflow
-
-<picture>
-  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/assets/street-workflow-dark-mobile.png">
-  <source media="(max-width: 640px)" srcset="docs/assets/street-workflow-mobile.png">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/street-workflow-dark.png">
-  <img src="docs/assets/street-workflow.png" alt="Source sheet and overlapping tiles → vision agent → mask tool → exported mask, overlay and LabelMe JSON → human review in LabelMe. MAX adds visual review before export." width="100%">
-</picture>
-
-The agent reads the whole sheet, then inspects overlapping tiles for street names, mapped widths and block frontages. It sends road polygons, fixed edges and exclusions to the mask tool. The tool aligns movable edges to the map ink, joins streets at intersections and cuts out obstacles.
-
-**Initial Mask** exports the first successful mask after the agent inspects every source tile. **MAX** adds a visual review and can revise the result. In either mode, a reviewer can paint or erase street pixels in LabelMe.
-
-## Quick start
-
-**Try a mask offline.** Open the bundled Camden example to inspect and edit an existing mask without an API key. [LabelMe sample walkthrough](docs/usage.md#edit-the-camden-sample)
-
-**Run your own scan.** Use macOS, zsh, Python 3.11+ installed outside your home directory, and an OpenAI API key with access to `gpt-6.2-sol`. Starting a run makes paid API requests.
+This branch keeps StreetOps under [agent/](agent/). The original runner, UI and workflow remain in their original locations. Use Python 3.12 and uv.
 
 ```sh
-mkdir -p ~/sanborn-project && cd ~/sanborn-project
-git clone https://github.com/JasonLIN0226/sanburn_street_segmentation.git
-cd sanburn_street_segmentation
-python3 -m venv ../.venv
-../.venv/bin/python -m pip install -r requirements.txt
-read -rs 'OPENAI_API_KEY?OpenAI API key: ' && export OPENAI_API_KEY
-./openUI.command
+git clone --branch agent/streetops https://github.com/JasonLIN0226/sanburn_street_segmentation.git
+cd sanburn_street_segmentation/agent
+uv sync --frozen --python 3.12
+uv run --frozen python -m streetops.cli serve --demo
 ```
 
-Open <http://127.0.0.1:8765> and select the included Atlanta sheet, or add a scan under `maps/<city>/` and refresh. Start **Initial Mask**. The default uses medium reasoning effort and saves `mask.png`, `overlay.jpg` and `labelme.json` in `runs/<case>/`. Keep `source.png` beside the JSON when opening it in LabelMe.
+Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports** shows the New York development results. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## Results
+## One map, four workflow versions
 
-Blue marks the unedited Initial Mask. Each pair shows the same area of the scan, from the narrow Welsh Street connection in Camden to the streets around Boston’s courthouse and the diagonal streets in Nevada City.
+Each version produced one first draft of the same 47.8 MP New York sheet. Prices are estimates from recorded usage. Time runs from queue submission to the first reviewable draft. Select a version for its source or a cost for the measured report.
 
-<picture>
-  <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/assets/map-results-dark-mobile.jpg">
-  <source media="(max-width: 640px)" srcset="docs/assets/map-results-mobile.jpg">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/map-results-dark.jpg">
-  <img src="docs/assets/map-results.jpg" alt="Matched source and overlay crops from Camden in 1885, Boston in 1885 and Nevada City in 1898. Blue marks street pixels before human review." width="100%">
-</picture>
+| Code | What changed | Calls | API estimate | Time | Street IoU | Boundary F1 at 15 px |
+|---|---|---:|---:|---:|---:|---:|
+| [A01](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/27d528b9b073765b3228ded36758fc4923f6eff3/agent) | Read in batches and plan globally | 5 | [$0.3534](agent/evaluation/reports/ny2-a01.json) | 161.39 s | 95.93% | 91.60% |
+| [A02](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/aeeba31476af0f06d5cc98e9a8346376039ff171/agent) | Combine tiles and request detail crops | 3 | [$0.4238](agent/evaluation/reports/ny2-a02.json) | 182.33 s | 95.83% | 90.60% |
+| [A03](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/1235dd309d434cf19e6c9be584c7410cdfbe4526/agent) | Reuse prompt prefixes and remove an unnecessary repair | 2 | [$0.1655](agent/evaluation/reports/ny2-a03.json) | 147.24 s | 95.97% | 91.90% |
+| [A03.1](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/18826ade05b9f1f7d249c28110aaf38b85acc60e/agent) | Continue on one WebSocket and send only new crops | 2 | [$0.1545](agent/evaluation/reports/ny2-a03-ws.json) | 81.37 s | 96.11% | 92.86% |
 
-Full-sheet overlays · [Camden](docs/assets/camden-overlay.jpg) · [Boston](docs/assets/boston-overlay.jpg) · [Nevada City](docs/assets/nevada-overlay.jpg)
+**What changed on the wire?** Replaying the same four crop requests reduced the second generation payload from 32.67 MB to 1.99 MB. Including token counts, total outgoing JSON fell by 50.0%. The [offline replay](agent/evaluation/reports/a03-transport.json) reproduced the saved PNG exactly. The new live run independently requested two crops, so its time and cost differences include changes in model behavior.
 
-[User guide](docs/usage.md) · [MIT license for project code](LICENSE)
+**What still needs review?** The reference is a historical human mask. The 15 px setting helps inspect broader differences and the original [5 px evaluation](agent/evaluation/continuation.md) remains visible. A03.1 raised six review alerts, up from three. Independent accuracy, topology and reviewer time have yet to be measured. This is a single-workstation development pilot.
+
+## Inside the agent
+
+| Concern | Start here |
+|---|---|
+| Planning and tool permissions | [Agent loop](agent/streetops/agent.py) · [Typed contracts](agent/streetops/contracts.py) · [Policy](agent/streetops/policy/) |
+| Cost and recovery | [Request gateway](agent/streetops/provider.py) · [WebSocket session](agent/streetops/continuation.py) · [Transactional ledger](agent/streetops/store.py) |
+| Maps and approval | [Renderer](agent/streetops/render.py) · [Review UI](agent/streetops/web/) · [Versioned export](agent/streetops/artifacts.py) |
+| Reproduction | [Trial protocols](agent/evaluation/trials/) · [Version index](agent/evaluation/versions.json) · [Tests](agent/tests/) · [Offline CI](.github/workflows/streetops.yml) |
+
+[Operations](agent/docs/operations.md) · [Engineering references](agent/docs/industry.md) · [Contributing](.github/CONTRIBUTING.md) · [Original user guide](docs/usage.md) · [MIT license](LICENSE)
