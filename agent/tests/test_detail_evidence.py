@@ -167,3 +167,25 @@ def test_a0331_cost_gate_does_not_override_failed_quality_gate():
     assert gate["checks"]["lower_estimated_cost"] and gate["checks"]["improved_cache_fraction"]
     assert first["observations"] == gate["anchors"]
     assert first["transport"]["continuations"] == first["calls"] - 1
+
+
+def test_a034_replay_is_reversible_and_identifies_only_one_development_hold():
+    spec = json.loads((EVAL / "trials/boston-a034.json").read_bytes())
+    replay = json.loads((EVAL / "reports/boston-a034.json").read_bytes())
+    prior = check_first_drafts("boston-a0331")
+    assert replay["trial"] == {k: spec[k] for k in replay["trial"]}
+    assert spec["previous"] == prior["trial"]["workflow"]
+    assert spec["prompt_sha256"] != prior["trial"]["prompt_sha256"]
+    assert replay["replay_api_calls"] == 0
+    rows = replay["rows"]
+    assert len(rows) == 14 and all(r["markers_round_trip"] for r in rows)
+    assert sum(r["roads"] for r in rows) == 247
+    assert sum(r["vertices"] for r in rows) == 3533
+    assert sum(r["located_exits"] for r in rows) == 135
+    assert all(r["issues_added"] == r["held"] for r in rows)
+    (changed,) = [r for r in rows if not r["plan_unchanged"]]
+    assert changed["held"] == 1 and changed["prior"] == "A03.3.1"
+    assert changed["case"] == prior["rows"][0]["sheet"]
+    for key in ("iou", "bf15", "large_px"):
+        assert changed["before"][key] == prior["summary"][key]
+    assert changed["before"]["large_px"] - changed["after"]["large_px"] == 23736

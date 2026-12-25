@@ -1,0 +1,199 @@
+{
+  "trial": {
+    "id": "boston-a034",
+    "workflow": "a853f098b6221ccc350af1f2660d26149c0f94eb8f6a773493a328cada634252",
+    "prompt_sha256": "2d4b8eb8f6550a5ba26557fece756e522b71a6023ed6b1359ee263a65b406992",
+    "small_sheet_prompt_sha256": "86d715b059ec359a9efa0bcf9f8c860ab38c8edf9e5a69534643ab7ef7db65f1",
+    "previous": "da3f404f34b3924e002a42b4075bd6df4847f962990a0574761c4bef95bcf5f4",
+    "sample": [
+      "13L",
+      "13R",
+      "14R"
+    ]
+  },
+  "type": "offline first-draft replay of inline markers and blank projection check",
+  "replay_api_calls": 0,
+  "method": "All nine delivered A03.1 random-sample drafts, three A03.2 Boston drafts and both subsequent 13L drafts. The failed A03.1 submission has no geometry to replay. Convert vertex markers to and from each accepted plan, compare all coordinates and sets of fixed indices, and rerun the source-only projection check. Rerender changed plans at native resolution before measuring approximate IoU, BF15 and large differences at 1200-wide assisted review resolution. A review hold preserves the original proposal in the call ledger. One changed plan informed the heuristic. These are development diagnostics, not independent accuracy estimates.",
+  "rows": [
+    {
+      "prior": "A03.1",
+      "case": "control-01",
+      "roads": 10,
+      "vertices": 193,
+      "exits": 9,
+      "located_exits": 8,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.1",
+      "case": "control-02",
+      "roads": 13,
+      "vertices": 267,
+      "exits": 11,
+      "located_exits": 10,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.1",
+      "case": "13L",
+      "roads": 26,
+      "vertices": 317,
+      "exits": 5,
+      "located_exits": 4,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.1",
+      "case": "13R",
+      "roads": 24,
+      "vertices": 285,
+      "exits": 18,
+      "located_exits": 18,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.1",
+      "case": "14R",
+      "roads": 29,
+      "vertices": 397,
+      "exits": 19,
+      "located_exits": 19,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.1",
+      "case": "control-07",
+      "roads": 12,
+      "vertices": 206,
+      "exits": 12,
+      "located_exits": 10,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.1",
+      "case": "control-08",
+      "roads": 6,
+      "vertices": 70,
+      "exits": 6,
+      "located_exits": 6,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.1",
+      "case": "control-09",
+      "roads": 5,
+      "vertices": 128,
+      "exits": 10,
+      "located_exits": 9,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.1",
+      "case": "control-10",
+      "roads": 5,
+      "vertices": 117,
+      "exits": 10,
+      "located_exits": 10,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.2",
+      "case": "13L",
+      "roads": 24,
+      "vertices": 314,
+      "exits": 16,
+      "located_exits": 7,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.2",
+      "case": "13R",
+      "roads": 18,
+      "vertices": 248,
+      "exits": 14,
+      "located_exits": 4,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.2",
+      "case": "14R",
+      "roads": 28,
+      "vertices": 345,
+      "exits": 20,
+      "located_exits": 5,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.3",
+      "case": "13L",
+      "roads": 24,
+      "vertices": 331,
+      "exits": 12,
+      "located_exits": 12,
+      "held": 0,
+      "markers_round_trip": true,
+      "plan_unchanged": true,
+      "issues_added": 0
+    },
+    {
+      "prior": "A03.3.1",
+      "case": "13L",
+      "roads": 23,
+      "vertices": 315,
+      "exits": 17,
+      "located_exits": 13,
+      "held": 1,
+      "markers_round_trip": true,
+      "plan_unchanged": false,
+      "issues_added": 1,
+      "native_px_added": 15,
+      "native_px_held": 535579,
+      "before": {
+        "iou": 0.8608261125657861,
+        "bf15": 0.8465355914778295,
+        "large_px": 60116
+      },
+      "after": {
+        "iou": 0.8978467147993505,
+        "bf15": 0.8628365536972276,
+        "large_px": 36380
+      }
+    }
+  ]
+}

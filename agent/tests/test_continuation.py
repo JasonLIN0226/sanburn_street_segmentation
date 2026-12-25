@@ -372,7 +372,7 @@ def test_transport_defaults_and_safe_pilot_labels(monkeypatch):
 
 @pytest.mark.parametrize(
     ("tiles", "rounds"),
-    [(1, 1), (4, 1), (5, 2), (8, 2), (9, 4), (12, 4)],
+    [(1, 1), (4, 1), (5, 2), (8, 2), (9, 5), (12, 5)],
 )
 def test_detail_rounds_scale_with_sheet(tiles, rounds):
     from streetops.agent import detail_limit
@@ -510,6 +510,17 @@ def grouped_case(case, monkeypatch):
     original = completed
 
     def scripted(inv, action):
+        if action.startswith("zoom"):
+            idx = int(action[-1])
+            obj = original(inv, "crop")
+            obj["id"] = f"resp_zoom{idx}"
+            tool = obj["output"][0]
+            tool["call_id"] = f"call_zoom{idx}"
+            args = json.loads(tool["arguments"])
+            for region in args["regions"]:
+                region["box"][0] += 5 * idx
+            tool["arguments"] = json.dumps(args)
+            return obj
         if action.startswith("batch"):
             idx = int(action[-1])
             group = windows[idx * 4 : idx * 4 + 4]
@@ -531,7 +542,15 @@ def grouped_case(case, monkeypatch):
             args = {"observations": observations}
         elif action == "plan":
             name = "submit_roads"
-            args = dict(roads=inv["roads"], exclusions=[], aliases=[], dismissed=[], unresolved=[])
+            roads = []
+            for road in inv["roads"]:
+                item = dict(road)
+                fixed = item.pop("fixed_edges")
+                item["polygon"] = [
+                    {"fixed_from": v} if i in fixed else v for i, v in enumerate(road["polygon"])
+                ]
+                roads.append(item)
+            args = dict(roads=roads, exclusions=[], aliases=[], dismissed=[], unresolved=[])
         else:
             return original(inv, action)
         obj = original(inv, "sheet")
@@ -666,3 +685,22 @@ def test_lost_parent_on_correction_preserves_unknown_charge(grouped_case):
     row = case.run(["batch-bad0", "lost"], cap=2 * USD)
     assert row["state"] == "needs_check" and row["pending_usd"] > 0
     assert len(case.http) == 1 and len(case.ws.sent) == 2
+
+
+def test_fifth_grouped_round_can_answer_a_new_question_without_resending_source(grouped_case):
+    actions = ["batch0", "batch1", "batch2", *[f"zoom{i}" for i in range(5)], "plan"]
+    row = grouped_case.run(actions, cap=2 * USD)
+    assert row["state"] == "review" and row["metrics"]["trajectory_pass"]
+    assert row["metrics"]["transport"]["continuations"] == 8
+    assert len(grouped_case.http) == 1 and len(grouped_case.ws.sent) == 9
+    assert [e["data"]["remaining"] for e in row["events"] if e["kind"] == "details"] == [
+        4,
+        3,
+        2,
+        1,
+        0,
+    ]
+    last = grouped_case.ws.sent[-1]
+    assert [v["name"] for v in last["tool_choice"]["tools"]] == ["submit_roads"]
+    assert last["previous_response_id"] == "resp_zoom4"
+    assert len(last["input"][0]["output"]) == 8

@@ -24,9 +24,11 @@ from .contracts import (
     tiles,
     validate_box,
 )
+from .exits import review_extensions
 from .masks import fingerprint
 from .provider import ProviderFailure, overview, pixels, text
 from .render import alert, overlay, render
+from .sketch import Sketch
 
 TOOLBOX = {
     "record_sheet": (
@@ -63,11 +65,9 @@ def valid_issues(issues, size):
 
 
 def policy(name):
-    parts = (
-        ("streets", name, "geometry")
-        if name in ("compact", "plan", "grouped")
-        else ("streets", name)
-    )
+    parts = ("streets", name)
+    if name in ("compact", "plan", "grouped"):
+        parts += ("access", "sketch" if name == "grouped" else "geometry")
     return "\n\n".join((ROOT / "policy" / (n + ".txt")).read_text().strip() for n in parts)
 
 
@@ -83,7 +83,7 @@ def detail_limit(tile_count):
     """Bound extra views by sheet size. A clear sheet may finish on the first turn."""
     if not 1 <= tile_count <= 12:
         raise ValueError("Compact route window budget")
-    return 1 if tile_count <= 4 else 2 if tile_count <= 8 else 4
+    return 1 if tile_count <= 4 else 2 if tile_count <= 8 else 5
 
 
 class VisionAgent:
@@ -109,7 +109,17 @@ class VisionAgent:
         elif role in ("plan", "compact") and "view_source_details" not in names:
             declared = [*names, "view_source_details"]
             allowed = names
-        tools = [function_tool(name, *TOOLBOX[name]) for name in declared]
+        toolbox = TOOLBOX
+        if role == "grouped":
+            toolbox = {
+                **TOOLBOX,
+                "submit_roads": (
+                    Sketch,
+                    "Submit all street polygons. Use [x,y] to snap the outgoing edge or "
+                    '{"fixed_from":[x,y]} to keep it straight. The renderer computes fixed_edges.',
+                ),
+            }
+        tools = [function_tool(name, *toolbox[name]) for name in declared]
         # One bounded correction is allowed for a rejected argument set. Its invalid
         # predecessor stays in the ledger and is not silently scored as a success.
         for attempt in range(2):
@@ -123,7 +133,9 @@ class VisionAgent:
             try:
                 if name not in names:
                     raise ValueError("Unexpected tool for current stage")
-                value = TOOLBOX[name][0].model_validate(raw["arguments"])
+                value = toolbox[name][0].model_validate(raw["arguments"])
+                if isinstance(value, Sketch):
+                    value = value.to_plan()
                 validate(value)
             except (ValueError, TypeError) as error:
                 if isinstance(error, ValidationError):
@@ -482,6 +494,10 @@ class VisionAgent:
             extra = sum(x.id not in draft_ids for x in plan.dismissed)
             if extra:
                 self.log("extra_exclusions_retained", {"count": extra})
+            if grouped:
+                plan, held = review_extensions(self.source, plan)
+                if held:
+                    self.log("extensions_held", {"count": held})
             inv = check_plan(plan, self.notes, self.source.size)
             self.log(
                 "inventory",

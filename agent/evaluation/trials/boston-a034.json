@@ -1,0 +1,28 @@
+{
+  "id": "boston-a034",
+  "name": "A03.4",
+  "workflow": "a853f098b6221ccc350af1f2660d26149c0f94eb8f6a773493a328cada634252",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "mode": "initial",
+  "route": "compact",
+  "transport": "websocket",
+  "surface": true,
+  "prompt_sha256": "2d4b8eb8f6550a5ba26557fece756e522b71a6023ed6b1359ee263a65b406992",
+  "sample": [
+    "13L",
+    "13R",
+    "14R"
+  ],
+  "scope": "Boston 1885. Same three nonblind development scans. Order 13L then 13R then 14R, first draft only. Up to one submission per sheet on this version. No reference, prior proposals or sheet-specific coordinates given to the agent.",
+  "baseline": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+  "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+  "goal": "Test 13L first for fewer large differences than A03.1, retention of the improved exit on this development case, and avoidance of fixed-edge index retries. After expansion compare the same three sheets against A03.1 and A03.2. Report remaining misses and extras, including regressions. A single run per sheet cannot isolate individual causes.",
+  "cap_usd_per_sheet": 1.4,
+  "max_rounds": 5,
+  "max_crops_per_round": 4,
+  "small_sheet_prompt_sha256": "86d715b059ec359a9efa0bcf9f8c860ab38c8edf9e5a69534643ab7ef7db65f1",
+  "previous": "da3f404f34b3924e002a42b4075bd6df4847f962990a0574761c4bef95bcf5f4",
+  "strategy": "On 9\u201312 tiles, mark fixed starts inline and derive indices locally. Check the far side of junctions and bound extrapolation across empty margins. Up to five optional detail rounds. Hold simple remote projections for review only after measuring the printed approaches and blank space. Preserve raw proposals and the original wire schema on smaller sheets. Retain the growing cache.",
+  "expansion": "Begin with 13L, which still had the largest unresolved exit in A03.2. Proceed to 13R and 14R only when 13L has a reviewable first draft, all road-bearing tiles have native note anchors, IoU does not decline vs A03.1, BF15 does not drop by more than 1 percentage point, and either IoU improves by at least 1 point or large area falls by at least 15% vs A03.1. Stop on an unconfirmed bill, a failed delivery, or an invalid audit. Do not pool partial results with all three baselines. Also require at least 20% lower estimated spend than A03.3 on 13L. Record any change made by the projection check separately. Do not repeat any completed submission."
+}
