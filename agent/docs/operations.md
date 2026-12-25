@@ -123,7 +123,7 @@ uv run --frozen python scripts/build_scorecard.py
 
 ### 实际工具检查点的离线中断演练
 
-原工作站运行 `uv run --frozen python -m scripts.checkpoint_drill`。脚本以只读方式查询 A03.1 的任务配置、首次交付清单和两条已成功结算的工具记录，只复制扫描图与所需检查点到一次性目录。它重新编码图块并计算完整请求指纹，放大区域或策略变化会阻止检查点复用。没有网络客户端或模型密钥。独立演练的总额度和每任务额度均为零。
+在[冻结的 A03.1 源码](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/852274c455f21ddaff5a4548131c9931a94cfc76/agent)和原工作站运行 `uv run --frozen python -m scripts.checkpoint_drill`。脚本以只读方式查询 A03.1 的任务配置、首次交付清单和两条已成功结算的工具记录，只复制扫描图与所需检查点到一次性目录。它重新编码图块并计算完整请求指纹，放大区域或策略变化会阻止检查点复用。没有网络客户端或模型密钥。独立演练的总额度和每任务额度均为零。
 
 前一个子进程在进入渲染阶段后立即退出。父进程确认其退出且未发布草稿，随后只在临时库中让租约过期。新进程重新领取后复用两条记录，核对 mask、LabelMe、审核依据、几何与墨线中心文件的 SHA-256。运行完成后删除演练副本。此测试覆盖已拿到响应的中断。正在请求时断线仍走人工账务核对。没有私人数据的副本可以运行 `uv run --frozen python -m pytest -q -k recovery_drill`，使用合成图和模拟回执验证恢复及指纹变化时的拒绝路径。
 

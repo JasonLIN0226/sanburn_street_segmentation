@@ -20,7 +20,9 @@ def git(*args):
 def verify(snapshot, previous):
     commit = snapshot["commit"]
     trial = snapshot["trial"]
-    if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch("ny2-a[0-9]{2}(-ws)?", trial):
+    if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(
+        r"(?:ny2-a[0-9]{2}(?:-ws)?|boston-a032)", trial
+    ):
         raise ValueError("Invalid snapshot reference")
     git("merge-base", "--is-ancestor", previous, commit)
     if previous == commit:
@@ -38,6 +40,15 @@ def verify(snapshot, previous):
 
     spec = evidence("trials")
     report = evidence("reports")["trial"]
+    if trial == "boston-a032":
+        sections = ("streets", "compact", "geometry")
+        prompt = b"\n\n".join(blob(f"streetops/policy/{name}.txt").strip() for name in sections)
+        if (
+            not hashlib.sha256(prompt).hexdigest()
+            == spec["prompt_sha256"]
+            == report["prompt_sha256"]
+        ):
+            raise ValueError("Compact prompt mismatch")
     lock = tomllib.loads(blob("uv.lock").decode())
     deps = {p["name"]: p["version"] for p in lock["package"] if p["name"] in DEPS}
     code = {}

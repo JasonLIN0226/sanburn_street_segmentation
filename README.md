@@ -19,7 +19,11 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports** shows the New York development results. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## One map, four workflow versions
+## Current workflow · A03.2
+
+The [Boston regression analysis](agent/evaluation/detail-audit.md) traces three difficult cases from source views to the final mask. The compact agent now checks the gap between printed bank tips and the sheet boundary, distinguishes rear access from established streets, and can request additional close-ups on larger sheets. [Offline regression data](agent/evaluation/reports/boston-a032.json) separates fixed-answer replays from fresh predictions.
+
+## New York pilot · one map, four workflow versions
 
 Each version produced one first draft of the same 47.8 MP New York sheet. Prices are estimates from recorded usage. Time runs from queue submission to the first reviewable draft. Select a version for its source or a cost for the measured report.
 

@@ -1,0 +1,95 @@
+{
+  "trial": {
+    "id": "boston-a032",
+    "workflow": "15f394937b45e2fb20b143a8209e35249afe2187f0eb3a1f0c9127d40cd68a19",
+    "prompt_sha256": "398df20f58ebb85ef82470cb62250acf0b22041844b06b43c5971bd88a4f0d48",
+    "baseline": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+    "sample": [
+      "13L",
+      "13R",
+      "14R"
+    ]
+  },
+  "type": "offline regression and attribution only",
+  "scope": "Replayed stored A03.1 answers through A03.2, no new model outputs in this file. Geometry comparisons use a reconstructed assisted reference at width 1200. Native differences are full-resolution mask comparisons. Archive crop order is fixed, not a prediction of which regions a different agent would request.",
+  "archive_workflow": "scoped_paths_20261122",
+  "matched_archive_prompt_hashes": 3,
+  "matched_a031_logical_request_signatures": 6,
+  "replay_api_calls": 0,
+  "rows": [
+    {
+      "sheet": "13L",
+      "old_crop_count": 19,
+      "a031_crop_count": 4,
+      "old_plan_attempt_iou": [
+        0.9486496690149622,
+        0.9490033794928562
+      ],
+      "old_final_iou": 0.9503271616594768,
+      "a031_plan_iou": 0.875267932850296,
+      "a031_snap_iou": 0.876874647451644,
+      "a031_final_iou": 0.8764524539175776,
+      "a031_large_area": 49139,
+      "a031_large_already_disagreed_before_snap": 48951,
+      "a031_large_seen_by_a031_crops": 4619,
+      "a031_large_seen_by_first_n_archive_crops": {
+        "4": 22272,
+        "8": 26165,
+        "12": 36500,
+        "16": 36576,
+        "20": 36576
+      },
+      "archive_plan_new_snap_vs_archived_native_different_px": 31,
+      "a031_plan_a032_vs_archived_a031_native_different_px": 0
+    },
+    {
+      "sheet": "13R",
+      "old_crop_count": 16,
+      "a031_crop_count": 4,
+      "old_plan_attempt_iou": [
+        0.9611023730075899,
+        0.9614650578795859
+      ],
+      "old_final_iou": 0.9610515994786993,
+      "a031_plan_iou": 0.9035908352473251,
+      "a031_snap_iou": 0.9036243476314182,
+      "a031_final_iou": 0.9050399111363695,
+      "a031_large_area": 20737,
+      "a031_large_already_disagreed_before_snap": 20502,
+      "a031_large_seen_by_a031_crops": 4718,
+      "a031_large_seen_by_first_n_archive_crops": {
+        "4": 1621,
+        "8": 2157,
+        "12": 5642,
+        "16": 11204,
+        "20": 11204
+      },
+      "archive_plan_new_snap_vs_archived_native_different_px": 5,
+      "a031_plan_a032_vs_archived_a031_native_different_px": 0
+    },
+    {
+      "sheet": "14R",
+      "old_crop_count": 20,
+      "a031_crop_count": 4,
+      "old_plan_attempt_iou": [
+        0.9341486391942534
+      ],
+      "old_final_iou": 0.9357367503673842,
+      "a031_plan_iou": 0.8815269581296163,
+      "a031_snap_iou": 0.8839659458493131,
+      "a031_final_iou": 0.8844268412660719,
+      "a031_large_area": 35510,
+      "a031_large_already_disagreed_before_snap": 35449,
+      "a031_large_seen_by_a031_crops": 15503,
+      "a031_large_seen_by_first_n_archive_crops": {
+        "4": 11756,
+        "8": 15780,
+        "12": 16663,
+        "16": 24637,
+        "20": 27058
+      },
+      "archive_plan_new_snap_vs_archived_native_different_px": 94,
+      "a031_plan_a032_vs_archived_a031_native_different_px": 0
+    }
+  ]
+}
