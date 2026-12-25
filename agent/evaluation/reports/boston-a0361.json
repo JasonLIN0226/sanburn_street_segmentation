@@ -1,0 +1,282 @@
+{
+  "trial": {
+    "id": "boston-a0361",
+    "workflow": "feb45cd759e707038e484b9540e84795beacec65734819092666b9801548417f",
+    "prompt_sha256": "2d4b8eb8f6550a5ba26557fece756e522b71a6023ed6b1359ee263a65b406992",
+    "small_sheet_prompt_sha256": "86d715b059ec359a9efa0bcf9f8c860ab38c8edf9e5a69534643ab7ef7db65f1",
+    "previous": "6e18991ac1aae88a6418d32f70af2c87fd9cd9cd7d4dd54c3069490cfa01fb32",
+    "sample": [
+      "13L",
+      "13R",
+      "14R"
+    ]
+  },
+  "type": "Offline reconstruction of three development cases with pinned model replies, no new inference. Original delivery and cost refer to existing records. The original A03.5 13R request chain failed. All local masks are review candidates only.",
+  "previous": "A03.6",
+  "replay_api_calls": 0,
+  "incremental_usd": 0,
+  "measurement": "Equal sheet weight for IoU and boundary F1 with native pixel tolerances. Sum directional area after opening with a 15 native px disk on the 1200-wide reference. Approximate assisted reference reconstructed from archived differences. The assisted reference may favor the archive. No blind or independent quality estimate.",
+  "rows": [
+    {
+      "sheet": "13L",
+      "source": "A03.4",
+      "original_delivery": "review",
+      "request_signatures": 6,
+      "verified_labelme": true,
+      "same_png": true,
+      "observations": {
+        "tiles": 12,
+        "with_road_ids": 12,
+        "with_local_pair": 12,
+        "with_pair_near_plan": 12,
+        "pairs_distinct_within_tile": 138,
+        "pairs_near_plan": 132,
+        "tolerance_native_px": 15
+      },
+      "bank_alignments": 0,
+      "held": 0,
+      "provisional": 1,
+      "zero_edges_removed": 0,
+      "original_crops": 8,
+      "original_usd": 0.2715638,
+      "original_seconds": 158.653,
+      "local_replay_s": 2.3840176250087097,
+      "before": {
+        "iou": 0.8996559549613767,
+        "bf15": 0.8500742840683587,
+        "bf10": 0.8012779358612603,
+        "bf20": 0.8743044501940157,
+        "large_px": 37171,
+        "extra_patch_px": 19486,
+        "miss_patch_px": 17685
+      },
+      "after": {
+        "iou": 0.8996559549613767,
+        "bf15": 0.8500742840683587,
+        "bf10": 0.8012779358612603,
+        "bf20": 0.8743044501940157,
+        "large_px": 37171,
+        "extra_patch_px": 19486,
+        "miss_patch_px": 17685
+      }
+    },
+    {
+      "sheet": "13R",
+      "source": "A03.5",
+      "original_delivery": "failed",
+      "request_signatures": 7,
+      "verified_labelme": true,
+      "same_png": true,
+      "observations": {
+        "tiles": 12,
+        "with_road_ids": 12,
+        "with_local_pair": 12,
+        "with_pair_near_plan": 12,
+        "pairs_distinct_within_tile": 140,
+        "pairs_near_plan": 132,
+        "tolerance_native_px": 15
+      },
+      "bank_alignments": 1,
+      "held": 2,
+      "provisional": 0,
+      "zero_edges_removed": 2,
+      "original_crops": 7,
+      "original_usd": 0.2677517,
+      "original_seconds": 151.9592409133911,
+      "local_replay_s": 2.411353333038278,
+      "before": {
+        "iou": 0.936608406971635,
+        "bf15": 0.9057065346056914,
+        "bf10": 0.8404451810456104,
+        "bf20": 0.9322973595609211,
+        "large_px": 7945,
+        "extra_patch_px": 2178,
+        "miss_patch_px": 5767
+      },
+      "after": {
+        "iou": 0.936608406971635,
+        "bf15": 0.9057065346056914,
+        "bf10": 0.8404451810456104,
+        "bf20": 0.9322973595609211,
+        "large_px": 7945,
+        "extra_patch_px": 2178,
+        "miss_patch_px": 5767
+      }
+    },
+    {
+      "sheet": "14R",
+      "source": "A03.5.1",
+      "original_delivery": "review",
+      "request_signatures": 8,
+      "verified_labelme": true,
+      "same_png": false,
+      "observations": {
+        "tiles": 12,
+        "with_road_ids": 12,
+        "with_local_pair": 12,
+        "with_pair_near_plan": 12,
+        "pairs_distinct_within_tile": 130,
+        "pairs_near_plan": 125,
+        "tolerance_native_px": 15
+      },
+      "bank_alignments": 1,
+      "held": 0,
+      "provisional": 0,
+      "zero_edges_removed": 3,
+      "original_crops": 14,
+      "original_usd": 0.3293083,
+      "original_seconds": 202.04,
+      "local_replay_s": 3.0323842089856043,
+      "before": {
+        "iou": 0.8965553413618705,
+        "bf15": 0.9010417999333531,
+        "bf10": 0.8390619862403109,
+        "bf20": 0.9187893949833579,
+        "large_px": 29214,
+        "extra_patch_px": 10118,
+        "miss_patch_px": 19096
+      },
+      "after": {
+        "iou": 0.9077574758040016,
+        "bf15": 0.9143491211933474,
+        "bf10": 0.8518719400296347,
+        "bf20": 0.9317826656715381,
+        "large_px": 21964,
+        "extra_patch_px": 4543,
+        "miss_patch_px": 17421
+      }
+    }
+  ],
+  "comparison": {
+    "Archive": {
+      "iou": 0.9490385038351868,
+      "bf15": 0.9856032188407438,
+      "bf10": 0.9428046778892915,
+      "bf20": 0.9882935533997945,
+      "large_px": 20545,
+      "extra_patch_px": 11949,
+      "miss_patch_px": 8596
+    },
+    "A03.1": {
+      "iou": 0.8886397354400063,
+      "bf15": 0.8350145028620801,
+      "bf10": 0.7662250245549852,
+      "bf20": 0.8651398686599594,
+      "large_px": 105386,
+      "extra_patch_px": 47434,
+      "miss_patch_px": 57952
+    },
+    "A03.6": {
+      "iou": 0.9109399010982941,
+      "bf15": 0.8856075395358011,
+      "bf10": 0.8269283677157272,
+      "bf20": 0.9084637349127649,
+      "large_px": 74330,
+      "extra_patch_px": 31782,
+      "miss_patch_px": 42548
+    },
+    "A03.6.1": {
+      "iou": 0.9146739459123377,
+      "bf15": 0.8900433132891326,
+      "bf10": 0.8311983523121684,
+      "bf20": 0.9127948251421583,
+      "large_px": 67080,
+      "extra_patch_px": 26207,
+      "miss_patch_px": 40873
+    }
+  },
+  "reconstructed_signatures": 21,
+  "local_replay_s": 7.827755167032592,
+  "controls": {
+    "plans": 18,
+    "roads": 339,
+    "unchanged": 17,
+    "differences": [
+      {
+        "case": "14R",
+        "prior": "A03.5.1",
+        "roads": 29,
+        "prior_holds": 0,
+        "holds": 0,
+        "prior_alignments": 0,
+        "alignments": 1,
+        "unchanged": false
+      }
+    ]
+  },
+  "control_scope": "Count of changes relative to the previous source checks on the same saved inventories, before optional margin proposals. Repeated sheets across checkpoints are included. No label or human feedback was available to the inference code. The development examples informed the rules.",
+  "registration": {
+    "method": "Rebuild the first three read requests on each sheet. Confirm their ledger signatures and the advertised native dimensions and captions. Compare each decoded JPEG to its original scan with 128 by 128 textured patches at nine grid positions, omitting patches with grayscale standard deviation below 15. Also check the five re-positioned endpoints separately. Peak of normalized cross correlation within 400 px per axis, clipped at tile edges. No observation of server-side display or preprocessing. The other note pairs use a 6 px square radius at grayscale below 130. Proximity to ink does not establish street identity or correctness.",
+    "rows": [
+      {
+        "windows": 12,
+        "textured_windows": 12,
+        "patches": 81,
+        "exact_peak": 81,
+        "max_offset_px": 0,
+        "weakest_peak": 0.9991848468780518,
+        "sheet": "13L",
+        "top_middle": {
+          "patches": 8,
+          "exact_peak": 8,
+          "max_offset_px": 0,
+          "weakest_peak": 0.9999589920043945
+        }
+      },
+      {
+        "windows": 12,
+        "textured_windows": 11,
+        "patches": 66,
+        "exact_peak": 66,
+        "max_offset_px": 0,
+        "weakest_peak": 0.9992806315422058,
+        "sheet": "13R",
+        "top_middle": {
+          "patches": 1,
+          "exact_peak": 1,
+          "max_offset_px": 0,
+          "weakest_peak": 0.9999796152114868
+        },
+        "tip_patches": {
+          "patches": 3,
+          "exact_peak": 3,
+          "max_offset_px": 0,
+          "weakest_peak": 0.9999531507492065
+        },
+        "shift_y": [
+          366
+        ],
+        "other_note_pairs": 4,
+        "other_pairs_near_ink": 4,
+        "all_tips_in_note": true
+      },
+      {
+        "windows": 12,
+        "textured_windows": 12,
+        "patches": 79,
+        "exact_peak": 79,
+        "max_offset_px": 0,
+        "weakest_peak": 0.9992119073867798,
+        "sheet": "14R",
+        "top_middle": {
+          "patches": 4,
+          "exact_peak": 4,
+          "max_offset_px": 0,
+          "weakest_peak": 0.9999483823776245
+        },
+        "tip_patches": {
+          "patches": 2,
+          "exact_peak": 2,
+          "max_offset_px": 0,
+          "weakest_peak": 0.9999672770500183
+        },
+        "shift_y": [
+          365
+        ],
+        "other_note_pairs": 6,
+        "other_pairs_near_ink": 6,
+        "all_tips_in_note": true
+      }
+    ]
+  }
+}

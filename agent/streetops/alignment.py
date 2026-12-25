@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from collections import Counter
+from itertools import chain
 
 import cv2
 import numpy as np
 
 from . import contracts
 from .contracts import Issue, Observation, Plan, native_pairs
+from .junctions import ink_support
 from .render import padded_box
 
 
@@ -41,6 +43,56 @@ def _unsupported(gray, road):
         if any((pts[t].tolist() in (e.endpoints or [])) for e in road.exits for t in ids[1:-1]):
             continue
         yield ids, printed
+
+
+def _paired(road):
+    """A pair of tips can be on decorative ink. Check the full strokes instead."""
+    pts = np.int32(road.polygon)
+    n = len(pts)
+    if n < 4:
+        return
+    fixed = set(road.fixed_edges)
+    for i in sorted(fixed):
+        ids = (np.arange(4) + i - 1) % n
+        if ids[0] in fixed and ids[2] in fixed:
+            continue
+        if any(road.polygon[t] in (e.endpoints or []) for e in road.exits for t in ids[1:-1]):
+            continue
+        a, u, v, b = pts[ids]
+        directions = np.array([u - a, v - b], np.float64)
+        lengths = np.linalg.norm(directions, axis=1)
+        if min(lengths) < 100 or np.linalg.norm(v - u) < 32:
+            continue
+        directions /= lengths[:, None]
+        if directions[0] @ directions[1] < np.cos(np.deg2rad(5)):
+            continue
+        # One side may have been marked inferred. Both still have to fit
+        # measured ink up to their proposed endpoints to qualify.
+        yield ids, np.array([True, False, True])
+
+
+def _printed_ends(gray, points, delta):
+    """Require a perpendicular cap at two coincident ends, with blank paper beyond."""
+    a, u, v, b = points.astype(np.float64)
+    width = np.linalg.norm(v - u)
+    legs = np.array([u - a, v - b])
+    sizes = np.linalg.norm(legs, axis=1)
+    if min(sizes) < max(width, np.linalg.norm(delta), 100):
+        return False
+    unit = legs / sizes[:, None]
+    if unit[0] @ unit[1] < np.cos(np.deg2rad(3)) or max(abs(unit @ ((v - u) / width))) > 0.10:
+        return False
+    for base, tip, direction in zip((a, b), (u, v), unit, strict=True):
+        beyond = tip + direction * 80
+        if np.any(beyond < 0) or np.any(beyond >= gray.shape[::-1]):
+            return False
+        if ink_support(gray, base, tip, 5, 145) < 0.9:
+            return False
+        if ink_support(gray, tip - direction * 64, tip, 5, 145) < 0.9:
+            return False
+        if ink_support(gray, tip + direction * 6, beyond, 5, 145) > 0.10:
+            return False
+    return True
 
 
 def _match(gray, pts, printed):
@@ -126,7 +178,7 @@ def _simple_change(old, new, changed):
     return True
 
 
-def _only_blank_change(gray, old, new):
+def _only_blank_change(gray, old, new, *, paired=False):
     """Require a substantial reduction in empty paper with negligible growth."""
     both = np.vstack((old, new))
     if np.any(both < 0) or np.any(both >= np.array(gray.shape[::-1])):
@@ -144,10 +196,18 @@ def _only_blank_change(gray, old, new):
     after = fill(new)
     removed = before & ~after
     n = int(removed.sum())
-    if n < 100 or (after & ~before).sum() > 0.01 * n:
+    added = after & ~before
+    if n < 100 or added.sum() > (0.5 if paired else 0.01) * n:
         return False
-    values = gray[y : y + h, x : x + w][removed]
-    return bool(np.mean(values < 125) < 0.03)
+    patch = gray[y : y + h, x : x + w]
+    if paired:
+        # An oblique shift can replace a triangular sliver on the other
+        # bank. Both sides must be sparse and the net change a reduction.
+        return bool(
+            np.mean(patch[removed] < 125) < 0.1
+            and (not added.any() or np.mean(patch[added] < 125) < 0.1)
+        )
+    return bool(np.mean(patch[removed] < 125) < 0.03)
 
 
 def align_tips(image, plan: Plan, notes: list[Observation]) -> tuple[Plan, int]:
@@ -157,7 +217,7 @@ def align_tips(image, plan: Plan, notes: list[Observation]) -> tuple[Plan, int]:
     records = {}
     for note in notes:
         pairs = native_pairs(note.observation + " " + note.edge, windows[note.tile_id])
-        if len(pairs) >= 3:
+        if len(pairs) >= 2:
             for rid in note.roads:
                 records.setdefault(aliases.get(rid, rid), []).append(pairs)
     if not records:
@@ -175,7 +235,7 @@ def align_tips(image, plan: Plan, notes: list[Observation]) -> tuple[Plan, int]:
         if road.id not in records:
             continue
         pts = np.array(road.polygon, np.int32)
-        for ids, flags in _unsupported(gray, road):
+        for ids, flags in chain(_unsupported(gray, road), _paired(road)):
             movable = ids[1:-1]
             tips = set(map(tuple, pts[movable]))
             if any(frequency[t] > 1 for t in tips) or not any(
@@ -195,7 +255,14 @@ def align_tips(image, plan: Plan, notes: list[Observation]) -> tuple[Plan, int]:
             new[movable] += delta
             if any(frequency[tuple(point)] for point in new[movable]):
                 continue
-            if not _simple_change(pts, new, ids[:-1]) or not _only_blank_change(gray, pts, new):
+            paired = len(movable) == 2
+            if paired and (
+                low < 0.90 or score - other < 0.25 or not _printed_ends(gray, new[ids], delta)
+            ):
+                continue
+            if not _simple_change(pts, new, ids[:-1]) or not _only_blank_change(
+                gray, pts, new, paired=paired
+            ):
                 continue
             if any(
                 np.linalg.norm(new[u] - new[v]) < 24 for u, v in zip(ids[:-1], ids[1:], strict=True)

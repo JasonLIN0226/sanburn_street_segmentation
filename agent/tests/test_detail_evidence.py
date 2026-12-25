@@ -317,3 +317,29 @@ def test_a036_separates_gains_from_costly_underfill():
     assert before["miss_patch_px"] == banks["miss_patch_px"]
     assert holds["miss_patch_px"] == both["miss_patch_px"] > before["miss_patch_px"]
     assert before["large_px"] - banks["large_px"] == holds["large_px"] - both["large_px"]
+
+
+def test_a0361_only_changes_the_paired_tips_and_preserves_previous_recoveries():
+    result = check_pinned_replay("boston-a0361", "boston-a036")
+    before = json.loads((EVAL / "reports/boston-a036.json").read_bytes())
+    assert [r["same_png"] for r in result["rows"]] == [True, True, False]
+    assert result["comparison"]["A03.6"] == before["comparison"]["A03.6"]
+    assert result["controls"]["unchanged"] == 17
+    assert result["controls"]["differences"][0]["case"] == "14R"
+    for a, b in zip(result["rows"], before["rows"], strict=True):
+        assert a["before"] == b["after"]
+        assert a["observations"]["with_local_pair"] == a["observations"]["with_road_ids"] == 12
+    final = result["rows"][-1]
+    assert final["bank_alignments"] == 1 and not final["held"]
+    assert final["before"]["large_px"] - final["after"]["large_px"] == 7250
+    scan = result["registration"]["rows"]
+    assert [row["sheet"] for row in scan] == [row["sheet"] for row in result["rows"]]
+    assert sum(r["windows"] for r in scan) == 36
+    assert sum(r["patches"] for r in scan) == 226
+    assert sum(r["textured_windows"] for r in scan) == 35
+    assert all(r["patches"] == r["exact_peak"] and r["max_offset_px"] == 0 for r in scan)
+    assert sum(r["tip_patches"]["exact_peak"] for r in scan[1:]) == 5
+    assert all(
+        r["all_tips_in_note"] and r["other_note_pairs"] == r["other_pairs_near_ink"]
+        for r in scan[1:]
+    )
