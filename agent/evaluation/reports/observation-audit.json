@@ -1,0 +1,102 @@
+{
+  "scope": "Historical outputs only. Boston is a subset of the 10-map sample. One run failed before a first draft. It cannot contribute tile notes. The NY2 outputs were generated on one development sheet. Compare the same sheets within groups. No image, label or reference input is used for this diagnostic.",
+  "definition": "Count distinct explicit nonnegative integer [x,y] or (x,y) pairs per road-bearing tile in the observation field inside its half-open native window. The near-plan check uses distance to the nearest segment of any submitted road polygon including caps. It measures internal consistency, not road correctness or model attention. Shared text hashes exclude image inputs, tool schemas and transport.",
+  "tolerance_native_px": 15,
+  "policy_sha256": {
+    "A01": {
+      "read": "288b718f3161d5d95ebf7f6789ad85fe44fa9af7fc9fe87de5d3dbcb7d8c998e",
+      "plan": "f1949817c9ced5ffd9625eb16116925229de33e3b739151bd0c361ce76d5ef1a"
+    },
+    "A02": {
+      "compact": "d7761353746ff2a212cdfd4cba3f310531f1f7af757e4566c678f06a034b0185"
+    },
+    "A03": {
+      "compact": "d7761353746ff2a212cdfd4cba3f310531f1f7af757e4566c678f06a034b0185"
+    },
+    "A03.1": {
+      "compact": "d7761353746ff2a212cdfd4cba3f310531f1f7af757e4566c678f06a034b0185"
+    },
+    "A03.2": {
+      "compact": "398df20f58ebb85ef82470cb62250acf0b22041844b06b43c5971bd88a4f0d48"
+    }
+  },
+  "rows": [
+    {
+      "sample": "NY2",
+      "version": "A01",
+      "sheets": 1,
+      "tiles": 12,
+      "with_road_ids": 10,
+      "with_local_pair": 10,
+      "with_pair_near_plan": 10,
+      "pairs_distinct_within_tile": 100,
+      "pairs_near_plan": 97
+    },
+    {
+      "sample": "NY2",
+      "version": "A02",
+      "sheets": 1,
+      "tiles": 12,
+      "with_road_ids": 10,
+      "with_local_pair": 0,
+      "with_pair_near_plan": 0,
+      "pairs_distinct_within_tile": 0,
+      "pairs_near_plan": 0
+    },
+    {
+      "sample": "NY2",
+      "version": "A03",
+      "sheets": 1,
+      "tiles": 12,
+      "with_road_ids": 10,
+      "with_local_pair": 0,
+      "with_pair_near_plan": 0,
+      "pairs_distinct_within_tile": 0,
+      "pairs_near_plan": 0
+    },
+    {
+      "sample": "NY2",
+      "version": "A03.1",
+      "sheets": 1,
+      "tiles": 12,
+      "with_road_ids": 10,
+      "with_local_pair": 0,
+      "with_pair_near_plan": 0,
+      "pairs_distinct_within_tile": 0,
+      "pairs_near_plan": 0
+    },
+    {
+      "sample": "9 drafts from the 10-map sample, including Boston",
+      "version": "A03.1",
+      "sheets": 9,
+      "tiles": 108,
+      "with_road_ids": 108,
+      "with_local_pair": 0,
+      "with_pair_near_plan": 0,
+      "pairs_distinct_within_tile": 0,
+      "pairs_near_plan": 0
+    },
+    {
+      "sample": "Boston subset",
+      "version": "November Initial",
+      "sheets": 3,
+      "tiles": 36,
+      "with_road_ids": 36,
+      "with_local_pair": 36,
+      "with_pair_near_plan": 36,
+      "pairs_distinct_within_tile": 423,
+      "pairs_near_plan": 407
+    },
+    {
+      "sample": "Boston subset",
+      "version": "A03.1",
+      "sheets": 3,
+      "tiles": 36,
+      "with_road_ids": 36,
+      "with_local_pair": 0,
+      "with_pair_near_plan": 0,
+      "pairs_distinct_within_tile": 0,
+      "pairs_near_plan": 0
+    }
+  ]
+}

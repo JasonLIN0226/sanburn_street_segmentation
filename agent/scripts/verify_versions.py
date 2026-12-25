@@ -40,15 +40,24 @@ def verify(snapshot, previous):
 
     spec = evidence("trials")
     report = evidence("reports")["trial"]
-    if trial == "boston-a032":
-        sections = ("streets", "compact", "geometry")
+    # Recompute the actual text sections for each historical route without importing old code.
+    audit = json.loads((ROOT / "evaluation/reports/observation-audit.json").read_bytes())
+    hashes = audit["policy_sha256"]
+    if trial == "ny2-a01":
+        routes = {"read": ("streets", "read"), "plan": ("streets", "plan")}
+    else:
+        last = "geometry" if trial == "boston-a032" else "plan"
+        routes = {"compact": ("streets", "compact", last)}
+    actual = {}
+    for route, sections in routes.items():
         prompt = b"\n\n".join(blob(f"streetops/policy/{name}.txt").strip() for name in sections)
-        if (
-            not hashlib.sha256(prompt).hexdigest()
-            == spec["prompt_sha256"]
-            == report["prompt_sha256"]
-        ):
-            raise ValueError("Compact prompt mismatch")
+        actual[route] = hashlib.sha256(prompt).hexdigest()
+    if hashes[snapshot["name"]] != actual:
+        raise ValueError(f"{trial} observation audit policy mismatch")
+    if trial == "boston-a032" and not (
+        actual["compact"] == spec["prompt_sha256"] == report["prompt_sha256"]
+    ):
+        raise ValueError("Compact prompt mismatch")
     lock = tomllib.loads(blob("uv.lock").decode())
     deps = {p["name"]: p["version"] for p in lock["package"] if p["name"] in DEPS}
     code = {}
