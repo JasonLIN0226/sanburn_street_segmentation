@@ -2,7 +2,7 @@
 
 **A visual agent for historical map digitization.** Turn a scan into a street mask, inspect the uncertain junctions, and release an approved, reproducible layer. Designed for a single workstation, with a local queue, metered inference and a separate offline evaluator.
 
-**[版本与源码](CHANGELOG.md) · [A03.2 细节回归分析](evaluation/detail-audit.md) · [A03.1 续接试验](evaluation/continuation.md) · [技术栈与工程收益](docs/tech-stack.md) · [复核口径](evaluation/review-v2.md) · [实测报告](evaluation/results.md) · [45 项评估矩阵](evaluation/matrix.csv) · [证据与缺口](evaluation/reports/evidence.json) · [工业界调研](docs/industry.md) · [工作台演示](docs/walkthrough.md) · [操作手册](docs/operations.md)**
+**[版本与源码](CHANGELOG.md) · [Boston 细节回归分析](evaluation/detail-audit.md) · [A03.1 续接试验](evaluation/continuation.md) · [技术栈与工程收益](docs/tech-stack.md) · [复核口径](evaluation/review-v2.md) · [实测报告](evaluation/results.md) · [45 项评估矩阵](evaluation/matrix.csv) · [证据与缺口](evaluation/reports/evidence.json) · [工业界调研](docs/industry.md) · [工作台演示](docs/walkthrough.md) · [操作手册](docs/operations.md)**
 
 ![工作台打开 Camden 1885 年第 16 张图，蓝色覆盖区为候选街道，右侧列出路口和边界问题。](docs/workspace.png)
 
@@ -11,6 +11,8 @@
 档案数字化团队收到一张高分辨率 Sanborn 地图。操作员提交扫描图。视觉 agent 跨图块识别街道、核对相邻区域、按需放大局部，生成可编辑草稿。审核员查看疑似断路、越界与争议区域，修订后按版本签收。GIS 团队获得原生分辨率二值掩码、LabelMe 文件、审核依据和完整性清单。原图有有效地理参考时另交付 GeoTIFF。
 
 项目当前是**在真实图幅上验证过的本地试点**。纽约 2 号图用于最初四版的同图试点。Boston 三张图用于定位细节问题。历史审核、存档回放和新推理始终分列。没有独立盲测、批量生产 SLA 或真实人力节省结论。所用阈值是本项目登记的决策规则。
+
+**A03.3 的变化**　9–12 块的大图按每组最多四块读取，先保存能回查的坐标，再检查局部、统一画道路。同一连接允许发送文字纠错。A03.2 暴露了长条形取景超限和后续重复上传问题。[三张首稿](evaluation/reports/boston-a032-live.json)与[固定方案回放](evaluation/reports/boston-a033.json)可分别查看。
 
 **A03.2 的变化**　把道路出口、后巷和路口的判断依据写回提示词，按图片规模允许多轮局部查看。请看 [Boston 回归分析](evaluation/detail-audit.md)，其中区分了历史输出回放与新模型推理。
 
@@ -74,7 +76,7 @@ flowchart LR
 
 ### 哪些决定交给 agent
 
-默认以 2,304 px 图块和至少 192 px 的相邻重叠读图。对不超过 12 块的 Initial 任务，可联合提交逐块观察和全图道路清单，按切片数 1–4、5–8、9–12 分别允许至多 1、2、4 轮局部取证，每轮最多 4 张，清楚时可直接提交。超过 12 块的图和 MAX 采用分阶段读图。MAX 对源图、覆盖图、四角、图幅出口执行模型复核，最多三版候选。代码控制几何安全、计费、重试、版本和交付。最终签收由人完成。MAX 走过离线合约和故障测试，本次付费测量固定使用 Initial。
+默认以 2,304 px 图块和至少 192 px 的相邻重叠读图。Initial 的 1–8 块图可联合提交观察与道路清单，9–12 块图先在同一上下文分批读图。按切片数 1–4、5–8、9–12 分别允许至多 1、2、4 轮局部取证，每轮最多 4 张，清楚时可直接提交。超过 12 块的图和 MAX 采用分阶段读图。MAX 对源图、覆盖图、四角、图幅出口执行模型复核，最多三版候选。代码控制几何安全、计费、重试、版本和交付。最终签收由人完成。MAX 走过离线合约和故障测试，本次付费测量固定使用 Initial。
 
 这保留了[旧项目](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/f74d710b92440fc638299cd73f0af5768e562015)的街道定义和边界贴合思路。具体改变包括去掉通用命令工具、结构化观察与全图规划、预算事务、可定位复核与单独评价。公开产品与案例的借鉴取舍见[工程调研](docs/industry.md)。
 

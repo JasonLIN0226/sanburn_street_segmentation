@@ -4,7 +4,7 @@
 
 [A03.1 续接试验](continuation.md)单独登记为 `ny2-a03-ws`。原来的三版证据、费用和矩阵保持冻结。各版顺序见[版本索引](versions.json)。
 
-[A03.2 细节回归](detail-audit.md) 单独使用三张 Boston 开发图，保留纽约早期试点的原始记录。
+[Boston 细节回归](detail-audit.md)覆盖 A03.2 的三张首稿和 A03.3 的分批取证试验。请区分[真实提交](reports/boston-a032-live.json)和[固定答案传输回放](reports/boston-a033.json)。纽约试点记录保持不变。
 
 ## 当前工作台的复核口径
 

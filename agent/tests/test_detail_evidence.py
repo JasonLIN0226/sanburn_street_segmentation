@@ -115,3 +115,16 @@ def test_a032_paired_measurements():
     measured = check_first_drafts("boston-a032")
     assert measured["summary"]["attempts"] == 3
     assert all(row["transport"]["fallbacks"] > 0 for row in measured["rows"])
+
+
+def test_a033_stopped_after_first_sheet_despite_passing_expansion_criteria():
+    measured = check_first_drafts("boston-a033")
+    assert measured["summary"]["attempts"] == 1
+    first = measured["rows"][0]
+    assert first["sheet"] == "13L" and measured["expansion"]["pass"]
+    assert first["observations"] == measured["expansion"]["anchors"]
+    assert first["observations"]["with_local_pair"] == first["observations"]["with_road_ids"] == 12
+    assert first["generation_images"][:4] == [5, 4, 4, 0]
+    assert first["generation_images"][-1] == 0 and first["validator_repairs"] == 1
+    assert first["transport"]["continuations"] == first["calls"] - 1
+    assert first["transport"]["fallbacks"] == 0

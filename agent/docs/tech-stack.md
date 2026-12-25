@@ -35,7 +35,7 @@ A03.1 使用 [websockets 的同步客户端](../streetops/continuation.py)维持
                                       └→ 离线评分进程对照历史人工稿
 ```
 
-- `compact` 只支持 Initial，输入限 12 个图块，A03.2 按 1–4、5–8、9–12 块分别允许至多 1、2、4 轮局部放大，每次最多 4 处。工具的参数补救另有上限。普通分阶段路线用 `record_source_batch`、`view_source_details` 和 `submit_roads`。MAX 才会调用 `record_review_batch`、`review_sheet` 做模型复核。MAX 仍需人工签收。
+- `compact` 只支持 Initial，输入限 12 个图块。A03.3 对 9–12 块图使用同一会话的分批读图。每批至多四块，按本块范围验证坐标。每个阶段只开放对应工具，已接受的笔记保存在完整的本地请求中，正常续接只确认切片 ID。按 1–4、5–8、9–12 块分别允许至多 1、2、4 轮局部放大，每次最多 4 处。工具的参数补救另有上限。普通分阶段路线用 `record_source_batch`、`view_source_details` 和 `submit_roads`。MAX 才会调用 `record_review_batch`、`review_sheet` 做模型复核。MAX 仍需人工签收。
 - 提示缓存复用输入计算。检查点复用完整工具结果。幂等键防止重复创建同一业务作业。三个机制分别覆盖模型、步骤、任务三个层次。
 - 关键保障是本机实现。Stripe、Microsoft、AWS、Esri、Anthropic 是设计参考。当前未接入这些厂商的托管平台，也没有使用 LangGraph、Agents SDK、MCP、向量数据库、RAG 或多 Agent 调度。
 - [领域资料与更多公司案例](industry.md)列出产品与工程文章的适用范围。可对照 [A02 的补救重放](../evaluation/reports/offline-fixes.json)、[A03 的回执](../evaluation/reports/pilot-receipts.json)和[恢复脚本](../scripts/checkpoint_drill.py)。

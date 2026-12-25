@@ -1,6 +1,6 @@
 # StreetOps history
 
-The four New York checkpoints from 2026-12-25 include measured first drafts. The next checkpoint, A03.2, records a Boston development protocol and offline regression evidence separately. A01 through A03 were imported in order from the local development repository. Public reports use trial aliases in place of internal job IDs. Trial scans, manual labels and raw model responses remain private.
+The four New York checkpoints from 2026-12-25 include measured first drafts. Boston uses separate development protocols with fixed-answer replays and first-draft evidence stored separately. A01 through A03 were imported in order from the local development repository. Public reports use trial aliases in place of internal job IDs. Trial scans, manual labels and raw model responses remain private.
 
 | Version | Source | Trial | Report | Change |
 |---|---|---|---|---|
@@ -8,7 +8,8 @@ The four New York checkpoints from 2026-12-25 include measured first drafts. The
 | A02 | [aeeba31](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/aeeba31476af0f06d5cc98e9a8346376039ff171/agent) | [Protocol](evaluation/trials/ny2-a02.json) | [NY2](evaluation/reports/ny2-a02.json) | Use a single context for up to twelve tiles and allow one round of targeted crops. Repeated cache writes and a redundant repair increased cost. |
 | A03 | [1235dd3](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/1235dd309d434cf19e6c9be584c7410cdfbe4526/agent) | [Protocol](evaluation/trials/ny2-a03.json) | [NY2](evaluation/reports/ny2-a03.json) | Preserve tool order, scope the next action, cache the shared source prefix and retain extra exclusions for review. Check topology before using the inner bank. |
 | A03.1 | [18826ad](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/18826ade05b9f1f7d249c28110aaf38b85acc60e/agent) | [Protocol](evaluation/trials/ny2-a03-ws.json) | [NY2](evaluation/reports/ny2-a03-ws.json) | Return native detail images to the same Responses session and skip the second count upload. Measure transfers and hold ambiguous charges. |
-| A03.2 | [2fcd481](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/2fcd48144fedbdce00704b3feb617791a5cccf20/agent) | [Boston protocol](evaluation/trials/boston-a032.json) | [Offline replay](evaluation/reports/boston-a032.json) | Restore exit and junction checks, separate street evidence from rear access, and allow up to four bounded detail rounds on 9–12 tiles. [Diagnosis](evaluation/detail-audit.md) |
+| A03.2 | [2fcd481](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/2fcd48144fedbdce00704b3feb617791a5cccf20/agent) | [Boston protocol](evaluation/trials/boston-a032.json) | [Boston](evaluation/reports/boston-a032-live.json) · [Replay](evaluation/reports/boston-a032.json) | Restore exit and junction checks, separate street evidence from rear access, and allow up to four bounded detail rounds on 9–12 tiles. [Diagnosis](evaluation/detail-audit.md) |
+| A03.3 | [5d36e9a](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/5d36e9a2e4f7ba757a9c6eec9af5ddde71ed827d/agent) | [Staged pilot](evaluation/trials/boston-a033.json) | [13L](evaluation/reports/boston-a033-live.json) · [Replay](evaluation/reports/boston-a033.json) | Commit observations for each group of source tiles, require in-tile coordinates and repair invalid tool arguments in the active context. [Boston analysis](evaluation/detail-audit.md) |
 
 ## Compare safely
 
