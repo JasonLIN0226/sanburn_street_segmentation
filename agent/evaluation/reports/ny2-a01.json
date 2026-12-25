@@ -1,0 +1,397 @@
+{
+  "baseline": {
+    "id": "NEW_YORK_2_api_sol62_medium_initial_20261118",
+    "source": "historical, first version, initial",
+    "run_scope": "full agent run",
+    "run_s": 154.06424841700937,
+    "setup_s": 57.11022754199803,
+    "request_s": 127.28232420896529,
+    "requests": 14,
+    "api_usd": 0.2456986,
+    "input_tokens": 468148,
+    "output_tokens": 6432,
+    "cached_tokens": 412071,
+    "usage_source_sha256": "8c77f2452b92cc976b401c9cee46895c29ceb9e198fea11953689ee2a8b1ebb6",
+    "scores": {
+      "sheet": "NEW_YORK_2",
+      "source": "manual_legacy",
+      "split": "dev",
+      "policy": "sanborn-policy-v1-legacy-native",
+      "scan_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+      "prediction_sha256": "34ff44951e41a60f8d02a7fa6bab30605fd38d7198e0b52302bae88c7ff63168",
+      "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+      "tp": 9472417,
+      "fp": 324986,
+      "fn": 66956,
+      "tn": 37924681,
+      "iou": 0.9602668556568146,
+      "precision": 0.9668293730491642,
+      "recall": 0.9929810900569671,
+      "dice": 0.9797307472559025,
+      "kappa": 0.9745910855153787,
+      "false_positive_fraction": 0.006800429554558954,
+      "missed_fraction": 0.0014010743886045838,
+      "empty_reference": false,
+      "empty_false_alarm": null,
+      "changed_pixels": 391942,
+      "edit_fraction": 0.0397331443431854,
+      "size_wh": [
+        5780,
+        8268
+      ],
+      "boundary_p_2": 0.29827069402813006,
+      "boundary_r_2": 0.2994852815401123,
+      "boundary_f1_2": 0.2988767538166791,
+      "boundary_p_5": 0.5961263546230113,
+      "boundary_r_5": 0.597975337055064,
+      "boundary_f1_5": 0.5970494143294528,
+      "boundary_p_10": 0.8432403351010683,
+      "boundary_r_10": 0.8472950067644269,
+      "boundary_f1_10": 0.8452628084605205,
+      "topology": null
+    },
+    "offline_render": {
+      "plan_sha256": "a7f452f765dbd7d45ff52171fd2a6984d565b3bb6933bec16926cbd3b4ccaf50",
+      "pixel_differences": 0,
+      "roads": 7,
+      "tiles": 12,
+      "alerts": 2
+    }
+  },
+  "trial": {
+    "id": "ny2-a01",
+    "workflow": "8e406b7ba4384e302a1a62b3d4b6c20a8528797bca16c1e3899bbb1ef657fcfe",
+    "job": "snapshot-ny2-a01",
+    "mode": "initial",
+    "sheet": "NEW_YORK_2",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "state_at_scoring": "review",
+    "attempts": 1,
+    "requests": 5,
+    "api_usd": 0.3534376,
+    "pending_usd": 0.0,
+    "metrics": {
+      "queue_s": 0.003,
+      "to_draft_s": 161.392,
+      "machine_s": 161.389,
+      "to_decision_s": null,
+      "api_s": 137.1507,
+      "backoff_s": 0,
+      "render_s": 0.4586,
+      "checkpoints_used": 0,
+      "rejected_tool_arguments": 0,
+      "tool_argument_validity": 1.0,
+      "billing_unknown_events": 0,
+      "input_tokens": 108186,
+      "cached_tokens": 1951,
+      "cache_write_tokens": 105605,
+      "output_tokens": 8797,
+      "source_coverage": 1.0,
+      "review_coverage": null,
+      "trajectory_pass": true,
+      "selected_candidate": 1,
+      "edit_fraction": null
+    },
+    "calls": [
+      {
+        "seconds": 28.6215,
+        "spent": 54589500,
+        "status": "done",
+        "step": "read.0.0",
+        "usage": {
+          "cache_write_30m_tokens": 15631,
+          "cache_write_tokens": 15631,
+          "cached_tokens": 0,
+          "input_tokens": 15757,
+          "model": "gpt-6.2-sol",
+          "output_tokens": 1526
+        }
+      },
+      {
+        "seconds": 25.6375,
+        "spent": 55949500,
+        "status": "done",
+        "step": "read.1.0",
+        "usage": {
+          "cache_write_30m_tokens": 15655,
+          "cache_write_tokens": 15655,
+          "cached_tokens": 0,
+          "input_tokens": 15781,
+          "model": "gpt-6.2-sol",
+          "output_tokens": 1656
+        }
+      },
+      {
+        "seconds": 30.1385,
+        "spent": 59137000,
+        "status": "done",
+        "step": "read.2.0",
+        "usage": {
+          "cache_write_30m_tokens": 15670,
+          "cache_write_tokens": 15670,
+          "cached_tokens": 0,
+          "input_tokens": 15796,
+          "model": "gpt-6.2-sol",
+          "output_tokens": 1971
+        }
+      },
+      {
+        "seconds": 10.7384,
+        "spent": 76167000,
+        "status": "done",
+        "step": "plan.1.0.0",
+        "usage": {
+          "cache_write_30m_tokens": 28910,
+          "cache_write_tokens": 28910,
+          "cached_tokens": 0,
+          "input_tokens": 29036,
+          "model": "gpt-6.2-sol",
+          "output_tokens": 364
+        }
+      },
+      {
+        "seconds": 42.0148,
+        "spent": 107594600,
+        "status": "done",
+        "step": "plan.1.1.0",
+        "usage": {
+          "cache_write_30m_tokens": 29739,
+          "cache_write_tokens": 29739,
+          "cached_tokens": 1951,
+          "input_tokens": 31816,
+          "model": "gpt-6.2-sol",
+          "output_tokens": 3280
+        }
+      }
+    ],
+    "error": null,
+    "scores": {
+      "sheet": "NEW_YORK_2",
+      "source": "manual_legacy",
+      "split": "dev",
+      "policy": "sanborn-policy-v1-legacy-native",
+      "scan_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+      "prediction_sha256": "4d12421b5da2484eb41205145b71726008532b65ca7b7f7e87eaeffd22e16211",
+      "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75",
+      "tp": 9459661,
+      "fp": 321708,
+      "fn": 79712,
+      "tn": 37927959,
+      "iou": 0.9592924954170846,
+      "precision": 0.9671101253822445,
+      "recall": 0.9916438952539124,
+      "dice": 0.9792233652310041,
+      "kappa": 0.9739603822415859,
+      "false_positive_fraction": 0.006731836421070605,
+      "missed_fraction": 0.001667997515748381,
+      "empty_reference": false,
+      "empty_false_alarm": null,
+      "changed_pixels": 401420,
+      "edit_fraction": 0.0407075045829154,
+      "size_wh": [
+        5780,
+        8268
+      ],
+      "boundary_p_2": 0.2716978803492641,
+      "boundary_r_2": 0.2724275739810596,
+      "boundary_f1_2": 0.27206223789123424,
+      "boundary_p_5": 0.5713183795624942,
+      "boundary_r_5": 0.5716795994215249,
+      "boundary_f1_5": 0.5714989324141367,
+      "boundary_p_10": 0.8479837092345192,
+      "boundary_r_10": 0.8495498157276813,
+      "boundary_f1_10": 0.8487660400536748,
+      "topology": null
+    },
+    "roads": 7,
+    "tiles": 12,
+    "alerts": 0,
+    "revision_scored": 1,
+    "manifest_sha256": "7046d2a121e05e1c3069746a32020b53ce4ad0f1d19ced3b30e573daf10bb4d2"
+  },
+  "comparison": {
+    "iou": {
+      "old": 0.9602668556568146,
+      "new": 0.9592924954170846,
+      "delta": -0.0009743602397299655,
+      "relative_change": -0.0010146765287067116
+    },
+    "dice": {
+      "old": 0.9797307472559025,
+      "new": 0.9792233652310041,
+      "delta": -0.0005073820248984173,
+      "relative_change": -0.0005178790461762356
+    },
+    "precision": {
+      "old": 0.9668293730491642,
+      "new": 0.9671101253822445,
+      "delta": 0.0002807523330803363,
+      "relative_change": 0.00029038457136951277
+    },
+    "recall": {
+      "old": 0.9929810900569671,
+      "new": 0.9916438952539124,
+      "delta": -0.0013371948030547198,
+      "relative_change": -0.0013466467956383794
+    },
+    "kappa": {
+      "old": 0.9745910855153787,
+      "new": 0.9739603822415859,
+      "delta": -0.0006307032737927765,
+      "relative_change": -0.000647146565535484
+    },
+    "fp": {
+      "old": 324986,
+      "new": 321708,
+      "delta": -3278,
+      "relative_change": -0.010086588345344108
+    },
+    "fn": {
+      "old": 66956,
+      "new": 79712,
+      "delta": 12756,
+      "relative_change": 0.19051317282991814
+    },
+    "boundary_f1_2": {
+      "old": 0.2988767538166791,
+      "new": 0.27206223789123424,
+      "delta": -0.02681451592544487,
+      "relative_change": -0.08971763639366877
+    },
+    "boundary_f1_5": {
+      "old": 0.5970494143294528,
+      "new": 0.5714989324141367,
+      "delta": -0.02555048191531606,
+      "relative_change": -0.042794585007694626
+    },
+    "boundary_f1_10": {
+      "old": 0.8452628084605205,
+      "new": 0.8487660400536748,
+      "delta": 0.0035032315931543545,
+      "relative_change": 0.004144547184720927
+    },
+    "requests": {
+      "old": 14,
+      "new": 5,
+      "delta": -9,
+      "relative_change": -0.6428571428571429
+    },
+    "api_usd": {
+      "old": 0.2456986,
+      "new": 0.3534376,
+      "delta": 0.10773900000000003,
+      "relative_change": 0.4385006670774682
+    },
+    "input_tokens": {
+      "old": 468148,
+      "new": 108186,
+      "delta": -359962,
+      "relative_change": -0.7689064142108906
+    },
+    "output_tokens": {
+      "old": 6432,
+      "new": 8797,
+      "delta": 2365,
+      "relative_change": 0.3676927860696517
+    },
+    "cached_tokens": {
+      "old": 412071,
+      "new": 1951,
+      "delta": -410120,
+      "relative_change": -0.9952653790244885
+    },
+    "request_s": {
+      "old": 127.28232420896529,
+      "new": 137.1507,
+      "delta": 9.868375791034708,
+      "relative_change": 0.07753139214234758
+    }
+  },
+  "edge_strips_400px": {
+    "top": {
+      "iou": null,
+      "fp": {
+        "old": 0,
+        "new": 0,
+        "delta": 0,
+        "relative_change": null
+      },
+      "fn": {
+        "old": 0,
+        "new": 0,
+        "delta": 0,
+        "relative_change": null
+      }
+    },
+    "bottom": {
+      "iou": {
+        "old": 0.955239654566221,
+        "new": 0.9554292171186497,
+        "delta": 0.00018956255242874587,
+        "relative_change": 0.00019844502007700587
+      },
+      "fp": {
+        "old": 16222,
+        "new": 15215,
+        "delta": -1007,
+        "relative_change": -0.06207619282455924
+      },
+      "fn": {
+        "old": 5293,
+        "new": 6164,
+        "delta": 871,
+        "relative_change": 0.16455696202531644
+      }
+    },
+    "left": {
+      "iou": {
+        "old": 0.9473212991155575,
+        "new": 0.9323736805675722,
+        "delta": -0.01494761854798532,
+        "relative_change": -0.015778826636686817
+      },
+      "fp": {
+        "old": 13103,
+        "new": 14615,
+        "delta": 1512,
+        "relative_change": 0.11539342135388843
+      },
+      "fn": {
+        "old": 1430,
+        "new": 4144,
+        "delta": 2714,
+        "relative_change": 1.897902097902098
+      }
+    },
+    "right": {
+      "iou": {
+        "old": 0.9447638062394392,
+        "new": 0.9451529808181371,
+        "delta": 0.00038917457869791505,
+        "relative_change": 0.00041192790846528615
+      },
+      "fp": {
+        "old": 52459,
+        "new": 53485,
+        "delta": 1026,
+        "relative_change": 0.019558131111915972
+      },
+      "fn": {
+        "old": 11449,
+        "new": 10029,
+        "delta": -1420,
+        "relative_change": -0.12402829941479605
+      }
+    }
+  },
+  "decision": {
+    "pixel_non_regression": false,
+    "blind_reference": false,
+    "paired_end_to_end_time": null,
+    "topology_adjudicated": false,
+    "human_workstudy": false,
+    "reason": "Development sheet. Historical full agent run excluded setup. New job includes validation and delivery preparation. Worker times are descriptive. No human or topology sign-off."
+  },
+  "release": "blocked"
+}

@@ -1,0 +1,276 @@
+"""Metered, stateless OpenAI Responses transport.
+
+Only the fixed service endpoint receives a bearer credential. Nothing sent by a model is
+treated as a path, URL, executable expression or command. No SDK retry layer is hidden here.
+"""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+import math
+import time
+
+import httpx
+from opentelemetry import trace
+
+from .config import EFFORT, MODEL
+from .masks import fingerprint
+from .store import Limit, Store
+
+ENDPOINT = "https://api.openai.com/v1/responses"
+TRACER = trace.get_tracer("streetops.model")
+
+
+class ProviderFailure(Exception):
+    pass
+
+
+def cost(usage: dict) -> int:
+    """2026-12-25 standard GPT-6.2 Sol rates, in nanodollars. No fast tier or tools."""
+    inp = usage["input_tokens"]
+    out = usage["output_tokens"]
+    details = usage.get("input_tokens_details") or {}
+    read = details.get("cached_tokens", 0)
+    write = details.get("cache_write_tokens", 0)
+    breakdown = details.get("cache_write_tokens_details") or {}
+    # Unknown write TTL is charged at the higher rate in our local ledger.
+    short = breakdown.get("ttl_30m_tokens", 0)
+    long = breakdown.get("ttl_12h_tokens", write - short)
+    if (
+        any(type(v) is not int or v < 0 for v in (inp, out, read, write, short, long))
+        or read + write > inp
+        or short + long != write
+    ):
+        raise ValueError("Invalid provider usage")
+    input_rate = 2 if inp > 272_000 else 1
+    output_price = 15_000 if inp > 272_000 else 10_000
+    return (
+        input_rate * ((inp - read - write) * 2000 + read * 100 + short * 2500 + long * 5000)
+        + out * output_price
+    )
+
+
+def preflight(tokens, max_output):
+    if type(tokens) is not int or not 0 < tokens <= 272_000 or not 0 < max_output <= 32768:
+        raise Limit("Input/output outside this deployment's standard short-context limits")
+    # Reserve all input at the 12h write price, plus a small margin around the count.
+    reserve = math.ceil(tokens * 1.02) + 64
+    if reserve > 272_000:
+        raise Limit("Insufficient margin to long-context pricing")
+    return reserve * 5000 + max_output * 10_000
+
+
+def text(value):
+    return {
+        "type": "input_text",
+        "text": value if isinstance(value, str) else json.dumps(value, ensure_ascii=False),
+    }
+
+
+def pixels(image, description):
+    buf = io.BytesIO()
+    image.save(buf, format="JPEG", quality=96, subsampling=0)
+    encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+    return [
+        text(description),
+        {
+            "type": "input_image",
+            "detail": "high",
+            "image_url": "data:image/jpeg;base64," + encoded,
+        },
+    ]
+
+
+def overview(image, caption):
+    reduced = image.copy()
+    reduced.thumbnail((1600, 1800))
+    return pixels(
+        reduced, {"view": caption, "display_wh": list(reduced.size), "native_wh": list(image.size)}
+    )
+
+
+def _reason(response):
+    try:
+        error = response.json().get("error") or {}
+        code = error.get("code") or error.get("type")
+        param = error.get("param")
+
+        # Only short machine identifiers, never the response message or raw request.
+        def safe(s):
+            import re
+
+            return (
+                s
+                if isinstance(s, str)
+                and re.fullmatch(r"[A-Za-z0-9._\[\]-]{1,80}", s)
+                and not s.startswith("sk-")
+                else ""
+            )
+
+        return safe(code), safe(param)
+    except (ValueError, AttributeError):
+        return "", ""
+
+
+class Gateway:
+    def __init__(self, store: Store, item, *, transport=None, sleep=time.sleep):
+        self.store = store
+        self.job = item["id"]
+        self.token = item["lease"]
+        self.sleep = sleep
+        self.client = httpx.Client(
+            timeout=httpx.Timeout(480, connect=25, write=90, pool=15),
+            transport=transport,
+            follow_redirects=False,
+            headers={
+                "Authorization": "Bearer " + store.settings.credentials(),
+                "Content-Type": "application/json",
+            },
+        )
+
+    def close(self):
+        self.client.close()
+
+    def _wait(self, response, n):
+        code, _ = _reason(response)
+        if (
+            response.status_code != 429
+            or code not in ("rate_limit_exceeded", "rate_limit_error")
+            or n >= 2
+        ):
+            return False
+        try:
+            delay = float(response.headers.get("retry-after", 0))
+        except ValueError:
+            return False
+        if not math.isfinite(delay) or delay > 45:
+            return False
+        delay = max(2 ** (n + 1), delay)
+        self.store.trace(self.job, self.token, "backoff", {"seconds": delay})
+        self.sleep(delay)
+        self.store.check(self.job, self.token)
+        return True
+
+    def _count(self, payload):
+        for attempt in range(3):
+            self.store.check(self.job, self.token)
+            try:
+                reply = self.client.post(ENDPOINT + "/input_tokens", json=payload)
+                if reply.status_code == 200:
+                    return reply.json()["input_tokens"]
+                if self._wait(reply, attempt):
+                    continue
+            except (httpx.HTTPError, ValueError, KeyError, TypeError):
+                raise ProviderFailure(
+                    "Token count unavailable. No inference started for this step."
+                ) from None
+            raise ProviderFailure(
+                f"Count endpoint HTTP {reply.status_code} {' '.join(_reason(reply))}".strip()
+            )
+        raise ProviderFailure("Token count unavailable")
+
+    def call(self, step, instructions, content, tools, max_tokens):
+        body = {
+            "model": MODEL,
+            "input": [
+                {"role": "developer", "content": [text(instructions)]},
+                {"role": "user", "content": content},
+            ],
+            "tools": tools,
+            "tool_choice": "required",
+            "parallel_tool_calls": False,
+            "reasoning": {"effort": EFFORT},
+        }
+        signature = fingerprint([body, max_tokens])
+        cached = self.store.cached(self.job, step, signature)
+        if cached is not None:
+            self.store.trace(self.job, self.token, "checkpoint_reused", {"step": step})
+            return cached
+        n = self._count(body)
+        amount = preflight(n, max_tokens)
+        self.store.trace(
+            self.job,
+            self.token,
+            "counted",
+            {"step": step, "input_tokens": n, "max_output_tokens": max_tokens},
+        )
+        request = dict(body, store=False, service_tier="default", max_output_tokens=max_tokens)
+        with TRACER.start_as_current_span(
+            "chat " + MODEL, record_exception=False, set_status_on_exception=False
+        ) as span:
+            span.set_attribute("gen_ai.operation.name", "chat")
+            span.set_attribute("gen_ai.request.model", MODEL)
+            span.set_attribute("gen_ai.provider.name", "openai")
+            span.set_attribute("streetops.step", step)
+            for attempt in range(3):
+                ref = self.store.reserve(self.job, self.token, step, signature, amount)
+                try:
+                    reply = self.client.post(
+                        ENDPOINT, json=request, headers={"X-Client-Request-Id": ref}
+                    )
+                except httpx.HTTPError:
+                    self.store.settle(ref, "unknown")
+                    raise ProviderFailure(
+                        "Unconfirmed provider response. Reservation held. No automatic retry."
+                    ) from None
+                if reply.status_code != 200:
+                    rejected = reply.status_code in (400, 401, 403, 404, 413, 422, 429)
+                    self.store.settle(
+                        ref, "refused" if rejected else "unknown", 0 if rejected else None
+                    )
+                    if self._wait(reply, attempt):
+                        continue
+                    raise ProviderFailure(
+                        f"Responses HTTP {reply.status_code} {' '.join(_reason(reply))}".strip()
+                    )
+                try:
+                    obj = reply.json()
+                    if obj.get("service_tier") not in ("default", None) or not (
+                        obj["model"] == MODEL or obj["model"].startswith(MODEL + "-")
+                    ):
+                        raise ValueError("Unexpected pricing")
+                    raw = obj["usage"]
+                    spent = cost(raw)
+                    d = raw.get("input_tokens_details") or {}
+                    usage = {
+                        "input_tokens": raw["input_tokens"],
+                        "output_tokens": raw["output_tokens"],
+                        "cached_tokens": d.get("cached_tokens", 0),
+                        "cache_write_tokens": d.get("cache_write_tokens", 0),
+                        "cache_write_30m_tokens": (d.get("cache_write_tokens_details") or {}).get(
+                            "ttl_30m_tokens", 0
+                        ),
+                        "model": obj["model"],
+                    }
+                    span.set_attribute("gen_ai.usage.input_tokens", raw["input_tokens"])
+                    span.set_attribute("gen_ai.usage.output_tokens", raw["output_tokens"])
+                except (ValueError, KeyError, AttributeError, TypeError):
+                    self.store.settle(ref, "unknown")
+                    raise ProviderFailure(
+                        "Missing usage or unexpected tariff. Held reservation for reconciliation."
+                    ) from None
+                try:
+                    calls = [x for x in obj["output"] if x["type"] == "function_call"]
+                    if obj["status"] != "completed" or len(calls) != 1:
+                        raise ValueError("Expected one completed tool call")
+                    name = calls[0]["name"]
+                    if name not in {t["name"] for t in tools}:
+                        raise ValueError("Tool outside stage")
+                    result = {"name": name, "arguments": json.loads(calls[0]["arguments"])}
+                    if not isinstance(result["arguments"], dict):
+                        raise ValueError("Tool arguments must be an object")
+                    fingerprint(result)
+                except (ValueError, KeyError, TypeError, RecursionError):
+                    self.store.settle(ref, "invalid", spent, usage)
+                    raise ProviderFailure(
+                        "Incomplete response or disallowed tool. Usage recorded."
+                    ) from None
+                if not self.store.settle(ref, "done", spent, usage, result):
+                    raise ProviderFailure(
+                        "Charge exceeded preflight. Inference disabled for this ledger."
+                    )
+                self.store.check(self.job, self.token)
+                return result
+        raise ProviderFailure("Rate limit exhausted")

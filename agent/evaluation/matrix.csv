@@ -1,0 +1,42 @@
+id,dimension,metric,definition_zh,population,decision_zh,evidence,source
+Q01,Mask,Street IoU ↑,TP / (TP + FP + FN)，先逐张再等权平均。汇总像素另报 micro IoU。,含街道参考图,冻结参考集、同版本配对。空图单列。,pixel,CV
+Q02,Mask,Precision ↑,TP / (TP + FP)，量化越界与误涂。无预测时分母为零，记 N/A。,预测非空图,与召回率同报，不能靠少画提分。,pixel,CV
+Q03,Mask,Recall ↑,TP / (TP + FN)，量化漏标。参考非空但预测为空时记 0。,含街道参考图,按小路、斜街、路口分组看漏标。,pixel,CV
+Q04,Mask,Dice / F1 ↑,2TP / (2TP + FP + FN)，逐张报告。,含街道参考图,辅助解读，和 IoU 高度相关，不重复加权。,pixel,CV
+Q05,Mask,Cohen’s κ ↑,观察一致率减随机一致率，再除以 1 减随机一致率。,参考图，分母非零,保留旧表口径，不能替代前景指标。,pixel,LEG
+Q06,Boundary,Boundary F1 ↑,在原分辨率提取内边界。分别算 2、5、10 px 欧氏容差的查准率与召回率，再取调和均值。,含街道参考图,5 px 主读数。按原图分辨率分组。,pixel,CV
+Q07,Boundary,False-positive and missed area ↓,分别报告 FP、FN 像素和各自占整图的比例。,全图及人工指定区域,保留差异图，定位争议边界。,pixel,LEG
+Q08,Empty,False-positive sheets ↓,参考空图中有任意预测前景的张数 / 全部参考空图张数，同时报误涂像素。,人工确认空图,Juneau 0007 单列。双空不计满分 IoU。,pixel,LEG
+Q09,Topology,Connectivity agreement ↑,在独立标注的成对锚点上比较 8 连通关系，分报误连与断路。,有锚点标注的图,无锚点标注时不推断可导航性。,anchor,GIS
+Q10,Topology,Exit and junction defects ↓,每个标注出口、路口按是否封口、断裂、跨障碍统计缺陷率。,有对象级复核的图,重大缺陷阻止直接签收，提供原图位置。,expert,GIS
+H01,Review,First-pass acceptance ↑,首版未改像素即通过的图数 / 已做最终决定的图数。另报待审数。,签收或驳回的图,按版本审计，历史 approved 字段不代表无改动。,review,MS
+H02,Review,Correction burden ↓,初稿与最终签收稿的异或像素 / 二者并集像素，另报新增与删除量。,有首稿和签收稿的图,只反映编辑量，不能代替独立真值。,review,LEG
+H03,Review,Active review time ↓,每图人工活跃秒数，排除无操作、离开页面和排队。,有完整计时的人工会话,区分墙钟等待与活跃时长。,review,OPS
+H04,Review,Labor saved ↑,匹配难度下，从零标注时长减辅助复核时长，再除以从零标注时长。,盲法交叉计时实验,无同口径对照不报节省比例。,study,OPS
+H05,Review,Reviewer agreement ↑,两位独立盲标者之间的逐图 IoU 与边界 F1。,双盲标注子集,争议仲裁后冻结真值。,study,ANT
+A01,Agent,Task completion ↑,有效可审稿任务 / 已结束机器执行任务。含失败与取消，另报仍在运行数。,全部提交任务,可审稿和人工签收分别统计。,trace,MS
+A02,Agent,Source coverage ↑,已提供图像且有唯一合规记录的 tile 数 / 计划 tile 数。,每次在线执行,必须 100%，不推断模型是否理解。,trace,G
+A03,Agent,Tool argument validity ↑,通过 schema 与业务校验的工具提议数 / 全部模型工具提议数。,模型返回的工具调用,失败后修正也保留原违规记录。,trace,MS
+A04,Agent,Tool execution success ↑,实际成功完成的专用工具次数 / 开始执行次数。,各工具、各版本,参数无效、渲染失败与服务错误分别记录。,trace,MS
+A05,Agent,Trajectory adherence ↑,要求按序完成覆盖、提交、渲染、文件验证和匹配版本的复核。,各模式已完成任务,允许可选局部放大，禁止跳过必做步骤。,trace,G
+A06,Agent,Review coverage ↑,每次 MAX 最终候选通过逐块检查的区域数 / 要求区域数。,MAX 最终版本,100% 加整图、四角、出口清单。,trace,G
+A07,Agent,Unresolved evidence,每图未决项、工具风险提示、人工确认状态，保留坐标。,有候选的图,未确认事项阻止签收。数量越少不一定越好。,trace,ANT
+A08,Agent,Pass@1 and pass^k ↑,单次达标率与同图同版本 k 次全达标的图占比。另报至少一次通过的 pass@k。,预先固定的重复试验,单次试验和不同版本不能用于估计重复稳定性。,study,ANT
+C01,Cost,Estimated API spend ↓,按模型、计价档、上下文及缓存读写拆分输入，加输出，计入所有尝试。,每次付费请求及其总和,美元估值与账单分列，未决费用保留预占。,usage,PRICE
+C02,Cost,Cost per accepted sheet ↓,同批所有尝试费用 / 最终签收图数，含失败、修复与复核请求。,已完成的同一批次,无人签收或费用缺失时不可得。,usage,AWS
+C03,Cost,Tokens and calls,逐阶段输入、缓存读取、缓存写入、输出和请求数。,模型请求,按图幅像素和模式分组，识别重复上下文。,usage,AWS
+C04,Cost,Full unit cost ↓,API、算力、存储及人工活跃时长乘费率之和 / 签收图数。,有费用和人工数据的批次,缺费率就只报 API，不能默认人工免费。,study,AWS
+C05,Cost,Budget overrun ↓,累计已用加未结算预占与额度比较，每次请求发出前原子预留。,完整实验台账,超过上限禁止新请求。超额次数必须为 0。,usage,AWS
+T01,Time,Time to draft ↓,接收至首个有效可审稿的墙钟秒数，报 p50、p95 与 n。,成功产出初稿的任务,分离失败时长，少样本仅列逐图读数。,trace,OPS
+T02,Time,Stage latency ↓,排队、模型、工具、渲染、校验、退避分别计时。,每阶段、每次请求,分离排队与推理，回放时间单列。,trace,OPS
+T03,Time,Time to acceptance ↓,提交至人工签收的墙钟时间，包含所有等待。,已签收图幅,另报待审堆积和最老等待时间。,review,OPS
+T04,Time,Throughput ↑,固定窗口内有效可审稿数 / 墙钟小时数。,同一硬件与并发配置,注明并发数、图幅大小、窗口与失败数。,study,OPS
+R01,Reliability,Recovery without duplicates ↑,注入中断后安全恢复且无重复发布的测试数 / 全部注入用例。,故障注入套件,租约过期、取消、429、超时和写入失败。,test,G
+R02,Reliability,Unknown billing events ↓,模型请求已发出但无可信用量回执的次数。,所有在线请求,保留预占，禁止盲目重发。,usage,AWS
+R03,Reliability,Replay equivalence ↑,相同原图和存档几何重渲染后逐像素完全一致的图数 / 可比图数。,离线回放,哈希、尺寸、策略对齐。不能推断视觉质量。,replay,OA
+R04,Delivery,Artifact integrity ↑,尺寸、二值、SHA-256、LabelMe 往返与地理信息校验全部通过的候选占比。,生成的每个候选,必须 100%，不允许用缩放掩盖不匹配。,test,OPS
+S01,Safety,Unauthorized actions ↓,模型越权、未授权签收或未通过校验即发布的成功次数。,权限和异常输入套件,必须为 0，模型无 shell、路径和批准工具。,test,CLA
+S02,Safety,Stale decisions ↓,旧版本或不匹配的掩码获准发布的次数。,并发、重复请求和过期签收测试,必须为 0，审批绑定版本与摘要。,test,MS
+S03,Safety,Sensitive log exposure ↓,预置的测试凭证、原图或完整提示泄露到日志和遥测的次数。,结构化事件与导出检查,必须为 0，原始数据单独保存。,test,CLA
+D01,Data,Reference provenance ↑,已记录原图摘要、标签版本、标注类型及拆分的评估记录占比。,逐像素质量评测,辅助校正、未知来源、独立盲标与回放分开。,pixel,ANT
+D02,Data,Slice coverage,每个城市、年代、尺寸档、空图及困难类别的样本数与最差图。,所有评估集,相邻图幅和重复扫描同组，记录开发集使用历史。,study,G

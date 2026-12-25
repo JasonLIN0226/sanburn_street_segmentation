@@ -1,0 +1,507 @@
+"""Single-host control plane with transactional submission, leases and a cost ledger."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import time
+import uuid
+from contextlib import contextmanager
+
+from .config import MAX_CALLS, Settings
+from .masks import fingerprint, json_bytes
+
+
+class Conflict(Exception):
+    """The request refers to stale state or violates an execution precondition."""
+
+
+class LostLease(Conflict):
+    pass
+
+
+class Limit(Conflict):
+    pass
+
+
+def encode(data):
+    return json_bytes(data).decode()
+
+
+DDL = """
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS jobs(
+ id TEXT PRIMARY KEY, name TEXT NOT NULL, mode TEXT NOT NULL, state TEXT NOT NULL,
+ stage TEXT NOT NULL, created REAL NOT NULL, updated REAL NOT NULL, started REAL,
+ ready REAL, decided REAL, actor TEXT NOT NULL, source TEXT NOT NULL,
+ width INTEGER NOT NULL, height INTEGER NOT NULL, config TEXT NOT NULL,
+ cap INTEGER NOT NULL, attempt INTEGER NOT NULL DEFAULT 0, lease TEXT,
+ lease_until REAL, revision INTEGER NOT NULL DEFAULT 0, error TEXT,
+ idem TEXT NOT NULL, request_hash TEXT NOT NULL, UNIQUE(actor,idem));
+CREATE INDEX IF NOT EXISTS queue ON jobs(state,created);
+CREATE TABLE IF NOT EXISTS events(
+ seq INTEGER PRIMARY KEY AUTOINCREMENT, job TEXT NOT NULL REFERENCES jobs(id),
+ at REAL NOT NULL, who TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS event_job ON events(job,seq);
+CREATE TABLE IF NOT EXISTS calls(
+ id TEXT PRIMARY KEY, job TEXT NOT NULL REFERENCES jobs(id),step TEXT NOT NULL,
+ signature TEXT NOT NULL, reserved INTEGER NOT NULL, spent INTEGER, state TEXT NOT NULL,
+ started REAL NOT NULL, ended REAL, usage TEXT, result TEXT);
+CREATE INDEX IF NOT EXISTS by_step ON calls(job,step,state);
+CREATE UNIQUE INDEX IF NOT EXISTS one_result ON calls(job,step) WHERE state='done';
+CREATE TABLE IF NOT EXISTS revisions(
+ job TEXT NOT NULL REFERENCES jobs(id),rev INTEGER NOT NULL, folder TEXT NOT NULL,
+ manifest TEXT NOT NULL, mask TEXT NOT NULL, meta TEXT NOT NULL, actor TEXT NOT NULL,
+ created REAL NOT NULL, PRIMARY KEY(job,rev));
+CREATE TABLE IF NOT EXISTS decisions(
+ job TEXT PRIMARY KEY REFERENCES jobs(id),rev INTEGER NOT NULL, actor TEXT NOT NULL,
+ at REAL NOT NULL, decision TEXT NOT NULL);
+PRAGMA user_version=1;
+"""
+
+
+class Store:
+    def __init__(self, settings: Settings):
+        self.settings = settings
+        self.root = settings.data.resolve()
+        self.root.mkdir(exist_ok=True, parents=True, mode=0o700)
+        self.db = self.root / "streetops.sqlite3"
+        self.cases = self.root / "cases"
+        self.cases.mkdir(exist_ok=True, mode=0o700)
+        with self.connection() as con:
+            if con.execute("PRAGMA user_version").fetchone()[0] not in (0, 1):
+                raise RuntimeError("Unsupported database version")
+            con.execute("PRAGMA journal_mode=WAL")
+            con.executescript(DDL)
+            con.execute("INSERT OR IGNORE INTO settings VALUES ('budget',?)", (settings.budget,))
+            con.execute(
+                "UPDATE settings SET value=min(value,?) WHERE key='budget'", (settings.budget,)
+            )
+
+    @contextmanager
+    def connection(self, write=False):
+        con = sqlite3.connect(self.db, timeout=15, isolation_level=None)
+        con.row_factory = sqlite3.Row
+        try:
+            con.execute("PRAGMA foreign_keys=ON")
+            con.execute("PRAGMA synchronous=FULL")
+            if write:
+                con.execute("BEGIN IMMEDIATE")
+            yield con
+            con.commit()
+        except BaseException:
+            con.rollback()
+            raise
+        finally:
+            con.close()
+
+    @staticmethod
+    def _event(con, job, who, kind, data=None):
+        con.execute(
+            "INSERT INTO events(job,at,who,kind,data) VALUES(?,?,?,?,?)",
+            (job, time.time(), who, kind, encode(data or {})),
+        )
+
+    @staticmethod
+    def _job(con, job):
+        row = con.execute("SELECT * FROM jobs WHERE id=?", (job,)).fetchone()
+        if not row:
+            raise KeyError("Unknown job")
+        return dict(row) | {"config": json.loads(row["config"])}
+
+    def job(self, job):
+        with self.connection() as con:
+            return self._job(con, job)
+
+    def submit(self, job, name, mode, actor, sha, size, config, cap, idem):
+        if not idem or len(idem) > 128:
+            raise ValueError("Invalid idempotency key")
+        sig = fingerprint([name, mode, sha, size, config, cap])
+        with self.connection(True) as con:
+            known = con.execute(
+                "SELECT id,request_hash FROM jobs WHERE actor=? AND idem=?", (actor, idem)
+            ).fetchone()
+            if known:
+                if sig != known["request_hash"]:
+                    raise Conflict("Idempotency key reused with different input")
+                return known["id"]
+            now = time.time()
+            con.execute(
+                """INSERT INTO jobs(id,name,mode,state,stage,created,updated,actor,source,
+                          width,height,config,cap,idem,request_hash)
+                          VALUES(?,?,?,'queued','submitted',?,?,?,?,?,?,?,?,?,?)""",
+                (job, name, mode, now, now, actor, sha, *size, encode(config), cap, idem, sig),
+            )
+            self._event(
+                con,
+                job,
+                actor,
+                "submitted",
+                {"mode": mode, "workflow": config["workflow"], "source": sha},
+            )
+        return job
+
+    def claim(self, only=None):
+        now = time.time()
+        with self.connection(True) as con:
+            for row in con.execute(
+                "SELECT id,attempt FROM jobs WHERE state='running' AND lease_until<=?", (now,)
+            ).fetchall():
+                job = row["id"]
+                pending = con.execute(
+                    "SELECT 1 FROM calls WHERE job=? AND state IN ('pending','unknown')", (job,)
+                ).fetchone()
+                state = (
+                    "needs_check" if pending else ("failed" if row["attempt"] >= 3 else "queued")
+                )
+                message = {
+                    "queued": None,
+                    "failed": "Repeated worker interruption",
+                    "needs_check": "Uncertain model charge after interruption",
+                }[state]
+                con.execute(
+                    "UPDATE jobs SET state=?,updated=?,lease=NULL,lease_until=NULL,error=? WHERE id=?",
+                    (state, now, message, job),
+                )
+                self._event(con, job, "system", "lease_expired", {"next": state})
+            args = []
+            query = "SELECT id FROM jobs WHERE state='queued'"
+            if not self.settings.live:
+                query += " AND mode='replay'"
+            if only:
+                query += " AND id=?"
+                args.append(only)
+            row = con.execute(query + " ORDER BY created,id LIMIT 1", args).fetchone()
+            if not row:
+                return None
+            job = row["id"]
+            token = uuid.uuid4().hex
+            con.execute(
+                """UPDATE jobs SET state='running',lease=?,lease_until=?,attempt=attempt+1,
+                         started=COALESCE(started,?),updated=?,error=NULL WHERE id=?""",
+                (token, now + self.settings.lease_seconds, now, now, job),
+            )
+            self._event(con, job, "worker", "claimed")
+            return self._job(con, job)
+
+    def _owned(self, con, job, token):
+        item = self._job(con, job)
+        if (
+            item["state"] != "running"
+            or not token
+            or item["lease"] != token
+            or item["lease_until"] <= time.time()
+        ):
+            raise LostLease("Worker no longer owns job")
+        return item
+
+    def check(self, job, token):
+        with self.connection() as con:
+            self._owned(con, job, token)
+
+    def heartbeat(self, job, token):
+        with self.connection(True) as con:
+            self._owned(con, job, token)
+            con.execute(
+                "UPDATE jobs SET lease_until=? WHERE id=?",
+                (time.time() + self.settings.lease_seconds, job),
+            )
+
+    def trace(self, job, token, kind, data=None, stage=None):
+        with self.connection(True) as con:
+            self._owned(con, job, token)
+            if stage:
+                data = {**(data or {}), "stage": stage}
+                con.execute(
+                    "UPDATE jobs SET stage=?,updated=? WHERE id=?", (stage, time.time(), job)
+                )
+            self._event(con, job, "worker", kind, data)
+
+    def fail(self, job, token, reason):
+        with self.connection(True) as con:
+            self._owned(con, job, token)
+            uncertain = con.execute(
+                "SELECT 1 FROM calls WHERE job=? AND state IN ('pending','unknown')", (job,)
+            ).fetchone()
+            state = "needs_check" if uncertain else "failed"
+            con.execute(
+                "UPDATE jobs SET state=?,lease=NULL,lease_until=NULL,updated=?,error=? WHERE id=?",
+                (state, time.time(), reason, job),
+            )
+            self._event(con, job, "worker", state, {"reason": reason})
+
+    def control(self, job, actor, action):
+        with self.connection(True) as con:
+            current = self._job(con, job)
+            allowed = {
+                "cancel": ({"running", "queued"}, "cancelled"),
+                "retry": ({"failed", "cancelled"}, "queued"),
+            }
+            if action not in allowed or current["state"] not in allowed[action][0]:
+                raise Conflict("Operation is unavailable in this state")
+            if action == "retry" and current["attempt"] >= 5:
+                raise Conflict("Retry budget exhausted")
+            if (
+                action == "retry"
+                and con.execute(
+                    "SELECT 1 FROM calls WHERE job=? AND state IN ('pending','unknown')", (job,)
+                ).fetchone()
+            ):
+                raise Conflict("An outstanding model request must be reconciled first")
+            state = allowed[action][1]
+            con.execute(
+                "UPDATE jobs SET state=?,lease=NULL,lease_until=NULL,updated=?,error=NULL WHERE id=?",
+                (state, time.time(), job),
+            )
+            self._event(con, job, actor, action)
+
+    def events(self, job):
+        with self.connection() as con:
+            self._job(con, job)
+            return [
+                dict(e) | {"data": json.loads(e["data"])}
+                for e in con.execute(
+                    "SELECT seq,at,who,kind,data FROM events WHERE job=? ORDER BY seq", (job,)
+                )
+            ]
+
+    def jobs(self, limit=200, offset=0):
+        with self.connection() as con:
+            return [
+                dict(row)
+                for row in con.execute(
+                    """SELECT j.id,name,mode,j.state,stage,created,updated,
+                j.started,ready,decided,actor,width,height,attempt,revision,error,
+                (SELECT COALESCE(SUM(spent),0) FROM calls WHERE job=j.id) spent,
+                (SELECT COUNT(*) FROM calls WHERE job=j.id) requests,
+                (SELECT COALESCE(SUM(reserved),0) FROM calls WHERE job=j.id AND spent IS NULL) pending
+                FROM jobs j ORDER BY created DESC,id LIMIT ? OFFSET ?""",
+                    (limit, offset),
+                )
+            ]
+
+    @staticmethod
+    def _ledger(con):
+        totals = con.execute("""SELECT COALESCE(SUM(spent),0) spent,
+            COALESCE(SUM(CASE WHEN spent IS NULL THEN reserved ELSE 0 END),0) pending,
+            COUNT(*) requests FROM calls""").fetchone()
+        budget = con.execute("SELECT value FROM settings WHERE key='budget'").fetchone()[0]
+        return dict(totals) | {
+            "budget": budget,
+            "available": budget - totals["spent"] - totals["pending"],
+        }
+
+    def ledger(self):
+        with self.connection() as con:
+            return self._ledger(con)
+
+    def cached(self, job, step, signature):
+        with self.connection() as con:
+            row = con.execute(
+                "SELECT signature,result FROM calls WHERE job=? AND step=? AND state='done'",
+                (job, step),
+            ).fetchone()
+            if row is None:
+                return None
+            if signature != row["signature"]:
+                raise Conflict("Checkpoint input changed")
+            return json.loads(row["result"])
+
+    def reserve(self, job, token, step, signature, amount):
+        with self.connection(True) as con:
+            item = self._owned(con, job, token)
+            if not self.settings.live or item["mode"] == "replay" or amount <= 0:
+                raise Limit("Model invocation not allowed")
+            total, charges, pending = con.execute(
+                """SELECT COUNT(*),COALESCE(SUM(COALESCE(spent,reserved)),0),
+                     COUNT(*) FILTER (WHERE spent IS NULL) FROM calls WHERE job=?""",
+                (job,),
+            ).fetchone()
+            if pending:
+                raise Conflict("Outstanding request")
+            if total >= MAX_CALLS or charges + amount > min(item["cap"], self.settings.job_cap):
+                raise Limit("Per-job limit reached before inference")
+            if self._ledger(con)["available"] < amount:
+                raise Limit("Project budget insufficient before inference")
+            if con.execute(
+                "SELECT 1 FROM calls WHERE job=? AND step=? AND state='done'", (job, step)
+            ).fetchone():
+                raise Conflict("Already completed model step")
+            ref = uuid.uuid4().hex
+            con.execute(
+                """INSERT INTO calls(id,job,step,signature,reserved,state,started)
+                            VALUES(?,?,?,?,?,'pending',?)""",
+                (ref, job, step, signature, amount, time.time()),
+            )
+            self._event(
+                con, job, "worker", "reserved", {"id": ref, "step": step, "reserved": amount}
+            )
+            return ref
+
+    def settle(self, ref, state, spent=None, usage=None, result=None):
+        """Always account for an in-flight call even if a user cancelled meanwhile."""
+        if state not in ("done", "unknown", "refused", "invalid"):
+            raise ValueError("Bad settlement")
+        if (state == "unknown") != (spent is None) or (spent is not None and spent < 0):
+            raise ValueError("Bad charge")
+        if state == "done" and (result is None or usage is None):
+            raise ValueError("Missing checkpoint")
+        with self.connection(True) as con:
+            row = con.execute(
+                "SELECT * FROM calls WHERE id=? AND state='pending'", (ref,)
+            ).fetchone()
+            if not row:
+                raise Conflict("Not a pending reservation")
+            now = time.time()
+            con.execute(
+                "UPDATE calls SET state=?,spent=?,usage=?,result=?,ended=? WHERE id=?",
+                (state, spent, encode(usage or {}), encode(result), now, ref),
+            )
+            self._event(
+                con,
+                row["job"],
+                "worker",
+                "model",
+                {
+                    "step": row["step"],
+                    "id": ref,
+                    "status": state,
+                    "seconds": round(now - row["started"], 4),
+                    "spent": spent,
+                    "usage": usage or {},
+                },
+            )
+            if spent is not None and spent > row["reserved"]:
+                con.execute("UPDATE settings SET value=0 WHERE key='budget'")
+                self._event(con, row["job"], "system", "charge_above_reservation")
+                return False
+        return True
+
+    def record_revision(
+        self, job, actor, expected, folder, meta, manifest, *, token=None, edits=None
+    ):
+        with self.connection(True) as con:
+            if token:
+                item = self._owned(con, job, token)
+            else:
+                item = self._job(con, job)
+                if item["state"] != "review" or not edits:
+                    raise Conflict("Corrections require a candidate in review")
+            if item["revision"] != expected:
+                raise Conflict("Candidate has changed. Refresh before saving.")
+            rev = expected + 1
+            now = time.time()
+            con.execute(
+                "INSERT INTO revisions VALUES(?,?,?,?,?,?,?,?)",
+                (job, rev, folder, manifest, meta["mask_sha256"], encode(meta), actor, now),
+            )
+            con.execute(
+                """UPDATE jobs SET revision=?,state='review',stage='review',lease=NULL,
+                         lease_until=NULL,updated=?,ready=COALESCE(ready,?) WHERE id=?""",
+                (rev, now, now, job),
+            )
+            self._event(
+                con,
+                job,
+                actor,
+                "draft" if token else "edited",
+                {
+                    "revision": rev,
+                    "mask": meta["mask_sha256"],
+                    "manifest": manifest,
+                    **(edits or {}),
+                },
+            )
+            return rev
+
+    def revision(self, job, rev=None):
+        with self.connection() as con:
+            if rev is None:
+                rev = self._job(con, job)["revision"]
+            row = con.execute(
+                "SELECT * FROM revisions WHERE job=? AND rev=?", (job, rev)
+            ).fetchone()
+            if not row:
+                raise KeyError("Missing revision")
+            return dict(row) | {"meta": json.loads(row["meta"])}
+
+    def decide(self, job, actor, decision):
+        with self.connection(True) as con:
+            item = self._job(con, job)
+            if item["state"] != "review" or item["revision"] != decision.revision:
+                raise Conflict("Review no longer current")
+            record = con.execute(
+                "SELECT mask,manifest,meta FROM revisions WHERE job=? AND rev=?",
+                (job, decision.revision),
+            ).fetchone()
+            if record["mask"] != decision.mask_sha256:
+                raise Conflict("Stale mask")
+            required = {a["id"] for a in json.loads(record["meta"])["alerts"]}
+            if decision.action == "approve" and set(decision.acknowledged) != required:
+                raise Conflict("All review alerts need explicit acknowledgement")
+            now = time.time()
+            state = {"approve": "approved", "reject": "rejected"}[decision.action]
+            audit = decision.model_dump() | {"manifest_sha256": record["manifest"]}
+            con.execute(
+                "INSERT INTO decisions VALUES (?,?,?,?,?)",
+                (job, decision.revision, actor, now, encode(audit)),
+            )
+            con.execute(
+                "UPDATE jobs SET state=?,stage=?,decided=?,updated=? WHERE id=?",
+                (state, state, now, now, job),
+            )
+            self._event(con, job, actor, state, audit)
+            return state
+
+    def decision(self, job):
+        with self.connection() as con:
+            row = con.execute("SELECT * FROM decisions WHERE job=?", (job,)).fetchone()
+            if not row:
+                return None
+            return json.loads(row["decision"]) | {"reviewer": row["actor"], "at": row["at"]}
+
+    def reconcile(self, ref, actor, charged, evidence):
+        """Resolve an abandoned reservation only after operator verification with billing."""
+        if type(charged) is not int or charged < 0 or not evidence.strip() or len(evidence) > 300:
+            raise ValueError("An audited amount and a receipt reference are required")
+        with self.connection(True) as con:
+            row = con.execute("SELECT * FROM calls WHERE id=?", (ref,)).fetchone()
+            if not row or row["state"] not in ("pending", "unknown"):
+                raise Conflict("No outstanding charge with this ID")
+            job = row["job"]
+            item = self._job(con, job)
+            if item["state"] not in ("needs_check", "cancelled"):
+                raise Conflict("Stop the worker and let the lease expire first")
+            now = time.time()
+            con.execute(
+                "UPDATE calls SET state='reconciled',spent=?,ended=? WHERE id=?",
+                (charged, now, ref),
+            )
+            self._event(
+                con,
+                job,
+                actor,
+                "reconciled",
+                {"id": ref, "spent": charged, "receipt": evidence.strip()},
+            )
+            if item["state"] == "needs_check":
+                con.execute(
+                    "UPDATE jobs SET state='failed',error=?,updated=? WHERE id=?",
+                    ("Reconciled by operator. Explicit retry required.", now, job),
+                )
+            if charged > row["reserved"]:
+                con.execute("UPDATE settings SET value=0 WHERE key='budget'")
+                self._event(con, job, "system", "charge_above_reservation")
+        return job
+
+    def amounts(self, job):
+        with self.connection() as con:
+            return dict(
+                con.execute(
+                    """SELECT COUNT(*) requests,
+                COALESCE(SUM(spent),0) spent,
+                COALESCE(SUM(CASE WHEN spent IS NULL THEN reserved ELSE 0 END),0) pending
+                FROM calls WHERE job=?""",
+                    (job,),
+                ).fetchone()
+            )

@@ -1,0 +1,315 @@
+"""Tool contracts and policy checks shared by the network, replay and worker paths."""
+
+from __future__ import annotations
+
+import math
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from .masks import validate_size
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2400)]
+Id = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=96)]
+Point = Annotated[list[int], Field(min_length=2, max_length=2)]
+Box = Annotated[list[int], Field(min_length=4, max_length=4)]
+Ring = Annotated[list[Point], Field(min_length=3, max_length=384)]
+Radius = Annotated[int, Field(ge=0, le=48)]
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class Observation(Model):
+    tile_id: Id
+    roads: list[Id] = Field(max_length=100)
+    observation: Text
+    nonroad: Text
+    edge: Text
+
+
+class Batch(Model):
+    observations: list[Observation] = Field(min_length=1, max_length=4)
+
+
+class Exit(Model):
+    id: Id
+    evidence: Text
+    side: Literal["north", "south", "east", "west", "panel"] | None
+    endpoints: Annotated[list[Point], Field(min_length=2, max_length=2)] | None
+
+
+class Road(Model):
+    id: Id
+    name: Text
+    polygon: Ring
+    evidence: Text
+    continuation: Text
+    obstacles: list[Text] = Field(max_length=100)
+    exits: list[Exit] = Field(max_length=48)
+    radius: Radius
+    fixed_edges: list[int] = Field(max_length=384)
+
+
+class Exclusion(Model):
+    polygon: Ring
+    radius: Radius
+    evidence: Text
+
+
+class Issue(Model):
+    id: Id
+    evidence: Text
+    box: Box | None
+
+
+class Alias(Model):
+    draft_id: Id
+    road_id: Id
+
+
+class Plan(Model):
+    roads: list[Road] = Field(max_length=120)
+    exclusions: list[Exclusion] = Field(max_length=128)
+    unresolved: list[Issue] = Field(max_length=200)
+    aliases: list[Alias] = Field(max_length=240)
+    dismissed: list[Issue] = Field(max_length=100)
+
+
+class Region(Model):
+    box: Box
+    question: Text
+
+
+class Details(Model):
+    regions: list[Region] = Field(min_length=1, max_length=4)
+
+
+class TileReview(Model):
+    tile_id: Id
+    observation: Text
+    issues: list[Issue] = Field(max_length=20)
+
+
+class ReviewBatch(Model):
+    reviews: list[TileReview] = Field(min_length=1, max_length=2)
+
+
+class ExitReview(Model):
+    road_id: Id
+    exit_id: Id
+    status: Literal["labelled", "uncertain", "not_road", "short"]
+    evidence: Text
+
+
+class Corners(Model):
+    northwest: Text
+    northeast: Text
+    southwest: Text
+    southeast: Text
+
+
+class Verdict(Model):
+    observation: Text
+    corners: Corners
+    exits: list[ExitReview] = Field(max_length=240)
+    issues: list[Issue] = Field(max_length=100)
+    action: Literal["retain", "revise", "escalate"]
+
+
+class Stroke(Model):
+    mode: Literal["paint", "erase"]
+    radius: Annotated[int, Field(ge=1, le=160)]
+    points: list[Point] = Field(min_length=1, max_length=4096)
+
+
+class Correction(Model):
+    revision: int
+    mask_sha256: Id
+    strokes: list[Stroke] = Field(min_length=1, max_length=128)
+    reason: Text
+
+
+class Decision(Model):
+    revision: int
+    mask_sha256: Id
+    action: Literal["approve", "reject"]
+    note: Text
+    acknowledged: list[Id] = Field(max_length=1000)
+    active_seconds: int | None = Field(default=None, ge=1, le=86400)
+
+
+def tiles(width, height, side=2304, overlap=192):
+    """Use the same native windows and perimeter-first order as the upstream agent."""
+    validate_size(width, height)
+    if not 0 <= overlap < side:
+        raise ValueError("Invalid tile overlap")
+
+    def offsets(size):
+        stop = max(0, size - side)
+        return sorted(set(range(0, stop + 1, side - overlap)) | {stop})
+
+    out = []
+    for y in offsets(height):
+        for x in offsets(width):
+            x1, y1 = min(width, x + side), min(height, y + side)
+            sides = [
+                k
+                for k, v in (
+                    ("west", x == 0),
+                    ("north", y == 0),
+                    ("east", x1 == width),
+                    ("south", y1 == height),
+                )
+                if v
+            ]
+            out.append({"id": f"x{x}_y{y}", "box": [x, y, x1, y1], "sides": sides})
+    return sorted(out, key=lambda t: (not t["sides"], t["id"]))
+
+
+def exact_ids(actual, expected):
+    actual = list(actual)
+    expected = list(expected)
+    if len(actual) != len(set(actual)) or set(actual) != set(expected):
+        raise ValueError("Expected exactly one record for each required ID")
+
+
+def validate_box(box, size, *, crop=False):
+    x, y, x1, y1 = box
+    if not (0 <= x < x1 <= size[0] and 0 <= y < y1 <= size[1]):
+        raise ValueError("Region outside native coordinates")
+    if crop and max(x1 - x, y1 - y) > 2304:
+        raise ValueError("A detail crop cannot exceed 2304 pixels on either side")
+
+
+def check_plan(plan: Plan, notes: list[Observation], size: tuple[int, int]) -> dict:
+    """Reject unsafe geometry and incomplete coverage before any allocation for snapping."""
+    width, height = size
+    exact_ids((n.tile_id for n in notes), (t["id"] for t in tiles(width, height)))
+    ids = {r.id for r in plan.roads}
+    if len(ids) != len(plan.roads):
+        raise ValueError("Road identifiers must be unique")
+    aliases = {a.draft_id: a.road_id for a in plan.aliases}
+    if len(aliases) != len(plan.aliases) or not set(aliases.values()) <= ids:
+        raise ValueError("Aliases must map unique draft identifiers to final roads")
+    used = {s for n in notes for s in n.roads}
+    if not set(aliases) <= used:
+        raise ValueError("Alias names must appear in observations")
+    dismissed = {i.id for i in plan.dismissed}
+    if (
+        len(dismissed) != len(plan.dismissed)
+        or not dismissed <= used
+        or dismissed & (ids | set(aliases))
+    ):
+        raise ValueError("Only distinct, unassigned draft IDs may be dismissed")
+    missing = {aliases.get(s, s) for s in used} - ids - dismissed
+    if missing:
+        raise ValueError(
+            "Map every observed road ID to a final road or alias: "
+            + ", ".join(sorted(missing))[:300]
+        )
+    fixed_count = 0
+    for road in plan.roads:
+        exact_ids((e.id for e in road.exits), {e.id for e in road.exits})
+        for exit in road.exits:
+            if exit.endpoints:
+                a, b = exit.endpoints
+                if a == b or any(
+                    not (0 <= x <= width and 0 <= y <= height) for x, y in exit.endpoints
+                ):
+                    raise ValueError("Invalid native street exit endpoints")
+        if len(set(road.fixed_edges)) != len(road.fixed_edges) or any(
+            i < 0 or i >= len(road.polygon) for i in road.fixed_edges
+        ):
+            raise ValueError(f"Invalid fixed_edges for {road.id}")
+        fixed_count += len(road.fixed_edges)
+    if fixed_count > 1400 or sum(len(r.exits) for r in plan.roads) > 240:
+        raise ValueError("Excessive junction or exit workload")
+    vertices, work = 0, 0
+    for obj in [*plan.roads, *plan.exclusions]:
+        ring = obj.polygon
+        vertices += len(ring)
+        if any(not (0 <= x <= width and 0 <= y <= height) for x, y in ring):
+            raise ValueError("Vertex outside native coordinates")
+        if len({tuple(p) for p in ring}) < 3:
+            raise ValueError("Fewer than three distinct vertices")
+        cross = 0
+        fixed = set(getattr(obj, "fixed_edges", ()))
+        for i, (x, y) in enumerate(ring):
+            u, v = ring[(i + 1) % len(ring)]
+            if (x, y) == (u, v):
+                raise ValueError("Duplicate consecutive polygon vertex or repeated closing point")
+            cross += x * v - u * y
+            if i not in fixed:
+                work += (int(math.hypot(x - u, y - v)) + 1) * (2 * obj.radius + 1)
+        if cross == 0:
+            raise ValueError("Degenerate street polygon")
+    if vertices > 6000 or work > 32_000_000:
+        raise ValueError("Geometry work budget exceeded")
+    for issue in plan.unresolved + plan.dismissed:
+        if issue.box:
+            validate_box(issue.box, size)
+    inventory = plan.model_dump(exclude={"aliases", "dismissed"})
+    inventory["unresolved"].extend(i.model_dump() for i in plan.dismissed)
+    inventory["tiles"] = {
+        n.tile_id: dict(
+            n.model_dump(exclude={"tile_id", "roads"}),
+            roads=list(dict.fromkeys(aliases.get(s, s) for s in n.roads if s not in dismissed)),
+        )
+        for n in notes
+    }
+    return inventory
+
+
+def load_inventory(data, size):
+    if set(data) != {"tiles", "roads", "exclusions", "unresolved"}:
+        raise ValueError("Expected a native street inventory with coverage notes")
+    values = data["tiles"]
+    notes = [Observation.model_validate(dict(v, tile_id=k)) for k, v in values.items()]
+    # The initial archive used both {id,evidence} and {road_id,type,evidence}.
+    # Preserve the issue text and the optional mapped-edge coordinates.
+    issues = []
+    for index, x in enumerate(data["unresolved"], 1):
+        issue = dict(x, box=x.get("box"))
+        if "id" not in issue and "road_id" in issue and "type" in issue:
+            issue["id"] = f"{issue.pop('road_id')}-{issue.pop('type')}-{index}"
+        issues.append(issue)
+    roads = [
+        dict(r, exits=[{"side": None, "endpoints": None, **exit} for exit in r["exits"]])
+        for r in data["roads"]
+    ]
+    plan = Plan.model_validate(
+        dict(
+            roads=roads,
+            exclusions=data["exclusions"],
+            unresolved=issues,
+            aliases=[],
+            dismissed=[],
+        )
+    )
+    return check_plan(plan, notes, size)
+
+
+def function_tool(name, cls, description):
+    """Leave unsupported string bounds to the second, local Pydantic validation pass."""
+    schema = cls.model_json_schema()
+
+    def strict(obj):
+        if isinstance(obj, list):
+            return [strict(v) for v in obj]
+        if not isinstance(obj, dict):
+            return obj
+        return {
+            k: strict(v)
+            for k, v in obj.items()
+            if k not in {"title", "default", "minLength", "maxLength"}
+        }
+
+    return {
+        "type": "function",
+        "name": name,
+        "description": description,
+        "strict": True,
+        "parameters": strict(schema),
+    }

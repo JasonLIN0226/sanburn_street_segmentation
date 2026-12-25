@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>StreetOps · Sanborn review workspace</title>
+<link rel="icon" type="image/svg+xml" href="/assets/mark.svg">
+<link rel="stylesheet" href="/assets/workspace.css">
+<script type="module" src="/assets/workspace.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="StreetOps home"><img src="/assets/mark.svg" alt="">StreetOps</a>
+  <nav aria-label="Workspace">
+    <button id="queue" class="nav current" data-icon="stack">Sheets <span id="count" class="num"></span></button>
+    <button id="activity" class="nav" data-icon="chart">Metrics</button>
+  </nav>
+  <div class="space"></div>
+  <button class="connection" id="budget" title="View usage and budget"><i></i><span id="deployment">Local workspace</span><b></b><span id="spent">$0.00</span></button>
+  <button class="light" id="submit" data-icon="plus">New sheet</button>
+  <button class="icon" id="help" data-icon="help" aria-label="Guide and shortcuts" title="Guide and shortcuts"></button>
+</header>
+<main id="workspace" hidden>
+  <section class="titlebar">
+    <div class="heading">
+      <button id="switch" data-icon="panel" class="bordered icon" title="Sheet queue" aria-label="Sheet queue"></button>
+      <div class="truncate"><small id="archive">SANBORN FIRE INSURANCE MAP</small><h1 id="sheet"></h1></div>
+      <span class="badge" id="status"></span>
+    </div>
+    <div class="meta" id="facts"></div>
+    <button class="bordered" id="download" data-icon="download" disabled title="Approval required">Export</button>
+  </section>
+  <section id="layout">
+    <div id="board">
+      <canvas tabindex="0" id="map" role="img" aria-label="Review street mask on the scanned historical map"></canvas>
+      <div class="toolbar" id="modes" role="group" aria-label="Map layers">
+        <button data-mode="overlay" class="selected" data-icon="layers" title="Street overlay (1)">Overlay</button>
+        <button data-mode="source" title="Original scan (2)">Scan</button>
+        <button data-mode="mask" title="Binary street mask (3)">Mask</button>
+        <button data-mode="split" title="Compare the scan and overlay (4)" data-icon="split">Split</button>
+      </div>
+      <div class="toolbar" id="opacity"><span class="color-swatch"></span><input id="alpha" type="range" min="0" max="100" step="1" value="48" aria-label="Mask opacity"><output id="alpha-value" for="alpha">48%</output></div>
+      <div id="tools" class="toolbar" role="group" aria-label="Review tools">
+        <button data-tool="move" data-icon="move" class="selected icon" aria-label="Pan" title="Pan (V)"></button>
+        <button data-tool="paint" data-icon="paint" class="icon" aria-label="Add street" title="Add street pixels (B)"></button>
+        <button data-tool="erase" data-icon="erase" class="icon" aria-label="Erase street" title="Erase street pixels (E)"></button>
+        <div class="hr"></div>
+        <button id="undo" data-icon="undo" class="icon" aria-label="Undo" title="Undo stroke" disabled></button>
+        <button id="pins" class="icon selected" data-icon="pin" aria-label="Toggle risk markers" title="Toggle risk markers (M)" aria-pressed="true"></button>
+      </div>
+      <div class="toolbar" id="brush" hidden>
+        <label for="radius">Radius</label><input type="range" id="radius" min="1" max="160" value="18"><output id="radius-value" for="radius">18 px</output>
+      </div>
+      <div class="toolbar" id="zoom">
+        <button class="icon" data-icon="minus" id="out" aria-label="Zoom out" title="Zoom out (−)"></button>
+        <button id="scale" title="Actual size (100%)">Fit</button>
+        <button class="icon" data-icon="plus" id="in" aria-label="Zoom in" title="Zoom in (+)"></button>
+        <div class="vr"></div>
+        <button class="icon" data-icon="fit" id="fit" aria-label="Fit sheet" title="Fit sheet (F)"></button>
+      </div>
+      <button class="toolbar" id="version" title="Switch between initial and edited mask" hidden>Viewing v1</button>
+      <div id="mapState" class="toolbar" aria-live="polite"></div>
+      <div id="working" hidden><div class="sheet-icon" data-icon="scan"></div><h2 id="progress"></h2><p class="soft" id="progress-body"></p><button id="control" class="bordered"></button></div>
+    </div>
+    <div class="footerline">
+      <span data-icon="grid" id="size"></span><span id="coord" class="mono"></span>
+      <div class="space"></div><span id="origin"></span><span class="dot"></span><span id="machine"></span>
+    </div>
+    <aside id="inspector">
+      <div id="tabs" role="group" aria-label="Inspector">
+        <button class="active" data-tab="checks">Checks <span id="nchecks"></span></button>
+        <button data-tab="roads">Roads <span id="nroads"></span></button>
+        <button data-tab="trace">Trace</button>
+      </div>
+      <div class="scroll" id="contents"></div>
+      <div id="signoff" hidden>
+        <div id="edits" hidden></div>
+        <label for="note" id="reason">Review note</label>
+        <textarea id="note" rows="2" minlength="1" maxlength="2400" placeholder="Record findings or explain a correction"></textarea>
+        <div class="row" id="actions">
+          <button class="bordered danger" id="reject">Reject</button>
+          <button class="primary wide" id="approve" data-icon="check">Approve sheet</button>
+        </div>
+        <div class="row" id="editing" hidden>
+          <button class="bordered" id="discard">Discard</button>
+          <button class="primary wide" id="save" data-icon="save">Save revision</button>
+        </div>
+      </div>
+      <div id="readOnly" hidden></div>
+    </aside>
+  </section>
+</main>
+<section id="empty">
+  <div class="sheet-icon" data-icon="scan"></div><small>STREET SEGMENTATION</small>
+  <h1 id="welcome">Preparing your workspace</h1>
+  <p id="welcome-body" class="soft">Checking the local queue…</p>
+  <button id="welcome-demo" class="primary" data-icon="play" hidden>Open Camden demo</button>
+</section>
+<dialog id="drawer" class="drawer">
+ <div class="panel-title"><h2>Sheet queue</h2><button class="icon" data-close data-icon="close" aria-label="Close queue"></button></div>
+ <div class="search"><span data-icon="search"></span><input type="search" id="search" placeholder="Filter by sheet, status or mode" aria-label="Filter sheets"></div>
+ <div id="jobs" class="scroll"></div>
+ <div class="bottom"><button id="demo" class="bordered" data-icon="play">Replay Camden</button><small>OFFLINE · $0</small></div>
+</dialog>
+<dialog id="upload">
+  <div class="panel-title"><h2>New sheet</h2><button class="icon" data-close data-icon="close" aria-label="Close"></button></div>
+  <form id="new-job" class="dialog-body">
+    <label>Sheet name<input name="name" required maxlength="128" placeholder="City · year · sheet number"></label>
+    <label>Source scan<input type="file" name="scan" accept=".png,.jpg,.jpeg,.jp2,.tif,.tiff" required></label>
+    <label>Workflow<select name="mode" id="workflow">
+      <option value="replay">Replay an archived plan · offline</option>
+      <option value="initial">Initial · read and trace streets</option>
+      <option value="max">MAX · add visual review and corrections</option>
+    </select></label>
+    <div id="offline-fields">
+      <label>Source-bound plan<input type="file" name="replay" accept=".json" required></label>
+      <p class="soft">Bind your original inventory with <code>streetops bind</code>. The source hash must match. Replay never calls a model.</p>
+    </div>
+    <div id="live-fields" hidden>
+      <label>Maximum API spend in USD<input name="cap_usd" type="number" min="0.01" step=".01" disabled></label>
+      <label class="ack"><input type="checkbox" name="confirm" value="true" disabled>Send this scan to OpenAI and authorize paid inference within the cap.</label>
+    </div>
+    <div class="row">
+      <button type="button" data-close class="bordered">Cancel</button>
+      <button type="submit" class="primary" data-icon="plus">Queue sheet</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="stats"><div class="panel-title"><h2>Workspace metrics</h2><button data-close data-icon="close" class="icon" aria-label="Close"></button></div><div class="dialog-body" id="numbers"></div></dialog>
+<dialog id="guide"><div class="panel-title"><h2>Review guide</h2><button data-close data-icon="close" class="icon" aria-label="Close"></button></div>
+  <div class="dialog-body">
+    <p>Check both road boundaries against the printed map. Follow each street to the edge of the sheet. Inspect junctions, narrow lanes and places where buildings meet the street.</p>
+    <p>Open a numbered check to zoom to its location, then acknowledge it after inspection. For checks without a precise location, inspect the named area on the scan.</p>
+    <p>Paint or erase to correct the mask. Save a revision with a reason and review the new mask before approving. Only approved revisions are available as a verified delivery ZIP.</p>
+    <dl class="keys"><dt>Pan, paint, erase</dt><dd>V &nbsp; B &nbsp; E</dd><dt>Overlay, scan, mask, split</dt><dd>1 – 4</dd><dt>Zoom and fit</dt><dd>+ &nbsp; − &nbsp; F</dd><dt>Show markers</dt><dd>M</dd><dt>Hold for original</dt><dd>Space</dd><dt>Undo brush stroke</dt><dd>⌘ / Ctrl + Z</dd></dl>
+    <p class="soft" id="role"></p>
+  </div>
+</dialog>
+<dialog id="login">
+  <div class="panel-title"><h2>Unlock workspace</h2></div>
+  <form id="credentials" class="dialog-body">
+    <label>StreetOps access token<input type="password" name="token" required autocomplete="off"></label>
+    <p class="soft">Use a workspace token. Keep model credentials on the worker.</p>
+    <button type="submit" class="primary">Continue</button>
+  </form>
+</dialog>
+<dialog id="confirm-dialog"><div class="dialog-body">
+  <h2 id="confirm-title"></h2><p id="confirm-body"></p>
+  <div class="row"><button id="confirm-no" class="bordered">Cancel</button><button id="confirm-yes" class="primary">Continue</button></div>
+</div></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

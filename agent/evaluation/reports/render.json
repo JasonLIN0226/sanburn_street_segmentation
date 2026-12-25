@@ -1,0 +1,54 @@
+{
+  "sheet": "NJ_CAMDEN_1885_06_0016",
+  "benchmark": "render-only, no cache, kernel substitution",
+  "date": "2026-12-25T06:17:59.351965+00:00",
+  "clock": "perf_counter seconds",
+  "environment": {
+    "platform": "Darwin 27.3.0",
+    "arch": "arm64",
+    "python": "3.12.2",
+    "numpy": "2.5.5",
+    "opencv": "4.14.0",
+    "threads": 8
+  },
+  "upstream": "f74d710b92440fc638299cd73f0af5768e562015",
+  "workflow": "90d193e5d189a1bda4477a9b7b2fb9fb3f0d8c02dc5ef9ca7343e65a2c6ff041",
+  "source_sha256": "752bd08117fd657ddb1ad24713595e5ed374f5033377dd055b33ee132ffe69d8",
+  "inventory_sha256": "78c8f3a4921081f8d7fbd222b6b5757c21e1aba2a1b5e3c15c475cdcf10521f4",
+  "reference_sha256": "fd577c8d6b585b87455042dcc377e073fd44fd8b0f760fa14f6405d50833b57a",
+  "pixels": 49342500,
+  "foreground": 11708611,
+  "delta_pixels": 0,
+  "output_pixel_sha256": "487556cb7bd2019e9e252a6bdc26b621728e160ae4860ad821b2dfeb654e0736",
+  "roads": 17,
+  "alerts": 4,
+  "tiles": 12,
+  "warmup_per_arm": 1,
+  "pairs": 6,
+  "order": "legacy first on odd pairs, preallocated first on even pairs",
+  "seconds": {
+    "legacy": [
+      1.004935,
+      1.022648,
+      1.012772,
+      1.026352,
+      1.016427,
+      1.011818
+    ],
+    "preallocated": [
+      0.459437,
+      0.464252,
+      0.488862,
+      0.472071,
+      0.486168,
+      0.468869
+    ]
+  },
+  "median_s": {
+    "legacy": 1.0145995,
+    "preallocated": 0.47047
+  },
+  "ratio_medians": 2.1565657746508813,
+  "relative_reduction": 0.5362997911983991,
+  "api_requests": 0
+}

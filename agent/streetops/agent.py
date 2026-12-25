@@ -1,0 +1,330 @@
+"""Bounded visual reasoning stages. The model can inspect pixels and propose geometry."""
+
+from __future__ import annotations
+
+import hashlib
+import time
+
+from opentelemetry import trace
+from pydantic import ValidationError
+
+from .config import ROOT
+from .contracts import (
+    Batch,
+    Details,
+    Plan,
+    ReviewBatch,
+    Verdict,
+    check_plan,
+    exact_ids,
+    function_tool,
+    tiles,
+    validate_box,
+)
+from .masks import fingerprint
+from .provider import ProviderFailure, overview, pixels, text
+from .render import alert, overlay, render
+
+TOOLBOX = {
+    "record_source_batch": (Batch, "Record one observation per supplied native source tile."),
+    "view_source_details": (
+        Details,
+        "Request one to four native source crops for unresolved geometry.",
+    ),
+    "submit_roads": (Plan, "Submit the entire road geometry, aliases, exclusions and evidence."),
+    "record_review_batch": (
+        ReviewBatch,
+        "Review each supplied source and overlay pair by tile ID.",
+    ),
+    "review_sheet": (
+        Verdict,
+        "Record a global review including every listed exit. Human approval remains required.",
+    ),
+}
+TRACER = trace.get_tracer("streetops.agent")
+
+
+def chunks(data, n):
+    for index in range(0, len(data), n):
+        yield data[index : index + n]
+
+
+def valid_issues(issues, size):
+    for issue in issues:
+        if issue.box:
+            validate_box(issue.box, size)
+
+
+def policy(name):
+    return "\n\n".join(
+        (ROOT / "policy" / (n + ".txt")).read_text().strip() for n in ("streets", name)
+    )
+
+
+class VisionAgent:
+    def __init__(self, source, gateway, log, check):
+        self.source = source
+        self.gateway = gateway
+        self.log = log
+        self.check = check
+        self.tiles = tiles(*source.size)
+        self.index = overview(source, "source overview")
+        self.notes = []
+        self.requested = set()
+        self.detail_rounds = 0
+
+    def call(self, step, role, content, names, max_tokens, validate):
+        tools = [function_tool(name, *TOOLBOX[name]) for name in names]
+        # One bounded correction is allowed for a rejected argument set. Its invalid
+        # predecessor stays in the ledger and is not silently scored as a success.
+        for attempt in range(2):
+            self.check()
+            step_key = f"{step}.{attempt}"
+            raw = self.gateway.call(step_key, policy(role), content, tools, max_tokens)
+            name = raw["name"]
+            self.log("proposal", {"step": step_key, "tool": name if name in names else "forbidden"})
+            try:
+                if name not in names:
+                    raise ValueError("Unexpected tool for current stage")
+                value = TOOLBOX[name][0].model_validate(raw["arguments"])
+                validate(value)
+            except (ValueError, TypeError) as error:
+                if isinstance(error, ValidationError):
+                    msg = "; ".join(
+                        str(e["loc"]) + ": " + e["type"]
+                        for e in error.errors(include_input=False)[:6]
+                    )
+                else:
+                    msg = str(error)[:400]
+                self.log("tool_rejected", {"step": step_key, "category": type(error).__name__})
+                if attempt:
+                    raise ProviderFailure("Two invalid model submissions at " + step) from None
+                content = [
+                    *content,
+                    text(
+                        {
+                            "validation_error": msg,
+                            "previous_attempt": raw["arguments"],
+                            "instruction": "Correct the error and resubmit the entire requested object.",
+                        }
+                    ),
+                ]
+                continue
+            self.log(
+                "tool_valid",
+                {"step": step_key, "tool": name, "input_sha256": fingerprint(raw["arguments"])},
+            )
+            return value
+        raise RuntimeError("Bounded repair exhausted")
+
+    def read(self):
+        for i, group in enumerate(chunks(self.tiles, 4)):
+            self.log("stage", {"batch": i + 1, "total": (len(self.tiles) + 3) // 4}, "observe")
+            ids = [t["id"] for t in group]
+            known = sorted({rid for n in self.notes for rid in n.roads})
+            content = [
+                text(
+                    {
+                        "task": "Observe each of these tiles",
+                        "required_ids": ids,
+                        "known_road_ids": known,
+                    }
+                ),
+                *self.index,
+            ]
+            for t in group:
+                content.extend(pixels(self.source.crop(t["box"]), t))
+            batch = self.call(
+                f"read.{i}",
+                "read",
+                content,
+                ["record_source_batch"],
+                8192,
+                lambda v, ids=ids: exact_ids((o.tile_id for o in v.observations), ids),
+            )
+            self.notes.extend(batch.observations)
+            self.log(
+                "observed",
+                {
+                    "ids": ids,
+                    "recorded": len(self.notes),
+                    "total": len(self.tiles),
+                    "image_batch_sha256": fingerprint(content),
+                },
+            )
+        exact_ids((n.tile_id for n in self.notes), (t["id"] for t in self.tiles))
+
+    def plan(self, revision, prior=None, qa=None):
+        self.log("stage", {"candidate": revision}, "plan")
+        question = {
+            "task": "Submit "
+            + ("a full corrected" if prior else "an initial")
+            + " road inventory.",
+            "native_wh": list(self.source.size),
+            "source_windows": self.tiles,
+            "observations": [n.model_dump() for n in self.notes],
+        }
+        if prior:
+            question.update(prior={k: v for k, v in prior.items() if k != "tiles"}, review=qa)
+        content = [text(question), *self.index]
+        # Small windows retain their full pixels. On large sheets, send the evidence
+        # ledger and foreground context and let the planner ask for native boxes.
+        if len(self.tiles) <= 4:
+            for t in self.tiles:
+                content.extend(pixels(self.source.crop(t["box"]), t))
+        else:
+            for t in self.tiles:
+                thumb = self.source.crop(t["box"])
+                thumb.thumbnail((1152, 1152))
+                content.extend(pixels(thumb, t | {"display_wh": list(thumb.size)}))
+
+        def valid(v):
+            if isinstance(v, Details):
+                boxes = set()
+                for reg in v.regions:
+                    validate_box(reg.box, self.source.size, crop=True)
+                    key = tuple(reg.box)
+                    if key in self.requested or key in boxes:
+                        raise ValueError("Duplicate detail request")
+                    boxes.add(key)
+            else:
+                check_plan(v, self.notes, self.source.size)
+
+        for j in range(3):
+            names = ["submit_roads"]
+            if j < 2 and self.detail_rounds < 3:
+                names.append("view_source_details")
+            value = self.call(f"plan.{revision}.{j}", "plan", content, names, 24576, valid)
+            if isinstance(value, Plan):
+                inv = check_plan(value, self.notes, self.source.size)
+                self.log(
+                    "inventory",
+                    {
+                        "candidate": revision,
+                        "roads": len(inv["roads"]),
+                        "unresolved": len(inv["unresolved"]),
+                        "sha256": fingerprint(inv),
+                    },
+                )
+                return inv
+            self.detail_rounds += 1
+            for region in value.regions:
+                self.requested.add(tuple(region.box))
+                content.extend(pixels(self.source.crop(region.box), region.model_dump()))
+            self.log("details", {"regions": [r.box for r in value.regions]})
+        raise ProviderFailure("No geometry within detail budget")
+
+    def review(self, revision, inv, mask):
+        self.log("stage", {"candidate": revision}, "visual_review")
+        tinted = overlay(self.source, mask)
+        reviewed = []
+        for i, group in enumerate(chunks(self.tiles, 2)):
+            ids = [t["id"] for t in group]
+            content = [
+                text(
+                    {
+                        "task": "Check each original and overlay pair.",
+                        "required_ids": ids,
+                        "native_wh": list(self.source.size),
+                    }
+                )
+            ]
+            for t in group:
+                for img, view in [(self.source, "original"), (tinted, "overlay")]:
+                    content.extend(pixels(img.crop(t["box"]), t | {"view": view}))
+
+            def valid(v, ids=ids):
+                exact_ids((x.tile_id for x in v.reviews), ids)
+                valid_issues([issue for x in v.reviews for issue in x.issues], self.source.size)
+
+            batch = self.call(
+                f"qa.{revision}.{i}", "review", content, ["record_review_batch"], 4096, valid
+            )
+            reviewed.extend(batch.reviews)
+            self.log("reviewed", {"candidate": revision, "ids": ids, "total": len(self.tiles)})
+        exact_ids((n.tile_id for n in reviewed), (t["id"] for t in self.tiles))
+        exits = [(r["id"], e["id"]) for r in inv["roads"] for e in r["exits"]]
+        content = [
+            text(
+                {
+                    "task": "Render the global verdict",
+                    "reviews": [r.model_dump() for r in reviewed],
+                    "exits": [
+                        {
+                            "road_id": r["id"],
+                            "exit_id": e["id"],
+                            "evidence": e["evidence"],
+                            "side": e["side"],
+                            "endpoints": e["endpoints"],
+                        }
+                        for r in inv["roads"]
+                        for e in r["exits"]
+                    ],
+                }
+            ),
+            *self.index,
+            *overview(tinted, "current overlay"),
+        ]
+
+        def valid_verdict(v):
+            exact_ids(((i.road_id, i.exit_id) for i in v.exits), exits)
+            valid_issues(v.issues, self.source.size)
+
+        result = self.call(
+            f"verdict.{revision}", "review", content, ["review_sheet"], 8192, valid_verdict
+        )
+        qa = {
+            "candidate": revision,
+            "mask_pixels_sha256": hashlib.sha256(mask.tobytes()).hexdigest(),
+            "tiles": [r.model_dump() for r in reviewed],
+            "verdict": result.model_dump(),
+        }
+        self.log(
+            "verdict",
+            {
+                "candidate": revision,
+                "action": result.action,
+                "tile_count": len(reviewed),
+                "exits": len(exits),
+                "sha256": fingerprint(qa),
+            },
+        )
+        return qa
+
+    def run(self, mode):
+        self.read()
+        prior = None
+        reviews = []
+        for revision in (1, 2, 3):
+            inv = self.plan(revision, prior, reviews[-1] if reviews else None)
+            self.log("stage", {"candidate": revision}, "render")
+            start = time.monotonic()
+            with TRACER.start_as_current_span(
+                "execute_tool render", record_exception=False, set_status_on_exception=False
+            ):
+                mask, alerts, roads = render(self.source, inv, self.check)
+            self.log(
+                "rendered",
+                {
+                    "candidate": revision,
+                    "seconds": round(time.monotonic() - start, 4),
+                    "street_pixels": int(mask.astype(bool).sum()),
+                },
+            )
+            if mode == "initial":
+                return inv, mask, alerts, roads, None
+            qa = self.review(revision, inv, mask)
+            reviews.append(qa)
+            verdict = qa["verdict"]
+            if verdict["action"] == "revise" and revision < 3:
+                prior = inv
+                continue
+            for issue in verdict["issues"] + [j for v in qa["tiles"] for j in v["issues"]]:
+                alerts.append(alert("review", issue["evidence"], issue["box"]))
+            for e in verdict["exits"]:
+                if e["status"] != "labelled":
+                    alerts.append(alert("exit", e["evidence"], None, label=e["road_id"]))
+            if verdict["action"] != "retain":
+                alerts.append(alert("escalation", verdict["observation"]))
+            return inv, mask, alerts, roads, {"reviews": reviews, "selected": revision}
+        raise RuntimeError("Revision bound reached")

@@ -1,0 +1,36 @@
+{
+  "name": "sanborn-pilot-v1",
+  "released": false,
+  "currency": "USD",
+  "budget_usd": 50,
+  "job_limit_usd": 3,
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "medium",
+  "primary": "NEW_YORK_2",
+  "allowed_sheets": [
+    "NEW_YORK_2",
+    "NJ_CAMDEN_1885_06_0016",
+    "AK_JUNEAU_1914_09_0007"
+  ],
+  "boundary_tolerances_px": [
+    2,
+    5,
+    10
+  ],
+  "primary_tolerance_px": 5,
+  "comparison": {
+    "iou_drop_max": 0.005,
+    "boundary_f1_drop_max": 0.01,
+    "min_relative_cost_or_latency_gain": 0.1,
+    "maximum_other_relative_regression": 0.1
+  },
+  "release_requirements": {
+    "min_heldout_positive": 30,
+    "min_heldout_empty": 5,
+    "min_heldout_cities": 5,
+    "min_timing_cases": 30,
+    "min_repeats": 3,
+    "needs_blind_reference": true,
+    "needs_human_workstudy": true
+  }
+}

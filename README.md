@@ -1,3 +1,5 @@
+> **[StreetOps agent development](agent/README.md)** · [Version history](agent/CHANGELOG.md) · Run the separate agent from `agent/`. The original workflow below remains available.
+
 # Sanborn Street Masks
 
 Turn a Sanborn map into a full-resolution street mask and overlay. A vision-language agent reads historical fire insurance sheets, distinguishes streets from lot boundaries and utility lines, and produces an annotation you can edit in LabelMe.

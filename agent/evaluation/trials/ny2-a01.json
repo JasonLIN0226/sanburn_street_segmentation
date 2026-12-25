@@ -1,0 +1,16 @@
+{
+  "id": "ny2-a01",
+  "date": "2026-12-25",
+  "sheet": "NEW_YORK_2",
+  "mode": "initial",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "cap_usd": 3,
+  "source_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+  "workflow": "8e406b7ba4384e302a1a62b3d4b6c20a8528797bca16c1e3899bbb1ef657fcfe",
+  "baseline": "NEW_YORK_2_api_sol62_medium_initial_20261118",
+  "hypothesis": "Replace long conversation and shell access with bounded batch observation, global planning, optional local crops and a deterministic renderer. Test whether fewer requests retain exit coverage, mask IoU and edge quality.",
+  "evidence": "Both historical plans render exactly, including all 47,789,040 pixels of NY2. The manual LabelMe and PNG masks agree pixel for pixel. Simulated provider, lease, budget, geometry and browser checks pass offline.",
+  "stop": "One submission. Stop on uncertainty, unsupported tariff, or per-job cap. Do not auto-approve. Apply pilot-v1 thresholds and qualify timing scopes. No repeat without a documented implementation change.",
+  "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75"
+}

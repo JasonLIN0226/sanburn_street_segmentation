@@ -1,0 +1,46 @@
+# 从大厂的 Agent 产品到 Sanborn 图幅交付
+
+核对日 2026-12-25。下文区分对外产品、官方演示与企业内部工程案例。公开文档描述了产品接口与案例中的实现，不能由此推出厂商未披露的完整生产栈。日期标注文章发布或更新日，持续更新的手册按查阅日引用。
+
+## 先定义使用者和工作成果
+
+档案数字化团队的操作员把一批历史地图变成可编辑的街道图层。审核员需要定位一个疑似漏标的路口、查看判定依据、修改、签收或退回。后续 GIS 团队需要一份能重建的二值栅格、原图、LabelMe 文件、坐标说明和版本清单。上线决策看**每张合格图的交付成本、人工时间和关键缺陷**。聊天流里的最后一句话无法回答这些问题。
+
+| 公开产品或案例 | 用户看到的产品与已披露的栈 | 对本项目的决定 |
+|---|---|---|
+| [Esri ArcGIS，12 月 22 日](https://www.esri.com/arcgis-blog/products/developers/developers/introducing-the-arcgis-agentic-developer-toolkit-livestream-recap) | Location Services 与 Enterprise MCP 已正式提供。一个提供位置服务，一个可对接组织 GIS 内容与自定义地理处理。开发套件另有文档 MCP 和开发技能。 | 让地图成为主要操作界面。给模型的是裁图和道路几何工具。已有有效地理参考时保留坐标系，无地理参考时输出像素成果。只有出现跨客户端调用需求时再扩展 MCP。 |
+| [Google Maps Platform Geospatial Analytics Playground，12 月 15 日](https://cloud.google.com/blog/products/data-analytics/build-geospatial-ai-agents-with-adk-skills-on-google-cloud) | 官方案例按数据集分配 ADK agent，技能约束方法，按领域检索文档，串接 BigQuery、Cloud Storage、Gemini 影像分析及空间渲染。 | Sanborn 目前只有一个标注领域。把街道政策、分块观察、全局合并、复核分开版本化。有限的政策文本可直接装入上下文，无需先运维向量库。 |
+| [OpenAI ChatGPT Work Data agent，9 月 10 日](https://openai.com/index/put-data-to-work/) 和 [Agents API](https://openai.com/index/introducing-the-agents-api/) | Data agent 使用受管数据连接与现有权限，可交付交互式分析。Agents API 以公开测试版发布，提供托管的 Codex 运行环境和会话能力。 [更新记录](https://developers.openai.com/api/docs/changelog) 还提供独立 outcome evaluator 和有界修订。 | 交付物驱动产品，模型不持凭据或批准发布。使用可独立计量的 Responses 调用及自管状态，保留更换托管运行时的边界。 |
+| [Anthropic Managed Agents 架构](https://www.anthropic.com/research/managed-agents) 与 [12 月更新](https://platform.claude.com/docs/en/release-notes/overview) | 分开追加式会话、模型调用循环和工具环境。12 月 9 日增加自定义工具授权策略，12 月 15 日扩展 MCP 调用追踪。 | 作业状态、调用记录、工具执行解耦。每个阶段只挂载允许的工具，执行进程离开后可从已确认的步骤接续。 |
+| [AWS re:Invent 总结，12 月 14 日](https://aws.amazon.com/blogs/machine-learning/reinvent-2026-recap-control-ai-costs-and-govern-agent-fleets-with-amazon-bedrock-agentcore-and-strands/) | Bedrock Gateway 当时为受限预览，可在模型请求前做身份与预算管理。AgentCore 的单会话和代理群费用可视化处于预览。Strands Stash 将大输出放在工作区。 | 每次推理前原子预占，确认 usage 后结算。图像与结果落盘，调用日志只记摘要、时长、用量、任务 ID。不能把估算当发票。 |
+| [Microsoft Agent Framework 检查点](https://learn.microsoft.com/en-us/agent-framework/workflows/checkpoints) 和 [HITL](https://learn.microsoft.com/en-us/agent-framework/workflows/human-in-the-loop) | 工作流可保存执行状态，向外部审阅者发出请求，收到响应后继续。 [Foundry 迁移说明](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/workflow) 说明旧门户可视化工作流在 12 月 1 日退役，托管 YAML 路径仍有支持。 | 待审时不占用 worker。批准绑定候选版本和摘要。状态转换用可测试的代码表达。 |
+| [Meta 广告排序团队，11 月 18 日](https://engineering.fb.com/2026/11/18/ml-applications/ai-agents-to-scale-ml-innovations-across-ads-ranking-models/) | 内部 agent 管理长实验并按发现、泛化、采用等阶段分别衡量产物，结合效果、成本约束及人效。 | 每阶段有可检查产物。先低成本回放和故障注入，再使用固定图做新推理。 |
+| [Stripe Minions 工程案例，2 月 19 日](https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2) | 内部编程 agent 在隔离 devbox 工作。代码定义的 blueprint 交替执行确定性步骤和模型判断，Toolshed 提供 MCP 工具。 | 允许 agent 识别有争议的街道、请求原图细节、修正几何。几何边界、重试次数、预算、图像校验和发布权限由程序控制。 |
+
+## 大厂如何做 evaluation
+
+下列代号对应 [41 项指标](../evaluation/matrix.csv) 的方法来源。项目里的指标定义与容差针对 Sanborn 设计，没有统一的厂商认证阈值。
+
+| 代号 | 官方做法与适用范围 | Sanborn 可执行的检查 |
+|---|---|---|
+| MS | [Microsoft Foundry agent 评估器](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators) 分开系统级完成度与过程级工具选择、参数准确、执行成功、结果利用。部分评估器处于预览。 | 观察工具参数是否合规、是否确实执行、最终是否有可审阅的产物分别计数。工具输入格式通过不能说明道路判定正确。 |
+| G | [Google 轨迹指标](https://docs.cloud.google.com/gemini/platform/models/evaluation/agents) 包括完全一致、保序、无序、精确率和召回率。[新版评估指南](https://docs.cloud.google.com/gemini/platform/optimize/evaluation/agent-evaluation) 给出生成轨迹、评分、归因及模拟工具故障的流程。 | 要求按序完成必要步骤，对可选的局部原图请求保留自由度。遗漏图块、重复请求、503、延迟和不完整响应纳入测试。 |
+| ANT | [Anthropic 对评测的拆解](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) 区分 trial、轨迹、环境结果与代码、人工、模型三类评分器，同时区分 pass@k 和 pass^k。 | 像素几何用代码评分，路权与标注政策交专家，模型复核只提供辅助线索。一次成功无法推出重复可靠性。 |
+| OA | [OpenAI Evals 迁移](https://developers.openai.com/api/docs/guides/evals) 和 [工作流评估](https://developers.openai.com/api/docs/guides/agent-evals) 说明旧 Evals API 和面板已于 11 月 30 日关闭，可把失败转成可重复用例，迁移示例采用 Promptfoo。 | 将同图、几何、回放与断言纳入版本库和 pytest。图像评分在 Python 内完成，不依赖退役的服务。 |
+| AWS | [AWS 发布门禁与在线评分](https://docs.aws.amazon.com/eks/latest/userguide/agents-evaluations.html) 将预定义案例的发布测试与在线抽样评分分开，列出 Strands Evals、Langfuse 或 CloudWatch、AgentCore 等参考栈。 | CI 不持模型密钥。线上监控作业状态、估价、耗时、未决项和失败类型。发布前额外需要冻结的人工集与故障演练。 |
+| OPS | [Google Cloud 生产 KPI](https://cloud.google.com/transform/the-kpis-that-actually-matter-for-production-ai-agents) 关注成功任务成本、端到端时长以及审核、撤回负担。 [OpenTelemetry GenAI](https://opentelemetry.io/blog/2026/agent-harness-genai-instrumentation/) 提供跨框架的操作和用量语义。 | 分开每张尝试费用、每张签收图费用、人工活跃时长及等待时间。遥测只输出脱敏字段。 |
+| CLA | [Claude 工具与会话权限](https://platform.claude.com/docs/en/release-notes/overview) 和 [隔离设计](https://www.anthropic.com/research/managed-agents) | 签收、读取任意文件、运行命令均不出现在模型工具列表。验证模型输出不会直接改变权限。 |
+| PRICE | [GPT-6.2 Sol 计价](https://developers.openai.com/api/docs/models/gpt-6.2-sol)、[请求前 token 计数](https://developers.openai.com/api/docs/guides/token-counting) 和 [严格工具调用](https://developers.openai.com/api/docs/guides/function-calling) | 保持原模型和推理强度可比。固定标准档、按输入长度区分价格，记录缓存与用量。模型迁移前必须更新价目和回归。 |
+| CV | [轮廓 F 分数定义](https://www.mathworks.com/help/images/ref/bfscore.html) 与 [边界敏感评测动机](https://openaccess.thecvf.com/content/CVPR2021/html/Cheng_Boundary_IoU_Improving_Object-Centric_Image_Segmentation_Evaluation_CVPR_2021_paper.html) | 本项目实现的是指定欧氏容差的 Boundary F1。与边界带的 Boundary IoU 分开命名。 |
+| GIS | [Esri 的 GIS 工具场景](https://www.esri.com/arcgis-blog/products/developers/developers/introducing-the-arcgis-agentic-developer-toolkit-livestream-recap) 和 [Sanborn 原有路口提醒](https://github.com/JasonLIN0226/sanburn_street_segmentation/blob/f74d710b92440fc638299cd73f0af5768e562015/workflow/src/junction_checks.py) | 断路、错误连接和图幅出口是本项目的附加质量维度。无人工锚点时不估算路网准确率。 |
+| LEG | [上游代码与样本](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/f74d710b92440fc638299cd73f0af5768e562015) 和 [历史审核来源说明](../evaluation/README.md) | 旧审核数字与新版的独立证据分列，错误标注保留可追溯记录。 |
+
+## 为什么这套技术栈适合当前规模
+
+**第一阶段**服务于在一台受控工作站上处理几十张高分辨率图的团队。选择 Python、FastAPI、Pydantic、SQLite WAL、独立 worker、本地文件、OpenCV、Pillow 和 Rasterio。图像处理保持在 CPU 端。原子提交、超时租约、版本摘要与审批记录可以直接测试。HTTP 接口与控制台共享同一状态。引入 OpenTelemetry 和结构化指标便于接入已有运维系统。
+
+**扩容触发条件**是多机同时写入、必须跨主机接管、独立租户或需求超出本地卷。届时迁移到 PostgreSQL、对象存储、OIDC 和独立 worker 池。需要长时跨服务补偿时再评估 Temporal 或托管 Agent Runtime。需要外部 GIS 桌面客户端时，把现有受限操作映射为有权限的 MCP 工具。对当前工程不要宣称已上线这些组件。
+
+## 从旧仓库迁移时保留的能力
+
+基线为 [f74d710](https://github.com/JasonLIN0226/sanburn_street_segmentation/commit/f74d710b92440fc638299cd73f0af5768e562015)。[旧 runner](https://github.com/JasonLIN0226/sanburn_street_segmentation/blob/f74d710b92440fc638299cd73f0af5768e562015/runner.py) 已有图幅切块、429 退避、部分恢复、Initial 与 MAX 分支。Initial 已过滤命令工具，MAX 仍提供命令工具。[渲染器](https://github.com/JasonLIN0226/sanburn_street_segmentation/blob/f74d710b92440fc638299cd73f0af5768e562015/workflow/src/regions.py) 已实现可移动边缘贴合墨线、固定边、道路并集与障碍扣除。这些是领域资产。新工程优先验证渲染一致性，然后改造执行权限、状态、质量证据和人在回路的交付流程。

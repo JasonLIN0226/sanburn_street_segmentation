@@ -1,0 +1,1460 @@
+{
+  "roads": [
+    {
+      "id": "broadway",
+      "name": "Broadway",
+      "polygon": [
+        [
+          49,
+          812
+        ],
+        [
+          98,
+          816
+        ],
+        [
+          504,
+          852
+        ],
+        [
+          808,
+          868
+        ],
+        [
+          1942,
+          945
+        ],
+        [
+          2170,
+          964
+        ],
+        [
+          2665,
+          1001
+        ],
+        [
+          2677,
+          1002
+        ],
+        [
+          2677,
+          1367
+        ],
+        [
+          2170,
+          1332
+        ],
+        [
+          1925,
+          1309
+        ],
+        [
+          813,
+          1243
+        ],
+        [
+          504,
+          1215
+        ],
+        [
+          98,
+          1176
+        ],
+        [
+          48,
+          1172
+        ]
+      ],
+      "evidence": "Named street with solid block frontages on both sides; paired dashed pipe is interior.",
+      "continuation": "Continuous through Pine and Division; keeps full frontage width to each panel edge.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "broadway-west",
+          "evidence": "West paper edge, projected along the two open banks from x98 to (49,812) and (48,1172)."
+        },
+        {
+          "id": "broadway-east",
+          "evidence": "East edge of west map panel, (2677,1002) and (2677,1367); north ink stops about 12 px short of frame, south reaches it."
+        }
+      ],
+      "radius": 6,
+      "fixed_edges": [
+        0,
+        2,
+        4,
+        6,
+        7,
+        9,
+        11,
+        13,
+        14
+      ]
+    },
+    {
+      "id": "pine",
+      "name": "Pine Street",
+      "polygon": [
+        [
+          504,
+          4
+        ],
+        [
+          504,
+          50
+        ],
+        [
+          504,
+          852
+        ],
+        [
+          504,
+          1215
+        ],
+        [
+          515,
+          2112
+        ],
+        [
+          538,
+          3363
+        ],
+        [
+          545,
+          3716
+        ],
+        [
+          547,
+          3816
+        ],
+        [
+          888,
+          3814
+        ],
+        [
+          887,
+          3707
+        ],
+        [
+          874,
+          3355
+        ],
+        [
+          853,
+          2686
+        ],
+        [
+          844,
+          2460
+        ],
+        [
+          836,
+          2101
+        ],
+        [
+          834,
+          2016
+        ],
+        [
+          813,
+          1243
+        ],
+        [
+          808,
+          868
+        ],
+        [
+          790,
+          44
+        ],
+        [
+          789,
+          4
+        ]
+      ],
+      "evidence": "Named frontage corridor west of blocks 122 and 119. The dashed pair is a water pipe. Cammers Court is an independent dashed access, not an addition to the street.",
+      "continuation": "Crosses Broadway and S. Fifth. Welcomes Welsh at the mapped corner; holds Pine bank across the Cammers mouth.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "pine-north",
+          "evidence": "Banks reach to within about 45 px of the north paper edge; project to (504,4) and (789,4)."
+        },
+        {
+          "id": "pine-south",
+          "evidence": "Both banks continue in the gap between SEE and SHEET rectangles to the upper side of the divider, (547,3816) and (888,3814)."
+        }
+      ],
+      "radius": 5,
+      "fixed_edges": [
+        0,
+        2,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        13,
+        15,
+        17,
+        18
+      ]
+    },
+    {
+      "id": "division",
+      "name": "Division Street",
+      "polygon": [
+        [
+          1937,
+          4
+        ],
+        [
+          1939,
+          148
+        ],
+        [
+          1942,
+          945
+        ],
+        [
+          1925,
+          1309
+        ],
+        [
+          1930,
+          1993
+        ],
+        [
+          1936,
+          2074
+        ],
+        [
+          1955,
+          3330
+        ],
+        [
+          1968,
+          3693
+        ],
+        [
+          1970,
+          3803
+        ],
+        [
+          2173,
+          3800
+        ],
+        [
+          2173,
+          3684
+        ],
+        [
+          2182,
+          3325
+        ],
+        [
+          2179,
+          2690
+        ],
+        [
+          2172,
+          2197
+        ],
+        [
+          2175,
+          2112
+        ],
+        [
+          2170,
+          1332
+        ],
+        [
+          2170,
+          964
+        ],
+        [
+          2160,
+          133
+        ],
+        [
+          2159,
+          5
+        ]
+      ],
+      "evidence": "Named through route with independent frontages; water pipe is interior. Projecting yellow corner structure subtracted separately.",
+      "continuation": "Extends north through the John Street strip and south across S. Fifth; preserve both narrow side-street mouths.",
+      "obstacles": [
+        "Yellow no. 822 corner projection encroaches into Division and S. Fifth."
+      ],
+      "exits": [
+        {
+          "id": "division-north",
+          "evidence": "John Street crosses above the last flanking block corners; extend the Division alignment to north paper (1937,4) and (2159,5)."
+        },
+        {
+          "id": "division-south",
+          "evidence": "Banks continue in the open gap between SHEET and NO. 15 to divider at (1970,3803) and (2173,3800)."
+        }
+      ],
+      "radius": 5,
+      "fixed_edges": [
+        0,
+        2,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        13,
+        15,
+        17,
+        18
+      ]
+    },
+    {
+      "id": "john",
+      "name": "John Street",
+      "polygon": [
+        [
+          790,
+          4
+        ],
+        [
+          1940,
+          4
+        ],
+        [
+          2678,
+          6
+        ],
+        [
+          2678,
+          34
+        ],
+        [
+          2678,
+          136
+        ],
+        [
+          2160,
+          133
+        ],
+        [
+          1939,
+          148
+        ],
+        [
+          861,
+          43
+        ],
+        [
+          790,
+          36
+        ]
+      ],
+      "evidence": "Named marginal street, with continuous south block frontage on both sides of Division. Only the part below the north paper edge is mapped.",
+      "continuation": "Between Pine and the east frame, crossing Division; no substantiated west continuation beyond Pine.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "john-north-crop",
+          "evidence": "North edge cuts off the opposite frontage; mapped strip follows the actual paper edge from (790,4) to (2678,6)."
+        },
+        {
+          "id": "john-east",
+          "evidence": "Mapped strip meets east panel frame from (2678,34) to (2678,136); top corner extends to (2678,6) before frame ink begins."
+        }
+      ],
+      "radius": 5,
+      "fixed_edges": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        7,
+        8
+      ]
+    },
+    {
+      "id": "welsh",
+      "name": "Welsh Street",
+      "polygon": [
+        [
+          834,
+          2016
+        ],
+        [
+          1930,
+          1993
+        ],
+        [
+          1936,
+          2074
+        ],
+        [
+          836,
+          2101
+        ]
+      ],
+      "evidence": "Named narrow street with two solid block frontages and intersections at Pine and Division.",
+      "continuation": "Connects the two parent streets; no continuation through opposite blocks.",
+      "obstacles": [],
+      "exits": [],
+      "radius": 6,
+      "fixed_edges": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "coates",
+      "name": "Coates Avenue",
+      "polygon": [
+        [
+          2175,
+          2112
+        ],
+        [
+          2672,
+          2106
+        ],
+        [
+          2678,
+          2106
+        ],
+        [
+          2678,
+          2191
+        ],
+        [
+          2672,
+          2191
+        ],
+        [
+          2172,
+          2197
+        ]
+      ],
+      "evidence": "Named avenue bounded by solid frontages between blocks 123 and 118, meeting Division.",
+      "continuation": "Through the right map edge of the west panel, not the shipyard or river beyond.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "coates-east",
+          "evidence": "Extend both banks the last few pixels to the panel frame at (2678,2106) and (2678,2191)."
+        }
+      ],
+      "radius": 5,
+      "fixed_edges": [
+        1,
+        2,
+        3,
+        5
+      ]
+    },
+    {
+      "id": "s5",
+      "name": "South Fifth Street",
+      "polygon": [
+        [
+          46,
+          3369
+        ],
+        [
+          122,
+          3368
+        ],
+        [
+          538,
+          3363
+        ],
+        [
+          874,
+          3355
+        ],
+        [
+          1955,
+          3330
+        ],
+        [
+          2182,
+          3325
+        ],
+        [
+          2672,
+          3321
+        ],
+        [
+          2677,
+          3321
+        ],
+        [
+          2677,
+          3681
+        ],
+        [
+          2671,
+          3681
+        ],
+        [
+          2173,
+          3684
+        ],
+        [
+          1968,
+          3693
+        ],
+        [
+          887,
+          3707
+        ],
+        [
+          545,
+          3716
+        ],
+        [
+          126,
+          3717
+        ],
+        [
+          45,
+          3719
+        ]
+      ],
+      "evidence": "Named arterial, street fronts on north side and SEE SHEET block lines on south side. Full width includes the dashed interior main.",
+      "continuation": "Crosses Pine and Division and extends to both sides of the west panel.",
+      "obstacles": [
+        "No. 822 annex at Division corner."
+      ],
+      "exits": [
+        {
+          "id": "fifth-west",
+          "evidence": "Native detail shows both banks stop at x122–126 with open approach to paper; edge endpoints (46,3369), (45,3719)."
+        },
+        {
+          "id": "fifth-east",
+          "evidence": "Both banks reach close to east frame of west panel; endpoints (2677,3321), (2677,3681)."
+        }
+      ],
+      "radius": 6,
+      "fixed_edges": [
+        0,
+        2,
+        4,
+        6,
+        7,
+        8,
+        10,
+        12,
+        14,
+        15
+      ]
+    },
+    {
+      "id": "n9",
+      "name": "North Ninth Street",
+      "polygon": [
+        [
+          1846,
+          3859
+        ],
+        [
+          1847,
+          3916
+        ],
+        [
+          1855,
+          4725
+        ],
+        [
+          1859,
+          4869
+        ],
+        [
+          1872,
+          5630
+        ],
+        [
+          2211,
+          5626
+        ],
+        [
+          2203,
+          4681
+        ],
+        [
+          2092,
+          4523
+        ],
+        [
+          2085,
+          4186
+        ],
+        [
+          2078,
+          3978
+        ],
+        [
+          2077,
+          3856
+        ]
+      ],
+      "evidence": "60-foot marked street with solid field or block edges; frontage interrupted where Camden & Atlantic tracks cross near panel top. Offset east Carpenter mouth is between two different corners.",
+      "continuation": "Continues through crossing to lower panel edge; ends south into Market.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "ninth-north",
+          "evidence": "Below divider, east bank reaches sheet boundary and west bank projects from (1847,3916) to meet same boundary; endpoints (1846,3859) and (2077,3856)."
+        }
+      ],
+      "radius": 6,
+      "fixed_edges": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10
+      ]
+    },
+    {
+      "id": "carpenter_w",
+      "name": "Carpenter Street west of North Ninth",
+      "polygon": [
+        [
+          48,
+          4756
+        ],
+        [
+          214,
+          4753
+        ],
+        [
+          1855,
+          4725
+        ],
+        [
+          1859,
+          4869
+        ],
+        [
+          205,
+          4893
+        ],
+        [
+          47,
+          4896
+        ]
+      ],
+      "evidence": "Two independently drawn street banks face each other between blocks 124 and 125; ends at staggered Ninth intersection.",
+      "continuation": "Open west exit; joins Ninth at east end, separately from offset east segment.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "carpenter-west",
+          "evidence": "Both visible banks align to the open west paper edge at (48,4756) and (47,4896)."
+        }
+      ],
+      "radius": 6,
+      "fixed_edges": [
+        0,
+        2,
+        4,
+        5
+      ]
+    },
+    {
+      "id": "carpenter_e",
+      "name": "Carpenter Street east of North Ninth",
+      "polygon": [
+        [
+          2092,
+          4523
+        ],
+        [
+          2387,
+          4521
+        ],
+        [
+          2665,
+          4516
+        ],
+        [
+          4125,
+          4499
+        ],
+        [
+          4439,
+          4492
+        ],
+        [
+          6352,
+          4482
+        ],
+        [
+          6429,
+          4482
+        ],
+        [
+          6428,
+          4649
+        ],
+        [
+          6346,
+          4649
+        ],
+        [
+          4447,
+          4658
+        ],
+        [
+          4136,
+          4662
+        ],
+        [
+          2806,
+          4672
+        ],
+        [
+          2482,
+          4679
+        ],
+        [
+          2203,
+          4681
+        ]
+      ],
+      "evidence": "Named east segment with paired block fronts and rail interrupted ink near Ninth. At Tenth, four block corners carry the full-width junction.",
+      "continuation": "Joins Ninth at offset mouth, crosses railroad and Tenth, exits east.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "carpenter-east",
+          "evidence": "Two solid banks stop ~80 px early with no blocking feature; projected to paper just inside binding at (6429,4482) and (6428,4649)."
+        }
+      ],
+      "radius": 6,
+      "fixed_edges": [
+        1,
+        3,
+        5,
+        6,
+        7,
+        9,
+        11,
+        13
+      ]
+    },
+    {
+      "id": "n10",
+      "name": "North Tenth Street",
+      "polygon": [
+        [
+          4124,
+          3840
+        ],
+        [
+          4124,
+          3850
+        ],
+        [
+          4125,
+          4499
+        ],
+        [
+          4136,
+          4662
+        ],
+        [
+          4140,
+          5603
+        ],
+        [
+          4460,
+          5601
+        ],
+        [
+          4447,
+          4658
+        ],
+        [
+          4439,
+          4492
+        ],
+        [
+          4433,
+          3836
+        ]
+      ],
+      "evidence": "Named 55-foot route between pairs of blocks west and east, distinct from water main.",
+      "continuation": "Crosses Carpenter, runs to Market and reaches north divider; S. Tenth resumes at oblique Federal approach, not through the Caffrey frontage.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "tenth-north",
+          "evidence": "Project the slightly short west bank to the lower-panel border; east reaches same border. Endpoints (4124,3840) and (4433,3836)."
+        }
+      ],
+      "radius": 6,
+      "fixed_edges": [
+        0,
+        2,
+        4,
+        6,
+        8
+      ]
+    },
+    {
+      "id": "market",
+      "name": "Market Street",
+      "polygon": [
+        [
+          47,
+          5662
+        ],
+        [
+          220,
+          5659
+        ],
+        [
+          1872,
+          5630
+        ],
+        [
+          2211,
+          5626
+        ],
+        [
+          2865,
+          5621
+        ],
+        [
+          2918,
+          5620
+        ],
+        [
+          3285,
+          5618
+        ],
+        [
+          3624,
+          5603
+        ],
+        [
+          4140,
+          5603
+        ],
+        [
+          4460,
+          5601
+        ],
+        [
+          5919,
+          5578
+        ],
+        [
+          4045,
+          6023
+        ],
+        [
+          3553,
+          6030
+        ],
+        [
+          2304,
+          6051
+        ],
+        [
+          309,
+          6090
+        ],
+        [
+          47,
+          6095
+        ]
+      ],
+      "evidence": "70-foot marked street with solid frontages at hotel and blocks 125–128, with opposite bank continuing around block 131. Pipe merges with Federal pipe further east.",
+      "continuation": "Crosses rail, Ninth and Tenth; holds width through local breaks then converges with Federal at east. Median near hotel not included beyond the independent frontages.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "market-west",
+          "evidence": "Open west continuation along two solid frontage trends to paper (47,5662) and (47,6095)."
+        }
+      ],
+      "radius": 6,
+      "fixed_edges": [
+        0,
+        2,
+        4,
+        6,
+        8,
+        10,
+        11,
+        14,
+        15
+      ]
+    },
+    {
+      "id": "federal",
+      "name": "Federal Street",
+      "polygon": [
+        [
+          46,
+          7102
+        ],
+        [
+          328,
+          7027
+        ],
+        [
+          2304,
+          6501
+        ],
+        [
+          3559,
+          6155
+        ],
+        [
+          4045,
+          6023
+        ],
+        [
+          5919,
+          5578
+        ],
+        [
+          6312,
+          5469
+        ],
+        [
+          6423,
+          5438
+        ],
+        [
+          6421,
+          5829
+        ],
+        [
+          6295,
+          5861
+        ],
+        [
+          4616,
+          6292
+        ],
+        [
+          3942,
+          6457
+        ],
+        [
+          2304,
+          6904
+        ],
+        [
+          302,
+          7420
+        ],
+        [
+          45,
+          7489
+        ]
+      ],
+      "evidence": "65-foot diagonal with both street frontages, crossing railroad and feeding S. Tenth. At east end solid top frontage bends into Market; blue strip is behind the south street line.",
+      "continuation": "Keeps both street banks at rail and Tenth mouths. Carries joined Federal–Market width to east edge, and continues west to the paper.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "federal-west",
+          "evidence": "Extrapolated diagonal banks from near (328,7027) and (302,7420) to west edge (46,7102) and (45,7489)."
+        },
+        {
+          "id": "federal-market-east",
+          "evidence": "Paired upper and lower banks and centered pipe continue toward right binding; project from last bank ink (6312,5469)/(6295,5861) to east sheet edge (6423,5438)/(6421,5829)."
+        }
+      ],
+      "radius": 6,
+      "fixed_edges": [
+        0,
+        3,
+        4,
+        6,
+        7,
+        8,
+        10,
+        13,
+        14
+      ]
+    },
+    {
+      "id": "s10",
+      "name": "South Tenth Street",
+      "polygon": [
+        [
+          3942,
+          6457
+        ],
+        [
+          4048,
+          6610
+        ],
+        [
+          4350,
+          7116
+        ],
+        [
+          4434,
+          7241
+        ],
+        [
+          4580,
+          7454
+        ],
+        [
+          4648,
+          7552
+        ],
+        [
+          4898,
+          7555
+        ],
+        [
+          4878,
+          7456
+        ],
+        [
+          4728,
+          6773
+        ],
+        [
+          4719,
+          6758
+        ],
+        [
+          4616,
+          6292
+        ]
+      ],
+      "evidence": "Named street with building fronts on both sides, includes Camden & Atlantic tracks within the bank envelope; neither track nor dashed building annotation substitutes for frontage.",
+      "continuation": "Branches from Federal, meets rear passages from both blocks, tapers and continues between southern frontage endpoints to paper.",
+      "obstacles": [
+        "Fish Market detached building within wide north approach."
+      ],
+      "exits": [
+        {
+          "id": "south-tenth-south",
+          "evidence": "Extend the two converging frontage lines from (4580,7454) and (4878,7456) to paper at (4648,7552) and (4898,7555); tracks alone do not set width."
+        }
+      ],
+      "radius": 6,
+      "fixed_edges": [
+        0,
+        2,
+        4,
+        5,
+        6,
+        8,
+        10
+      ]
+    },
+    {
+      "id": "alley127",
+      "name": "Unnamed diagonal off South Tenth west side",
+      "polygon": [
+        [
+          3090,
+          7547
+        ],
+        [
+          3299,
+          7472
+        ],
+        [
+          4070,
+          7204
+        ],
+        [
+          4350,
+          7116
+        ],
+        [
+          4434,
+          7241
+        ],
+        [
+          4180,
+          7308
+        ],
+        [
+          3797,
+          7455
+        ],
+        [
+          3558,
+          7545
+        ]
+      ],
+      "evidence": "Two solid independent banks with dwelling frontages and distinct aligned mouth on S. Tenth. Not a dashed access or railroad.",
+      "continuation": "Leaves through south edge on southwest bearing.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "block127-south",
+          "evidence": "Project southwest bank directions from (3299,7472) and (3797,7455) to south paper at (3090,7547) and (3558,7545)."
+        }
+      ],
+      "radius": 5,
+      "fixed_edges": [
+        0,
+        3,
+        6,
+        7
+      ]
+    },
+    {
+      "id": "alley132",
+      "name": "Unnamed rear alley east of South Tenth",
+      "polygon": [
+        [
+          4719,
+          6758
+        ],
+        [
+          6342,
+          6350
+        ],
+        [
+          6420,
+          6330
+        ],
+        [
+          6419,
+          6364
+        ],
+        [
+          6281,
+          6399
+        ],
+        [
+          5175,
+          6680
+        ],
+        [
+          5151,
+          6687
+        ],
+        [
+          4723,
+          6775
+        ]
+      ],
+      "evidence": "Long solid paired rear banks behind Federal frontage, connecting at S. Tenth with their own alignment. Not dashed or railroad. The southward offshoot by the parcel line has uncertain continuation.",
+      "continuation": "Open to east; extends paired bank directions through the short unprinted ends.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "block132-east",
+          "evidence": "Continue the two separately visible solid banks, preserving their slight divergence, to east paper edge at (6420,6330) and (6419,6364), excluding binding."
+        }
+      ],
+      "radius": 4,
+      "fixed_edges": [
+        1,
+        2,
+        3,
+        5,
+        7
+      ]
+    },
+    {
+      "id": "sfront",
+      "name": "South Front Street",
+      "polygon": [
+        [
+          5990,
+          4
+        ],
+        [
+          5995,
+          27
+        ],
+        [
+          6367,
+          1901
+        ],
+        [
+          6439,
+          2263
+        ],
+        [
+          6440,
+          1790
+        ],
+        [
+          6441,
+          1270
+        ],
+        [
+          6361,
+          844
+        ],
+        [
+          6205,
+          27
+        ],
+        [
+          6201,
+          4
+        ]
+      ],
+      "evidence": "Named street alongside shipyard, with long solid yard bank and opposite parallel solid lines in the north; dashed water pipe is interior. Banks approach the right side obliquely and no dead-end cap or obstruction is shown.",
+      "continuation": "Preserve observed width to the north edge; continue each solid outer line in its own direction until intersecting east paper, clipping the narrowing visible street to the edge.",
+      "obstacles": [],
+      "exits": [
+        {
+          "id": "front-north",
+          "evidence": "Short north projection from both supported banks to (5990,4) and (6201,4)."
+        },
+        {
+          "id": "front-east",
+          "evidence": "Native crop shows blank continuation within paper between the solid-bank endpoints and right edge. Outer east bank projects to (6441,1270); long west bank projects from (6367,1901) to (6439,2263), with cap following edge through (6440,1790)."
+        }
+      ],
+      "radius": 5,
+      "fixed_edges": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8
+      ]
+    }
+  ],
+  "exclusions": [
+    {
+      "polygon": [
+        [
+          2127,
+          3279
+        ],
+        [
+          2180,
+          3279
+        ],
+        [
+          2182,
+          3325
+        ],
+        [
+          2297,
+          3324
+        ],
+        [
+          2297,
+          3383
+        ],
+        [
+          2128,
+          3386
+        ]
+      ],
+      "radius": 0,
+      "evidence": "Yellow outlined projection of no. 822 wraps around the corner into the mapped street footprint."
+    },
+    {
+      "polygon": [
+        [
+          4179,
+          6415
+        ],
+        [
+          4264,
+          6399
+        ],
+        [
+          4285,
+          6542
+        ],
+        [
+          4254,
+          6549
+        ]
+      ],
+      "radius": 4,
+      "evidence": "Colored detached Fish Market structure visible inside the South Tenth approach; retain street around it."
+    },
+    {
+      "polygon": [
+        [
+          3639,
+          6068
+        ],
+        [
+          3687,
+          6044
+        ],
+        [
+          3710,
+          6084
+        ],
+        [
+          3659,
+          6108
+        ]
+      ],
+      "radius": 3,
+      "evidence": "Small detached yellow structure in the area between the hotel and the rail crossing; not street surface."
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "block132-south-branch",
+      "evidence": "At about (5165,6684), thin lines lead toward the dwelling lots but one turns along an enclosing parcel edge; no supported independent continuation or far mouth. No branch polygon."
+    },
+    {
+      "id": "block132-railside-frontage",
+      "evidence": "Lettered row in southeast block faces open strip by Pennsylvania RR, with no independently supported second street bank or joined street mouth. Not traced."
+    }
+  ],
+  "tiles": {
+    "x0_y0": {
+      "roads": [
+        "broadway",
+        "pine",
+        "welsh",
+        "division",
+        "john"
+      ],
+      "observation": "Broadway upper bank (98,816)-(504,852) then (808,866)-(1942,945) then (2170,964); lower (98,1176)-(504,1215), (813,1243)-(1925,1309), then (2170,1332). Pine west x504 from north to Broadway and x504 y1215 to x515 y2112; east x790 y44 to x808 y866 and x813 y1243 to x834 y2112. Welsh solid banks (834,2016)-(1930,1993) and (836,2101)-(1936,2074) connect Pine to Division. Division west x1942 then 1925-1930 before Welsh; east ~2160-2171. John potential upper-edge corridor along slanted line starting (861,43).",
+      "nonroad": "Dwelling footprints, block interiors, hydrants; paired dashed Broadway and Pine ink is labeled water pipe.",
+      "edge": "NW paper at x~50 y~5; Broadway west supported to x~98 then projects to paper; Pine north at x~504 and ~790 projects ~50 px to paper. John north bank not evident here."
+    },
+    "x0_y2112": {
+      "roads": [
+        "pine",
+        "division",
+        "s5",
+        "n9"
+      ],
+      "observation": "Pine west (515,2112)-(538,3363), east (834,2112)-(874,3355), southern continuation flanked by (545,3716) and (887,3707). Division west (1936,2112)-(1955,3330), east ~2172; south continuation starts near (1968,3693)/(2173,3684). S5 north bank (122,3369)-(538,3363), (874,3355)-(1955,3330), resumes ~2180; south (126,3717)-(545,3716), (887,3707)-(1968,3693), then ~2173. N9 west begins near (1848,3916) and east visible around (2078,3864), interrupted locally by railroad, continue to lower panel edge if confirmed.",
+      "nonroad": "Cammers Court separate dashed access off Pine, retain full Pine bank; map-face SEE SHEET boxes south of S5; detached lower map railroad and fields. Compass is not a street.",
+      "edge": "West paper x~48; S5 west mouth at y~3369 to 3719; Pine and Division exit upper panel at thin border y~3816 to 3805, between SEE SHEET lettering blocks."
+    },
+    "x0_y4224": {
+      "roads": [
+        "carpenter_w",
+        "n9",
+        "market"
+      ],
+      "observation": "West Carpenter solid banks (214,4753)-(1855,4725) and (205,4893)-(1859,4869). N9 60 ft: west upper x1855, lower (1859,4869)-(1872,5630); east upper x2092 at (2092,4523), lower (2203,4680)-(2211,5626). Market 70 ft upper (220,5659)-(1872,5630), (2211,5626) onward; lower (309,6091) to x2304 y~6051.",
+      "nonroad": "Vacant fields and block interiors; water-pipe centerlines not banks.",
+      "edge": "West paper x~47. Carpenter west bank strokes start x~205 and 214, Market west at x~220 and 309, both open to paper."
+    },
+    "x0_y5346": {
+      "roads": [
+        "market",
+        "federal",
+        "n9"
+      ],
+      "observation": "Market repeats upper (220,5659)-(1872,5630), east at (2211,5626), lower (309,6090)-(2304,6052). Federal 65 ft upper (328,7027)-(2304,6501), lower (302,7420)-(2304,6904), clear street extending west. Ninth terminates into Market, no continuation across triangular block 126.",
+      "nonroad": "Interior buildings and lots, pipe and hydrant on Federal, paper beyond molded corner is background.",
+      "edge": "West paper x~47; Market extends to y~5661 and 6095; Federal west exits at about y7100–7485, south of that is folded corner and scan backing. No south mouth in this tile."
+    },
+    "x2112_y0": {
+      "roads": [
+        "john",
+        "division",
+        "broadway",
+        "coates"
+      ],
+      "observation": "John south bank (2160,133)-(2678,136). Broadway north (2170,964)-(2665,1001), south (2170,1332)-(2677,1367). Division east bank (2160,133)-(2170,964) and (2170,1332)-(2175,2112). Coates east from Division between (2175,2112)-(2673,2106) and (2175,2197)-(2672,2191).",
+      "nonroad": "Heavy separator, Delaware River, blue dock perimeter, shipyard shed and compass.",
+      "edge": "Top paper y~6. John represented only by strip from top paper to south bank; John, Broadway and Coates reach vertical panel frame x~2678, not the river panel; Broadway bank endpoints near (2665,1001)/(2677,1367), Coates near (2673,2106)/(2672,2191)."
+    },
+    "x2112_y5346": {
+      "roads": [
+        "n9",
+        "n10",
+        "s10",
+        "market",
+        "federal",
+        "alley127"
+      ],
+      "observation": "Market upper (2211,5626)-(3285,5618), restart (3624,5603)-(4140,5603); south ends on hotel at (3553,6030). Federal north bank to hotel corner (3559,6155), south to (3942,6457). S10 west rail-side building frontage from (3942,6457) to (4350,7120); unnamed diagonal upper around (3299,7472)-(4350,7120), lower around (3797,7455)-(4416,7232), both trending southwest out of sheet. Market/Federal crossing width supported on each side of rail; trace banks across rail, not rails outside crossing.",
+      "nonroad": "Railroad tracks independent of street and compass ray; detached shed (3675,6078) and Fish Market around (4250,6480), not drivable surface.",
+      "edge": "South paper y~7540. Unnamed diagonal near block 127 has two solid lines and faces S10; offset bank ends before bottom so evaluate visible south mouth. S10 end just outside tile to east."
+    },
+    "x4146_y0": {
+      "roads": [
+        "sfront"
+      ],
+      "observation": "S Front left bank (5996,28) to (6368,1902), near straight. Right candidate curb (6218,27) to (6360,845) or (6375,960); paired dashed pipe lies between. Determine whether mapped width continues around fading opposing bank through actual sheet edge or terminates.",
+      "nonroad": "Map number, title cartouche, shipyard buildings and apron, dock and water-pipe line.",
+      "edge": "NE paper y~5 x~6446 along top, recedes leftward lower. S Front north mouth at x~5990 to ~6210; south end near east edge is ambiguous where parallel ink stops before left bank and blank narrows. Native detail needed."
+    },
+    "x4146_y2112": {
+      "roads": [
+        "n10"
+      ],
+      "observation": "N10 east bank (4433,3837) through (4437,4416); pipe x~4307; west bank lies west of this tile near x4124. Upper half no roads.",
+      "nonroad": "Industrial shipyard and foundry, colored waterfront edge, river, scale fragment and vacant land; south continuation of S Front not drawn into here.",
+      "edge": "East paper at x~6440 beside binding, no upper-panel street mouths here. Interior thick separator at y~3832; lower panel N10 north mouth bank x~4433 meets border there."
+    },
+    "x4146_y4224": {
+      "roads": [
+        "carpenter_e",
+        "n10",
+        "market",
+        "federal",
+        "s10",
+        "alley132"
+      ],
+      "observation": "Carpenter E upper (4439,4492)-(6352,4482), lower (4447,4658)-(6346,4649). N10 east bank x4439 north and (4447,4658)-(4460,5601) south. Market upper from (4460,5601) to (5919,5579) bends into Federal's upper (6312,5469). Federal lower (4616,6292)-(6295,5861). Market's south bank must be inferred from hotel to convergence with Federal, leaving the documented frontage widths intact. S10 east starts at (4616,6292).",
+      "nonroad": "Rear lots and Caffrey structures; blue strip just behind the solid Federal frontage is part of building projection, not a second bank or water crossing. Dashed pipe junction marks Market blending into Federal.",
+      "edge": "East paper ends at x~6424–6429 inside dark binding. Carpenter ends ink at (6352,4482)/(6346,4649), clear open mouth to paper. Federal/Market combined east mouth from (6312,5469) and (6295,5861) running ENE to paper."
+    },
+    "x4146_y5346": {
+      "roads": [
+        "n10",
+        "market",
+        "federal",
+        "s10",
+        "alley127",
+        "alley132"
+      ],
+      "observation": "S10 east (4616,6292) to (4878,7455), west block 127 frontage near (4304,7118), then southern dwelling frontage (4434,7241)-(4580,7454) appears to turn or shift. Block 132 narrow solid paired rear alley mouths (4719,6753)/(4724,6774) and lines reaching (6342,6350)/(6279,6400), plus thin side branch southwest of junction near (5165,6676) appears solely parcel outline (second line/order needs detail).",
+      "nonroad": "Pennsylvania RR at SE separate from street, blue railroad depot, stamp and pencil marks, open lots and scan backing.",
+      "edge": "SE binding around x6402–6426 and south paper y~7557–7574. Federal and narrow solid alley have eastward frontage trajectories; S10 approaches south edge beside railroad depot, need classify tapered termination vs exit."
+    },
+    "x2112_y2112": {
+      "roads": [
+        "coates",
+        "division",
+        "s5",
+        "n10"
+      ],
+      "observation": "Coates south (2172,2197)-(2672,2191); Division east (2172,2197)-(2182,3325) before corner annex, S5 north (2182,3325)-(2672,3319), south (2173,3684)-(2671,3680). Annex approximate (2128,3280)-(2180,3280)-(2182,3325)-(2298,3325)-(2298,3383)-(2128,3386). N10 west x4124 from (4124,3850) toward Carpenter.",
+      "nonroad": "Scale, river, docks, shipyard, panel border, NO.15 box, open fields. Yellow annex at no. 822 projects into Division/S5 beyond masonry frontage.",
+      "edge": "Upper west panel cut at x~2678, S5 open at same border (y~3321 to ~3682); lower map N10 west bank stops just ~8 px from thin border y~3850."
+    },
+    "x2112_y4224": {
+      "roads": [
+        "carpenter_e",
+        "n9",
+        "n10",
+        "market",
+        "federal",
+        "s10"
+      ],
+      "observation": "Carpenter E north (2092,4523) to (2387,4521), resumes (2665,4516)-(4125,4499); south (2203,4681)-(2482,4679), resumes (2806,4672)-(4136,4662). At N9 east bank south runs (2203,4681)-(2211,5626). N10 west nominal (4125,4499) and (4136,4662)-(4140,5603). Market north across railroad (3285,5618)-(3624,5603), with compass break near x2870; south at (3553,6030), then inferred east to Federal. Federal north to (3559,6155), southern corner (3942,6457).",
+      "nonroad": "Compass, railroad ROW between crossings, building courtyards, detached sheds, water mains.",
+      "edge": "Interior tile; no outer mouths. Railroad splits local bank ink but does not terminate Carpenter or Market."
+    }
+  }
+}
