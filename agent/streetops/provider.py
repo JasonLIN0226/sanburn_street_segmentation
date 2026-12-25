@@ -222,7 +222,7 @@ class Gateway:
 
     def _prepare(self, step, body, content, max_tokens):
         session = self.session
-        if session and step == "sheet.1.0" and session.parent:
+        if session and session.parent and step.startswith("sheet.") and step.endswith(".0"):
             extra, allowance = session.parent.followup(body)
             amount = preflight(allowance, max_tokens)
             self.store.trace(
@@ -408,7 +408,7 @@ class Gateway:
                         "Charge exceeded preflight. Inference disabled for this ledger."
                     )
                 self.store.check(self.job, self.token)
-                if session and step == "sheet.0.0" and name == "view_source_details":
+                if session and name == "view_source_details":
                     session.parent = Parent.capture(body, obj, calls[0], usage)
                 elif session:
                     session.close()

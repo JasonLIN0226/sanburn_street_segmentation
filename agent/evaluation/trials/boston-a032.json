@@ -1,0 +1,24 @@
+{
+  "id": "boston-a032",
+  "name": "A03.2",
+  "workflow": "15f394937b45e2fb20b143a8209e35249afe2187f0eb3a1f0c9127d40cd68a19",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "mode": "initial",
+  "route": "compact",
+  "transport": "websocket",
+  "surface": true,
+  "prompt_sha256": "398df20f58ebb85ef82470cb62250acf0b22041844b06b43c5971bd88a4f0d48",
+  "sample": [
+    "13L",
+    "13R",
+    "14R"
+  ],
+  "scope": "Boston 1885, selected after A03.1 error analysis. Same scans, one submission per sheet. Development only.",
+  "baseline": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+  "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+  "goal": "Deliver all three, improve average IoU and BF15 vs A03.1, reduce total large-disagreement area and spend less than the archived three runs. Report individual regressions and cost vs both baselines.",
+  "cap_usd_per_sheet": 1.4,
+  "max_rounds": 4,
+  "max_crops_per_round": 4
+}

@@ -352,3 +352,105 @@ def test_transport_defaults_and_safe_pilot_labels(monkeypatch):
     assert trial_label({"actor": "pilot", "idem": "ny2-a03-ws"}) == "A03.1"
     assert trial_label({"actor": "test", "idem": "ny2-a03-ws"}) is None
     assert trial_label({"actor": "pilot", "idem": "private"}) is None
+
+
+@pytest.mark.parametrize(
+    ("tiles", "rounds"),
+    [(1, 1), (4, 1), (5, 2), (8, 2), (9, 4), (12, 4)],
+)
+def test_detail_rounds_scale_with_sheet(tiles, rounds):
+    from streetops.agent import detail_limit
+
+    assert detail_limit(tiles) == rounds
+    for invalid in (0, 13):
+        with pytest.raises(ValueError, match="window budget"):
+            detail_limit(invalid)
+
+
+def test_geometry_policy_matches_available_tools():
+    from streetops.agent import policy
+
+    compact = policy("compact")
+    assert "record_sheet" in compact and "submit_roads" not in compact
+    assert "submit_roads" in policy("plan") and "record_sheet" not in policy("plan")
+    for text in (compact, policy("plan")):
+        assert "entire gap" in text and "printed bank ink alone" in text
+        assert "independent street evidence" in text and "panel boundary" in text
+        assert "fixed_edges" in text and "N-1" in text
+
+
+@pytest.fixture
+def large_case(case, monkeypatch):
+    # Exercise the real compact loop, session, ledger and renderer with a small raster.
+    import streetops.agent as agent
+
+    monkeypatch.setattr(agent, "detail_limit", lambda _: 4)
+    original = completed
+
+    def scripted(inventory, action):
+        if not action.startswith("look"):
+            return original(inventory, action)
+        i = int(action[-1])
+        proposal = original(inventory, "crop")
+        proposal["id"] = f"resp_private_{i}"
+        call = proposal["output"][0]
+        call["call_id"] = f"call_private_{i}"
+        regions = json.loads(call["arguments"])["regions"]
+        for r in regions:
+            r["box"][0] += 10 * i
+        call["arguments"] = json.dumps({"regions": regions})
+        return proposal
+
+    monkeypatch.setitem(globals(), "completed", scripted)
+    return case
+
+
+def test_four_round_chain_rotates_parent_and_never_resends_tiles(large_case):
+    case = large_case
+    row = case.run(["look0", "look1", "look2", "look3", "sheet"], cap=2 * USD)
+    assert row["state"] == "review" and row["metrics"]["trajectory_pass"]
+    assert row["metrics"]["transport"]["continuations"] == 4
+    assert len(case.http) == case.opens == 1
+    first, *rest = case.ws.sent
+    assert len(rest) == 4
+    assert [v["data"]["remaining"] for v in row["events"] if v["kind"] == "details"] == [3, 2, 1, 0]
+    for i, frame in enumerate(rest):
+        assert frame["previous_response_id"] == f"resp_private_{i}"
+        assert frame["tools"] == first["tools"]
+        assert (frame["tool_choice"] == "required") == (i < 3)
+        (out,) = frame["input"]
+        assert out["call_id"] == f"call_private_{i}"
+        assert len(out["output"]) == 8
+        captions = [json.loads(x["text"]) for x in out["output"][::2]]
+        assert [x["box"][0] for x in captions] == [10 * i + j for j in range(4)]
+        assert all(x["detail_rounds_remaining"] == 3 - i for x in captions)
+    assert not row["pending_usd"]
+
+
+def test_more_rounds_are_optional(large_case):
+    row = large_case.run(["look0", "sheet"])
+    assert row["state"] == "review" and row["requests"] == 2
+
+
+def test_duplicate_in_later_round_does_not_send_the_same_crops_twice(large_case):
+    row = large_case.run(["look0", "look0"], fallback=["sheet"])
+    assert row["state"] == "review" and row["metrics"]["rejected_tool_arguments"] == 1
+    assert row["metrics"]["transport"]["continuations"] == 1
+    assert len([v for v in row["events"] if v["kind"] == "details"]) == 1
+    correction = large_case.http[-1][1]["input"][1]["content"]
+    assert "Duplicate detail request" in correction[-1]["text"]
+    assert sum(x["type"] == "input_image" for x in correction) == 6
+
+
+def test_missing_later_parent_rebuilds_all_evidence(large_case):
+    row = large_case.run(["look0", "look1", "missing"], fallback=["sheet"], cap=2 * USD)
+    assert row["state"] == "review" and not row["pending_usd"]
+    fallback = large_case.http[-1][1]
+    assert "previous_response_id" not in fallback
+    assert sum(t["type"] == "input_image" for t in fallback["input"][1]["content"]) == 10
+
+
+def test_loss_after_two_rounds_preserves_reservation(large_case):
+    row = large_case.run(["look0", "look1", "lost"], cap=2 * USD)
+    assert row["state"] == "needs_check" and row["pending_usd"] > 0
+    assert len(large_case.http) == 1 and len(large_case.ws.sent) == 3

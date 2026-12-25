@@ -1,4 +1,4 @@
-"""A single compact sheet and its optional detail turn on one Responses socket."""
+"""One compact sheet with a bounded chain of detail turns on a Responses socket."""
 
 from __future__ import annotations
 

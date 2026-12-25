@@ -61,8 +61,15 @@ def valid_issues(issues, size):
 
 
 def policy(name):
-    parts = ("streets", "compact", "plan") if name == "compact" else ("streets", name)
+    parts = ("streets", name, "geometry") if name in ("compact", "plan") else ("streets", name)
     return "\n\n".join((ROOT / "policy" / (n + ".txt")).read_text().strip() for n in parts)
+
+
+def detail_limit(tile_count):
+    """Bound extra views by sheet size. A clear sheet may finish on the first turn."""
+    if not 1 <= tile_count <= 12:
+        raise ValueError("Compact route window budget")
+    return 1 if tile_count <= 4 else 2 if tile_count <= 8 else 4
 
 
 class VisionAgent:
@@ -314,11 +321,19 @@ class VisionAgent:
 
     def compact(self):
         """Read up to 12 source windows once in context. Keep the same business validators."""
-        if not 1 <= len(self.tiles) <= 12:
-            raise ValueError("Compact route window budget")
+        rounds = detail_limit(len(self.tiles))
         self.log("stage", {"batch": 1, "total": 1, "route": "compact"}, "observe")
         ids = [t["id"] for t in self.tiles]
-        content = [*self.index, text({"required_ids": ids, "native_wh": list(self.source.size)})]
+        content = [
+            *self.index,
+            text(
+                {
+                    "required_ids": ids,
+                    "native_wh": list(self.source.size),
+                    "detail_rounds_remaining": rounds,
+                }
+            ),
+        ]
         for tile in self.tiles:
             content.extend(pixels(self.source.crop(tile["box"]), tile))
         content.append(
@@ -335,18 +350,34 @@ class VisionAgent:
                 for region in value.regions:
                     validate_box(region.box, self.source.size, crop=True)
                 boxes = [tuple(x.box) for x in value.regions]
-                if len(set(boxes)) != len(boxes):
-                    raise ValueError("Duplicate detail request")
+                if len(set(boxes)) != len(boxes) or self.requested.intersection(boxes):
+                    raise ValueError("Duplicate detail request. Use the views already provided.")
             else:
                 check_plan(value.plan, value.observations, self.source.size)
 
-        for i in range(2):
-            names = ["record_sheet", "view_source_details"] if i == 0 else ["record_sheet"]
-            value = self.call(f"sheet.{i}", "compact", content, names, 14336, validate)
+        for i in range(rounds + 1):
+            names = ["record_sheet", "view_source_details"] if i < rounds else ["record_sheet"]
+            output_limit = 18432 if len(self.tiles) > 8 else 14336
+            value = self.call(f"sheet.{i}", "compact", content, names, output_limit, validate)
             if isinstance(value, Details):
-                self.log("details", {"regions": [r.box for r in value.regions]})
+                remaining = rounds - i - 1
+                self.log(
+                    "details",
+                    {
+                        "round": i + 1,
+                        "remaining": remaining,
+                        "regions": [r.box for r in value.regions],
+                    },
+                )
                 for r in value.regions:
-                    content.extend(pixels(self.source.crop(r.box), r.model_dump()))
+                    self.requested.add(tuple(r.box))
+                    crop = self.source.crop(r.box)
+                    caption = dict(
+                        r.model_dump(),
+                        native_crop_wh=list(crop.size),
+                        detail_rounds_remaining=remaining,
+                    )
+                    content.extend(pixels(crop, caption))
                 continue
             draft_ids = {rid for n in value.observations for rid in n.roads}
             extra = sum(x.id not in draft_ids for x in value.plan.dismissed)

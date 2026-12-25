@@ -234,7 +234,10 @@ def check_plan(plan: Plan, notes: list[Observation], size: tuple[int, int]) -> d
         if len(set(road.fixed_edges)) != len(road.fixed_edges) or any(
             i < 0 or i >= len(road.polygon) for i in road.fixed_edges
         ):
-            raise ValueError(f"Invalid fixed_edges for {road.id}")
+            raise ValueError(
+                f"Invalid fixed_edges for {road.id}. Use distinct indices from 0 to "
+                f"{len(road.polygon) - 1} for this polygon. Recheck the intended segments."
+            )
         fixed_count += len(road.fixed_edges)
     if fixed_count > 1400 or sum(len(r.exits) for r in plan.roads) > 240:
         raise ValueError("Excessive junction or exit workload")
