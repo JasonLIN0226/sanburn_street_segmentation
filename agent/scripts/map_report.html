@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>StreetOps · New York 2 模型评估</title>
+<style>
+:root{--bg:#f5f6f1;--ink:#1b382f;--soft:#586e68;--line:#d9e1d9;--green:#0b6354;--warm:#a34827;--tint:#e4f1e6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+header{background:#123b35;color:white;padding:16px 0}
+.wrap{max-width:1330px;margin:0 auto;padding:0 36px}
+.row,header .wrap,.label{display:flex;align-items:center;gap:14px}
+header .wrap{justify-content:space-between}
+.logo{font-size:20px;font-weight:680;letter-spacing:-.7px;gap:10px}
+.logo svg{height:30px;width:30px}
+header small{letter-spacing:1px;color:#cfe3d5}
+small,.kicker{font-size:11px;font-weight:600;letter-spacing:1.6px;color:var(--green)}
+h1,h2,h3,p{margin:0}
+h1{font-size:30px;line-height:1.35;letter-spacing:-.7px;margin:6px 0}
+h2{font-size:18px;letter-spacing:-.4px;margin-bottom:4px}
+h3{font-size:15px}
+p{font-size:13px;color:var(--soft)}
+.intro{display:flex;align-items:end;justify-content:space-between;gap:18px;margin:28px 0 22px}
+.pill{font-size:12px;border-radius:26px;background:#f9eacc;color:#865022;padding:6px 12px;white-space:nowrap;font-weight:570}
+.board{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);gap:18px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 6px #132d2104;overflow:hidden;min-width:0}
+#preview{background:#e8ede8;min-height:340px;height:min(65vh,700px);padding:12px;display:flex;align-items:center;justify-content:center}
+canvas{max-width:100%;max-height:100%;box-shadow:0 3px 10px #09221c21;object-fit:contain}
+.panel{padding:20px 22px}
+.top{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:15px 18px;flex-wrap:wrap}
+select,button,input{font:inherit;color:inherit;cursor:pointer}
+select,button{border:1px solid #d4dfd9;background:#fff;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:550}
+button:hover,select:hover{background:#f6f8f5}
+button.active{color:white;background:var(--green);border-color:var(--green)}
+button:focus-visible,select:focus-visible{outline:3px solid #92c3b2}
+#picks,.seg,.legend{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.legend{gap:14px;font-size:12px;color:var(--soft);justify-content:center}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend span:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--hue)}
+#caption{font-size:12px;text-align:center;margin-top:12px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}
+.stat{padding:12px 14px;border-radius:10px;background:#f3f6f2;border:1px solid #e8ede7}
+.stat span{font-size:12px;color:var(--soft)}
+.stat b{display:block;font-size:25px;letter-spacing:-.5px;line-height:1.5}
+.stat strong{font-size:12px;font-weight:540;color:var(--soft)}
+.stat strong.better{color:var(--green)}.stat strong.worse{color:var(--warm)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+table td,table th{border-bottom:1px solid #e5ebe6;padding:7px 6px;white-space:nowrap;text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--soft);font-weight:580}
+.focus{background:#eef7ef;color:#155443;font-weight:600}
+#context{margin-top:14px;padding:12px;background:#f3f6f2;border-radius:8px;color:#3e5b53;font-size:12px}
+footer{margin:20px 0 36px}
+details{font-size:13px}
+summary{font-weight:620;cursor:pointer}
+details p{margin-top:10px}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+#bands{margin-top:10px}
+#ink{margin:10px 0}
+.muted{color:var(--soft)}
+.hscroll{overflow-x:auto;max-width:100%}
+#rate{accent-color:var(--green);width:80px}
+.range{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--soft)}
+.rule{margin-top:12px;font-size:12px;line-height:1.7}
+@media (max-width:1050px){.wrap{padding:0 20px}.panel{padding:16px}.board{grid-template-columns:.95fr 1fr}.top{padding:12px}.cards{gap:8px}.stat b{font-size:21px}.stat{padding:9px}table td,table th{padding:7px 4px}}
+@media (max-width:850px){.board,.details{grid-template-columns:1fr}.wrap{padding:0 14px}.intro{flex-wrap:wrap;gap:10px;margin:20px 0 15px}.intro h1{font-size:25px}.logo{font-size:18px}header small{font-size:10px}#preview{height:57vh}.cards{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="row logo"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="9" fill="#c0efac"/><path d="m6 9 7-2v9l-7 3zm10-2 6 3v6l-6-1zm9 3 5-2v10l-5-1zM6 22l7-3v8l-7 2zm10-4 6 1v10l-6-3zm9 2 5 1v6l-5 2z" fill="#153a33"/></svg>StreetOps</div><small>LOCAL EVALUATION &nbsp; / &nbsp; 2026.12.25</small></div></header>
+<main class="wrap">
+<section class="intro"><div><div class="kicker">SANBORN ARCHIVE &nbsp; / &nbsp; NEW YORK 02</div><h1>纽约 2 号图的街道标注评估</h1><p>同一张 5,780 × 8,268 扫描图、同一份人工参考、同一模型与推理强度。比较各版本未经人工编辑的首稿。</p></div><div class="pill">开发集 · 1 张 · 等待人工复核</div></section>
+<div class="board">
+<section class="card">
+ <div class="top"><div id="picks"></div><select aria-label="查看区域" id="area"><option value="0">完整图幅</option><option value="1">误差区 1</option><option value="2">误差区 2</option><option value="3">误差区 3</option></select></div>
+ <div id="preview"><canvas aria-label="误差空间分布图"></canvas></div>
+ <div class="top"><div class="seg"><button data-layer="diff" class="active">差异</button><button data-layer="pred">预测</button><button data-layer="truth">人工</button><button data-layer="source">原图</button></div><label class="range">透明度<input type="range" aria-label="透明度" id="rate" min="0" max="100" value="80"></label></div>
+ <div style="padding:0 16px 16px"><div class="legend" id="legend"></div><p id="caption"></p></div>
+</section>
+<section class="card panel">
+ <h2 id="heading"></h2><p>所有卡片均按整张原图计分，差值相对历史版本。</p>
+ <div class="cards" id="cards"></div>
+ <div class="hscroll"><table id="scores"></table></div>
+ <div id="context"></div>
+ <p class="rule">费用为标准价下的 token 用量估算。历史时长是原执行日志的整轮耗时，不含准备。新版本时长从入队到生成可审稿。两种计时范围有差异。</p>
+</section>
+</div>
+<footer class="card panel">
+ <div class="details">
+ <div><h2>边界容差与图幅出口</h2><p>边界 F1 按原始像素计算。四条 400 px 边带可能重叠，分开用于诊断。空参考区域的 IoU 留空。</p>
+ <div class="hscroll"><table id="bands"></table></div></div>
+ <div><h2>怎样读这份对照</h2><p>人工参考是历史 LabelMe 原生掩码，已和配套 PNG 逐像素核对。它没有独立盲标证明。模型不能访问参考文件，图幅已经参与系统开发。</p>
+ <p class="rule">误差区由最新版本的 FP 与 FN 总像素数选出。在 960 × 960 网格中按错误量排序，取互不重叠的前三块。所有版本看同一位置。全图显示为采样预览，局部图使用原生像素。</p>
+ <p id="ink"></p>
+ <details><summary>判定和计费规则</summary><p>若 IoU 下降超过 0.005，或 5 px 边界 F1 下降超过 0.01，该方案不满足试点像素要求。这两项均通过仍需要审核严重路口、出口与空图缺陷。旧版费用按保留的原始用量以同一价目重算。未计人工和硬件。</p><p>试点不估计 P95、泛化能力或人工节省比例。完整评估矩阵及行业来源见项目 evaluation 与 docs 目录。</p></details></div>
+ </div>
+</footer>
+</main>
+<script type="application/json" id="data">__REPORT_DATA__</script>
+<script>
+"use strict";
+const q=s=>document.querySelector(s),raw=JSON.parse(q("#data").textContent);
+const {arms,regions,frames}=raw;
+let ix=arms.length-1,which=0,layer="diff",version=0;
+const table=(names,rows)=>"<thead><tr><th>指标</th>"+names.map((name,i)=>'<th class="'+(i===ix?'focus':'')+'">'+name+"</th>").join("")+"</tr></thead><tbody>"+rows.map(([label,fn])=>"<tr><td>"+label+"</td>"+arms.map((a,i)=>'<td class="'+(i===ix?'focus':'')+'">'+fn(a,i)+"</td>").join("")+"</tr>").join("")+"</tbody>";
+const score=(v,d=4)=>v==null?"—":v.toFixed(d),n=x=>x.toLocaleString("en-US"),usd=x=>"$"+x.toFixed(4),pct=x=>(x*100).toFixed(1)+"%",s=x=>x.toFixed(1)+" s";
+const names=arms.map((a,i)=>i?a.id.split("-").at(-1).toUpperCase():"历史版");
+const image=src=>new Promise((resolve,reject)=>{let i=new Image;i.onload=()=>resolve(i);i.onerror=reject;i.src=src});
+const offscreen=(img,w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");ctx.drawImage(img,0,0);return ctx.getImageData(0,0,w,h).data}
+let curr=null;
+async function draw(){
+ const v=++version,f=frames[which],k=which+"-"+ix;
+ const canvas=q("canvas"),ctx=canvas.getContext("2d");
+ if(curr?.k!==k){
+   const [source,truth,model]=await Promise.all([image(f.source),image(f.truth),image(f.masks[ix])]);
+   if(v!==version)return;
+   const [w,h]=f.wh;canvas.width=w;canvas.height=h;
+   curr={k,source,truth:offscreen(truth,w,h),mask:offscreen(model,w,h)};
+ }
+ const {source,truth,mask}=curr;
+ ctx.drawImage(source,0,0);
+ const rate=Number(q("#rate").value)/100;
+ const palette=layer==="diff"?[[0,0,0,0],[249,81,54,1],[24,78,232,1],[9,140,131,.34]]:[[0,0,0,0],[4,134,186,.7],[9,140,131,.7],[9,140,131,.7]];
+ if(layer!=="source"){
+  const overlay=ctx.createImageData(canvas.width,canvas.height),a=overlay.data;
+  for(let i=0;i<a.length;i+=4){
+    const t=truth[i]>127,m=mask[i]>127;
+    const idx=layer==="diff"?(m?1:0)+(t?2:0):layer==="truth"?(t?2:0):(m?1:0);
+    if(!idx)continue;
+    const c=palette[idx];a[i]=c[0];a[i+1]=c[1];a[i+2]=c[2];a[i+3]=255*c[3]*rate;
+  }
+  const c=document.createElement("canvas");c.width=canvas.width;c.height=canvas.height;
+  c.getContext("2d").putImageData(overlay,0,0);ctx.drawImage(c,0,0);
+ }
+ q("#rate").disabled=layer==="source";
+ q("#legend").innerHTML=(layer==="diff"?[["#12a091","街道重合"],["#f95136","多涂 FP"],["#184ee8","漏涂 FN"]]:layer==="pred"?[["#0486ba","模型预测"]]:layer==="truth"?[["#098c83","人工参考"]]:[]).map(([h,v])=>'<span style="--hue:'+h+'">'+v+"</span>").join("");
+ q("#caption").textContent=which?("原图范围 ["+f.box.join(", ")+"] · 本区误差 "+n(regions[which-1].errors[ix])+" 像素"):"完整图幅预览 · 选择误差区查看原始分辨率";
+}
+function summary(){
+ const a=arms[ix],b=arms[0];
+ const change=(v,old,format,asc,relative=false)=>{
+  if(!ix)return '<strong>对照基线</strong>';
+  let delta=relative?v/old-1:v-old;
+  let k=delta===0?"":(delta>0)===asc?"better":"worse";
+  return '<strong class="'+k+'">'+(delta>0?"+":"")+format(delta)+"</strong>"
+ }
+ const card=(label,x,y,format,asc=true,rel=false)=>'<div class="stat"><span>'+label+"</span><b>"+format(x)+"</b>"+change(x,y,rel?pct:format,asc,rel)+"</div>"
+ q("#heading").textContent=a.name+" · 整图结果";
+ q("#cards").innerHTML=card("街道 IoU",a.scores.iou,b.scores.iou,score)+card("边界 F1 · 5 px",a.scores.boundary_f1_5,b.scores.boundary_f1_5,score)+card("API 估价 · USD",a.usd,b.usd,usd,false,true)+card("模型请求",a.requests,b.requests,n,false,true);
+ q("#scores").innerHTML=table(names,[
+   ["IoU",a=>score(a.scores.iou)],["边界 F1 · 5 px",a=>score(a.scores.boundary_f1_5)],["Precision",a=>score(a.scores.precision)],["Recall",a=>score(a.scores.recall)],["误涂像素",a=>n(a.scores.fp)],["漏涂像素",a=>n(a.scores.fn)],["输入 token",a=>n(a.tokens)],["缓存读取占比",a=>pct(a.cached/a.tokens)],["输出 token",a=>n(a.output)],["模型请求",a=>n(a.requests)],["API 估价",a=>usd(a.usd)],["模型请求用时",a=>s(a.api_s)],["各自执行用时",a=>s(a.seconds)]]);
+ q("#bands").innerHTML=table(names,[...[2,5,10].map(t=>["边界 F1 · "+t+" px",a=>score(a.scores["boundary_f1_"+t])]),...[["top","上"],["bottom","下"],["left","左"],["right","右"]].map(([k,v])=>[v+"边带 IoU",a=>score(a.bands[k])])]);
+ const ok=a.scores.iou>=b.scores.iou-.005&&a.scores.boundary_f1_5>=b.scores.boundary_f1_5-.01;
+ q("#context").textContent=ix?(ok?"通过本图的两项像素非劣要求。仍需人工裁定出口、路口和其他关键缺陷。":"未通过本图的像素非劣要求。请检查边界和出口。"):"历史结果采用原始掩码重新评分。请与相同口径下的新版本对照。";
+ q("#ink").textContent="半径 2 px 内存在灰度低于 100 的墨迹时，计为靠近墨线。当前稿件有 "+pct(raw.ink[ix+1].fraction_near_ink["100"])+" 的边界像素靠近墨线，人工稿为 "+pct(raw.ink[0].fraction_near_ink["100"])+"。文字、建筑轮廓也可能产生墨线，这项诊断不能判定边界对错。";
+ document.querySelectorAll("[data-arm]").forEach(el=>{el.classList.toggle("active",Number(el.dataset.arm)===ix);el.setAttribute("aria-pressed",Number(el.dataset.arm)===ix)})
+}
+arms.forEach((a,i)=>{const el=document.createElement("button");el.textContent=names[i];el.dataset.arm=i;el.onclick=()=>{ix=i;summary();draw()};q("#picks").append(el)});
+q("#area").onchange=e=>{which=Number(e.target.value);draw()};
+document.querySelectorAll("[data-layer]").forEach(el=>el.onclick=()=>{layer=el.dataset.layer;document.querySelectorAll("[data-layer]").forEach(b=>b.classList.toggle("active",b===el));draw()});
+q("#rate").oninput=draw;summary();draw();
+</script>
+</body>
+</html>

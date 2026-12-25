@@ -76,6 +76,33 @@ def alert(kind, description, box=None, **kwargs):
     return dict(kind=kind, description=description, box=box, **kwargs)
 
 
+def exit_alerts(roads, size):
+    """Flag longitudinal segments mistaken for mouths, without moving any mask pixels."""
+    result = []
+    for road in roads:
+        pts = np.asarray(road["polygon"], dtype=np.int32)
+        typical = 2 * cv2.contourArea(pts) / max(1, cv2.arcLength(pts, True))
+        if typical < 1:
+            continue
+        for item in road["exits"]:
+            if not (ends := item.get("endpoints")):
+                continue
+            length = math.dist(*ends)
+            if length > 2.5 * typical:
+                result.append(
+                    alert(
+                        "exit",
+                        f"{road['name']} · Check whether this {length:.0f} px exit follows one bank. The road width proxy is {typical:.0f} px.",
+                        padded_box(ends, size),
+                        label=road["id"],
+                        exit_id=item["id"],
+                        length_px=round(length, 2),
+                        width_proxy_px=round(typical, 2),
+                    )
+                )
+    return result
+
+
 def render(image: Image.Image, inventory: dict, check=lambda: None):
     """Return an 8-bit mask, review prompts and an inventory of road evidence."""
     check()
@@ -125,6 +152,7 @@ def render(image: Image.Image, inventory: dict, check=lambda: None):
     alerts.extend(
         alert("uncertain", i["evidence"], i["box"], label=i["id"]) for i in inventory["unresolved"]
     )
+    alerts.extend(exit_alerts(inventory["roads"], image.size))
     if not mask.any():
         alerts.append(
             alert("empty", "No street pixels. Confirm the absence of streets on the source.")

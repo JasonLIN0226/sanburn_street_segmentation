@@ -1,0 +1,9 @@
+**
+!pyproject.toml
+!uv.lock
+!LICENSE
+!streetops/
+!streetops/**
+streetops/**/__pycache__/
+streetops/**/*.pyc
+streetops/**/.DS_Store

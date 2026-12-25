@@ -1,0 +1,47 @@
+# Offline deployment for a single Docker host. No credentials for model calls.
+name: streetops
+x-app: &app
+  build: .
+  image: streetops:local
+  read_only: true
+  tmpfs:
+    - /tmp:mode=1777,size=1073741824
+  volumes:
+    - state:/var/lib/streetops
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  init: true
+  stop_grace_period: 90s
+  restart: "no"
+services:
+  api:
+    <<: *app
+    environment:
+      STREETOPS_HOST: "0.0.0.0"
+      STREETOPS_USERS_FILE: /run/secrets/users
+      STREETOPS_LIVE: "0"
+    command: ["serve", "--no-worker", "--demo"]
+    secrets: [users]
+    ports:
+      - "127.0.0.1:8797:8797"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8797/healthz',timeout=4).close()"]
+      interval: 12s
+      timeout: 5s
+      retries: 5
+  worker:
+    <<: *app
+    command: ["worker"]
+    network_mode: none
+    environment:
+      STREETOPS_LIVE: "0"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  state: {}
+secrets:
+  users:
+    file: ./.secrets/users.json

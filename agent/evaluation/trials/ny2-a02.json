@@ -1,0 +1,16 @@
+{
+  "id": "ny2-a02",
+  "date": "2026-12-25",
+  "sheet": "NEW_YORK_2",
+  "mode": "initial",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "cap_usd": 1.15,
+  "source_sha256": "5a4a899046f713244ce5472edca00212207b8a5945aa884186ceb73f83ac9c29",
+  "workflow": "3b16b84ff357ee5d9857dcfd133c44f01d9ad1125b0b47f5213b1ce53bc65737",
+  "baseline": "NEW_YORK_2_api_sol62_medium_initial_20261118",
+  "hypothesis": "First trial lost cache reuse and 5 px boundary agreement. Combine all native source tiles and their short notes with a single structured street inventory for Initial <= 12 windows. Allow at most one critical detail round. Preserve large-sheet and MAX routes. Flag longitudinal bank segments submitted as transverse exits.",
+  "evidence": "Offline transport replay of the first trial with identical proposals cut repeated image occurrences from 45 to 13, JPEG bytes by 43.32% on the no-crop path. All 12 observations and 7 roads validate. Zero pixel delta. A 1160 px exit along a street with width proxy 177 px is now flagged. Simulated compact, crop, invalid observation repair and exit checks passed. No claim of new prediction quality or actual savings from this replay.",
+  "stop": "Single matched request sequence with cap 1.15 USD and the same reference and model. Apply pilot-v1 quality criteria. Do not advance to automatic release or claim end-to-end gain without equivalent clocks. Freeze online tests after this arm unless a further material failure is independently addressed.",
+  "reference_sha256": "6656c0725e97c9c0d1d1ce4afbc4fd8aebb4a6b54fb76c91484eee41e0b99a75"
+}

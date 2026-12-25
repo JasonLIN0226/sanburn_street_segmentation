@@ -21,7 +21,13 @@ dependencies = [
 streetops = "streetops.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8.4,<10", "pytest-cov>=6,<9", "ruff>=0.14,<1", "jsonschema>=4.23,<5"]
+dev = [
+    "pytest>=8.4,<10",
+    "pytest-cov>=6,<9",
+    "ruff>=0.14,<1",
+    "jsonschema>=4.23,<5",
+    "httpx2>=2.18.2",
+]
 browser = ["playwright>=1.50,<2"]
 
 [build-system]

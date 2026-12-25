@@ -1,0 +1,181 @@
+{
+  "type": "legacy, assisted review, descriptive, values rounded at source",
+  "source_sha256": {
+    "legacy-review.csv": "39e5c8169435e95cc22f9138be83b97c6a3b38a35679ab7d83bbc2ca631b78f6",
+    "legacy-costs.csv": "03f928e6d4f0318a6beb1e01134ba378e61ed0e5aafebdc66e148d587727e9a7",
+    "legacy-duration.json": "3cc23a5f8581653f64cba304d8c32a921a86aceb161d01163ff6774fadda5577"
+  },
+  "coverage_scope": "25 completed initial runs, no estimate of overall task completion",
+  "review_status_counts": {
+    "REVIEWED_EDITED": 20,
+    "REVIEWED_APPROVED": 5
+  },
+  "original_table_all": {
+    "n": 25,
+    "iou": 0.919168,
+    "precision": 0.933568,
+    "recall": 0.944836,
+    "f1": 0.93904,
+    "kappa": 0.932768
+  },
+  "positive_macro": {
+    "n": 24,
+    "iou": 0.9574666666666667,
+    "precision": 0.9724666666666667,
+    "recall": 0.9842041666666667,
+    "f1": 0.9781666666666666,
+    "kappa": 0.9716333333333333
+  },
+  "disputed_reference": {
+    "sheet": "AK_JUNEAU_1914_09_0007",
+    "original_review": {
+      "sheet": "AK_JUNEAU_1914_09_0007",
+      "city": "JUNEAU, AK",
+      "year": "1914",
+      "status": "REVIEWED_EDITED",
+      "agent_street_pct": "0.00",
+      "human_street_pct": "1.08",
+      "kappa": "0.0000",
+      "iou": "0.0000",
+      "f1": "0.0000",
+      "precision": "0.0000",
+      "recall": "0.0000"
+    },
+    "current_policy": "empty; old positive mask excluded from positive macro, never rewritten"
+  },
+  "positive_by_city": {
+    "ATLANTA, GA": {
+      "n": 1,
+      "iou": 0.9615,
+      "precision": 0.9777,
+      "recall": 0.9831,
+      "f1": 0.9804,
+      "kappa": 0.9752,
+      "api_estimate_mean_usd": 0.380238,
+      "agent_run_mean_s": 358.339843416994
+    },
+    "BOSTON, MA": {
+      "n": 5,
+      "iou": 0.95206,
+      "precision": 0.96714,
+      "recall": 0.98386,
+      "f1": 0.9754,
+      "kappa": 0.96644,
+      "api_estimate_mean_usd": 0.3312696,
+      "agent_run_mean_s": 306.2181151834026
+    },
+    "BROOKLYN, NY": {
+      "n": 1,
+      "iou": 0.9622,
+      "precision": 0.9825,
+      "recall": 0.979,
+      "f1": 0.9807,
+      "kappa": 0.9745,
+      "api_estimate_mean_usd": 0.242857,
+      "agent_run_mean_s": 249.96465891599655
+    },
+    "CAMDEN, NJ": {
+      "n": 6,
+      "iou": 0.96435,
+      "precision": 0.9795666666666667,
+      "recall": 0.9841833333333333,
+      "f1": 0.9818333333333333,
+      "kappa": 0.9758666666666667,
+      "api_estimate_mean_usd": 0.2667731666666667,
+      "agent_run_mean_s": 247.28613592367037
+    },
+    "JUNEAU, AK": {
+      "n": 1,
+      "iou": 0.9638,
+      "precision": 0.9814,
+      "recall": 0.9817,
+      "f1": 0.9816,
+      "kappa": 0.9751,
+      "api_estimate_mean_usd": 0.360404,
+      "agent_run_mean_s": 366.4186665409943
+    },
+    "MADISON, WI": {
+      "n": 2,
+      "iou": 0.97635,
+      "precision": 0.9876,
+      "recall": 0.9884999999999999,
+      "f1": 0.9880500000000001,
+      "kappa": 0.983,
+      "api_estimate_mean_usd": 0.1998285,
+      "agent_run_mean_s": 131.64527239599556
+    },
+    "NEVADA CITY, CA": {
+      "n": 4,
+      "iou": 0.937825,
+      "precision": 0.9533750000000001,
+      "recall": 0.98325,
+      "f1": 0.9675499999999999,
+      "kappa": 0.96065,
+      "api_estimate_mean_usd": 0.31126424999999996,
+      "agent_run_mean_s": 287.0791577602431
+    },
+    "SHIPPENSBURG, PA": {
+      "n": 2,
+      "iou": 0.9579,
+      "precision": 0.9703999999999999,
+      "recall": 0.98675,
+      "f1": 0.97845,
+      "kappa": 0.9716,
+      "api_estimate_mean_usd": 0.28278000000000003,
+      "agent_run_mean_s": 299.057624707988
+    },
+    "SWARTHMORE, PA": {
+      "n": 2,
+      "iou": 0.96275,
+      "precision": 0.9775,
+      "recall": 0.9845999999999999,
+      "f1": 0.98105,
+      "kappa": 0.9776,
+      "api_estimate_mean_usd": 0.2063635,
+      "agent_run_mean_s": 149.2550884164957
+    }
+  },
+  "worst_positive": "CA_NEVADA_CITY_1912_03_0002",
+  "api_estimated_usd": {
+    "n": 25,
+    "sum": 7.008687,
+    "mean": 0.28034748,
+    "median": 0.27273,
+    "min": 0.1452,
+    "max": 0.405017
+  },
+  "agent_run_seconds_excluding_setup": {
+    "n": 25,
+    "sum": 6366.445059830963,
+    "mean": 254.6578023932385,
+    "median": 284.111913834,
+    "min": 68.68189741601236,
+    "max": 395.804305416008
+  },
+  "api_requests": {
+    "n": 25,
+    "sum": 273,
+    "mean": 10.92,
+    "median": 11,
+    "min": 7,
+    "max": 17
+  },
+  "input_tokens": {
+    "n": 25,
+    "sum": 10226389,
+    "mean": 409055.56,
+    "median": 393242,
+    "min": 186336,
+    "max": 741292
+  },
+  "output_tokens": {
+    "n": 25,
+    "sum": 259321,
+    "mean": 10372.84,
+    "median": 10212,
+    "min": 1689,
+    "max": 18127
+  },
+  "approval_unit_cost_usd": null,
+  "time_saved": null
+}

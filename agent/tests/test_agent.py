@@ -125,6 +125,16 @@ class Simulator:
                     {**self.inv["tiles"][tile], "tile_id": tile if action == "read" else "unknown"}
                 ]
             }
+        elif action in {"sheet", "bad_sheet"}:
+            name = "record_sheet"
+            data = {
+                "observations": [
+                    {**self.inv["tiles"][tile], "tile_id": tile if action == "sheet" else "unknown"}
+                ],
+                "plan": dict(
+                    roads=self.inv["roads"], exclusions=[], unresolved=[], aliases=[], dismissed=[]
+                ),
+            }
         elif action == "crop":
             name = "view_source_details"
             data = {"regions": [dict(box=[0, 0, 50, 60], question="Street exit?")]}
@@ -268,3 +278,35 @@ def test_small_budget_prevents_inference(live, scan, inventory):
     assert data["state"] == "failed" and len(sim.paid) == 1 and len(sim.counted) == 2
     assert live.ledger()["spent"] == amount()
     assert "limit" in data["error"]
+
+
+@pytest.mark.parametrize("steps", [["sheet"], ["crop", "sheet"], ["bad_sheet", "sheet"]])
+def test_compact_observations_and_plan(trial_store, scan, inventory, steps):
+    sim, data = run(trial_store, scan, inventory, steps)
+    assert data["state"] == "review" and data["candidate"]["route"] == "compact"
+    assert data["metrics"]["trajectory_pass"] and data["metrics"]["source_coverage"] == 1
+    assert data["metrics"]["rejected_tool_arguments"] == int("bad_sheet" in steps)
+
+
+@pytest.fixture
+def trial_store(live):
+    from dataclasses import replace
+
+    from streetops.store import Store
+
+    return Store(replace(live.settings, compact=True))
+
+
+def test_exit_diagnostic_does_not_change_pixels(inventory):
+    import numpy as np
+    from PIL import Image
+
+    from streetops.render import render
+
+    image = Image.new("RGB", (180, 120), "white")
+    a, flags1, _ = render(image, inventory)
+    inventory["roads"][0]["exits"][0]["endpoints"] = [[0, 40], [179, 40]]
+    b, flags2, _ = render(image, inventory)
+    assert np.array_equal(a, b)
+    assert not any(x["kind"] == "exit" for x in flags1)
+    assert any(x["kind"] == "exit" and x["length_px"] == 179 for x in flags2)

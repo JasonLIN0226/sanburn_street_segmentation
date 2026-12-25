@@ -86,7 +86,7 @@ def execute(store: Store, item, check, gateway_factory):
         gateway = gateway_factory(store, item)
         try:
             inventory, mask, alerts, roads, qa = VisionAgent(image, gateway, log, check).run(
-                item["mode"]
+                item["mode"], item["config"].get("route", "staged")
             )
         finally:
             gateway.close()

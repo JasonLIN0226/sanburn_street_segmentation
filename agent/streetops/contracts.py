@@ -77,6 +77,11 @@ class Plan(Model):
     dismissed: list[Issue] = Field(max_length=100)
 
 
+class Sheet(Model):
+    observations: list[Observation] = Field(min_length=1, max_length=12)
+    plan: Plan
+
+
 class Region(Model):
     box: Box
     question: Text

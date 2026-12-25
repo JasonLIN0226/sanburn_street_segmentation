@@ -1,0 +1,32 @@
+{
+  "from": "ny2-a01",
+  "workflow": "3b16b84ff357ee5d9857dcfd133c44f01d9ad1125b0b47f5213b1ce53bc65737",
+  "paid_requests": 0,
+  "claim": "Image transfer, tool validation and render parity only. Same frozen proposals. The compact simulation assumes no extra detail request.",
+  "staged": {
+    "calls": 5,
+    "image_occurrences": 45,
+    "image_pixels": 108978513,
+    "jpeg_bytes": 40583783,
+    "tiles": 12,
+    "roads": 7,
+    "mask_diff_px": 0,
+    "exit_flags": [
+      "Beard Street \u00b7 Check whether this 1160 px exit follows one bank. The road width proxy is 177 px."
+    ]
+  },
+  "compact": {
+    "calls": 1,
+    "image_occurrences": 13,
+    "image_pixels": 65965392,
+    "jpeg_bytes": 23003728,
+    "tiles": 12,
+    "roads": 7,
+    "mask_diff_px": 0,
+    "exit_flags": [
+      "Beard Street \u00b7 Check whether this 1160 px exit follows one bank. The road width proxy is 177 px."
+    ]
+  },
+  "image_pixel_reduction": 0.3946935943234975,
+  "transport_reduction": 0.4331793071138784
+}

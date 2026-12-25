@@ -21,7 +21,7 @@ def store(tmp_path):
 def live(tmp_path, monkeypatch):
     # Even a developer with real credentials can run these tests without a network call.
     monkeypatch.setenv("OPENAI_API_KEY", "not-a-real-credential")
-    return Store(Settings(tmp_path / "live", live=True))
+    return Store(Settings(tmp_path / "live", live=True, compact=False))
 
 
 @pytest.fixture(autouse=True)

@@ -14,6 +14,7 @@ from .contracts import (
     Details,
     Plan,
     ReviewBatch,
+    Sheet,
     Verdict,
     check_plan,
     exact_ids,
@@ -26,6 +27,10 @@ from .provider import ProviderFailure, overview, pixels, text
 from .render import alert, overlay, render
 
 TOOLBOX = {
+    "record_sheet": (
+        Sheet,
+        "Submit all supplied tile observations and the complete whole-sheet street inventory.",
+    ),
     "record_source_batch": (Batch, "Record one observation per supplied native source tile."),
     "view_source_details": (
         Details,
@@ -56,9 +61,8 @@ def valid_issues(issues, size):
 
 
 def policy(name):
-    return "\n\n".join(
-        (ROOT / "policy" / (n + ".txt")).read_text().strip() for n in ("streets", name)
-    )
+    parts = ("streets", "compact", "plan") if name == "compact" else ("streets", name)
+    return "\n\n".join((ROOT / "policy" / (n + ".txt")).read_text().strip() for n in parts)
 
 
 class VisionAgent:
@@ -291,12 +295,77 @@ class VisionAgent:
         )
         return qa
 
-    def run(self, mode):
-        self.read()
+    def compact(self):
+        """Read up to 12 source windows once in context. Keep the same business validators."""
+        if not 1 <= len(self.tiles) <= 12:
+            raise ValueError("Compact route window budget")
+        self.log("stage", {"batch": 1, "total": 1, "route": "compact"}, "observe")
+        ids = [t["id"] for t in self.tiles]
+        content = [*self.index, text({"required_ids": ids, "native_wh": list(self.source.size)})]
+        for tile in self.tiles:
+            content.extend(pixels(self.source.crop(tile["box"]), tile))
+        image_hash = fingerprint(content)
+
+        def validate(value):
+            if isinstance(value, Details):
+                for region in value.regions:
+                    validate_box(region.box, self.source.size, crop=True)
+                boxes = [tuple(x.box) for x in value.regions]
+                if len(set(boxes)) != len(boxes):
+                    raise ValueError("Duplicate detail request")
+            else:
+                check_plan(value.plan, value.observations, self.source.size)
+
+        for i in range(2):
+            names = ["record_sheet", "view_source_details"] if i == 0 else ["record_sheet"]
+            value = self.call(f"sheet.{i}", "compact", content, names, 14336, validate)
+            if isinstance(value, Details):
+                self.log("details", {"regions": [r.box for r in value.regions]})
+                for r in value.regions:
+                    content.extend(pixels(self.source.crop(r.box), r.model_dump()))
+                continue
+            self.notes = value.observations
+            self.log(
+                "observed",
+                {
+                    "ids": ids,
+                    "recorded": len(ids),
+                    "total": len(ids),
+                    "image_batch_sha256": image_hash,
+                },
+            )
+            self.log("stage", {"candidate": 1, "route": "compact"}, "plan")
+            inv = check_plan(value.plan, self.notes, self.source.size)
+            self.log(
+                "inventory",
+                {
+                    "candidate": 1,
+                    "roads": len(inv["roads"]),
+                    "unresolved": len(inv["unresolved"]),
+                    "sha256": fingerprint(inv),
+                },
+            )
+            return inv
+        raise ProviderFailure("Compact plan unavailable within detail budget")
+
+    def run(self, mode, route="staged"):
+        if route == "compact" and mode != "initial":
+            raise ValueError("MAX requires staged review")
+        if route not in {"staged", "compact"}:
+            raise ValueError("Unsupported inference route")
+        initial = None
+        if route == "compact":
+            initial = self.compact()
+        else:
+            self.read()
         prior = None
         reviews = []
         for revision in (1, 2, 3):
-            inv = self.plan(revision, prior, reviews[-1] if reviews else None)
+            inv = (
+                initial
+                if initial is not None
+                else self.plan(revision, prior, reviews[-1] if reviews else None)
+            )
             self.log("stage", {"candidate": revision}, "render")
             start = time.monotonic()
             with TRACER.start_as_current_span(

@@ -140,12 +140,22 @@ def summary(store):
     with store.connection() as con:
         con.execute("BEGIN")
         rows = con.execute("""SELECT mode,state,created,updated,ready,decided,revision,
+          json_extract(config,'$.workflow') AS workflow,
+          COALESCE(json_extract(config,'$.route'), CASE WHEN mode='replay' THEN 'replay' ELSE 'staged' END) AS route,
           COALESCE(SUM(c.spent),0) spent,
           COALESCE(SUM(CASE WHEN c.spent IS NULL THEN c.reserved ELSE 0 END),0) pending
           FROM jobs LEFT JOIN (SELECT job,spent,reserved FROM calls) c ON jobs.id=c.job
           GROUP BY jobs.id""").fetchall()
         money = store._ledger(con)
+    cohorts = {}
+    for row in rows:
+        key = (row["workflow"], row["mode"], row["route"])
+        cohorts.setdefault(key, []).append(row)
     return {
+        "by_version": [
+            dict(workflow=w, mode=m, route=r, **cohort(group))
+            for (w, m, r), group in sorted(cohorts.items())
+        ],
         "by_mode": {
             m: cohort([r for r in rows if r["mode"] == m]) for m in ("replay", "initial", "max")
         },
@@ -165,6 +175,7 @@ def public_job(store, job):
     }
     public["workflow"] = row["config"]["workflow"]
     public["model"] = row["config"]["model"]
+    public["route"] = row["config"].get("route", "replay" if row["mode"] == "replay" else "staged")
     events = store.events(job)
     money = store.amounts(job)
     result = {

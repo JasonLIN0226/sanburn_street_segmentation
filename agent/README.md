@@ -1,6 +1,6 @@
-# StreetOps · A01
+# StreetOps · A02
 
-This snapshot contains the inference code for [the registered trial](evaluation/trials/ny2-a01.json) and its [development result](evaluation/reports/ny2-a01.json). The result was recorded on one New York sheet with a reference from the same project. Review is required.
+This snapshot contains the inference code for [the registered trial](evaluation/trials/ny2-a02.json) and its [development result](evaluation/reports/ny2-a02.json). The result was recorded on one New York sheet with a reference from the same project. Review is required.
 
 From this directory, run the offline tests with Python 3.12.
 

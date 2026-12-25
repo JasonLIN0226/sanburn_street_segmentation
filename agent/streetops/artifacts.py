@@ -165,6 +165,13 @@ def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=No
             "format": fmt,
             "geo": geo_info(path) if fmt == "TIFF" else None,
             "model": MODEL if mode != "replay" else None,
+            "route": (
+                "replay"
+                if mode == "replay"
+                else "compact"
+                if mode == "initial" and store.settings.compact and len(tiles(*size)) <= 12
+                else "staged"
+            ),
         }
         if replay is not None:
             if len(replay) > MAX_INVENTORY:
@@ -275,6 +282,7 @@ def build_revision(
             "geo": bool(geo),
             "source_sha256": item["source"],
             "model": item["config"]["model"],
+            "route": item["config"].get("route", item["mode"]),
             "mode": item["mode"],
             "size_wh": list(image.size),
             "geometry_role": "pre-edit proposal" if previous else "agent proposal",

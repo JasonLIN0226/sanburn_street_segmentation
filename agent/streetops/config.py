@@ -70,6 +70,7 @@ class Settings:
     host: str = "127.0.0.1"
     port: int = 8797
     otlp: bool = False
+    compact: bool = True
 
     @classmethod
     def load(cls, **changes):
@@ -79,6 +80,7 @@ class Settings:
         values = dict(
             data=path("STREETOPS_DATA") or default_data(),
             live=os.getenv("STREETOPS_LIVE") == "1",
+            compact=os.getenv("STREETOPS_COMPACT", "1") == "1",
             budget=dollars(os.getenv("STREETOPS_BUDGET_USD", "50")),
             job_cap=dollars(os.getenv("STREETOPS_JOB_CAP_USD", "3")),
             users_file=path("STREETOPS_USERS_FILE"),

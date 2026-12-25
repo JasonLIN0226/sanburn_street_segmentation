@@ -146,7 +146,7 @@ def create_app(settings: Settings | None = None, *, embedded=True, seed=False):
     def health():
         with store.connection() as con:
             con.execute("SELECT 1 FROM settings").fetchone()
-        if embedded and not getattr(app.state, "thread", None).is_alive():
+        if embedded and (not hasattr(app.state, "thread") or not app.state.thread.is_alive()):
             raise HTTPException(503, "Worker unavailable")
         return {"status": "ready"}
 
@@ -175,6 +175,21 @@ def create_app(settings: Settings | None = None, *, embedded=True, seed=False):
         if not 1 <= limit <= 200 or offset < 0:
             raise ValueError("Invalid page size or offset")
         rows = store.jobs(limit + 1, offset)
+        if rows:
+            with store.connection() as con:
+                ids = [e["id"] for e in rows]
+                placeholders = ",".join("?" for _ in ids)
+                details = {
+                    e["id"]: dict(e)
+                    for e in con.execute(
+                        f"""SELECT id,json_extract(config,'$.workflow') AS workflow,
+                  COALESCE(json_extract(config,'$.route'),CASE WHEN mode='replay' THEN 'replay' ELSE 'staged' END) AS route
+                  FROM jobs WHERE id IN ({placeholders})""",
+                        ids,
+                    )
+                }
+            for e in rows:
+                e.update(details[e["id"]])
         return {
             "jobs": [
                 {
