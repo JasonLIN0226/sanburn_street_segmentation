@@ -1,0 +1,28 @@
+{
+  "id": "boston-a0331",
+  "name": "A03.3.1",
+  "workflow": "da3f404f34b3924e002a42b4075bd6df4847f962990a0574761c4bef95bcf5f4",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "mode": "initial",
+  "route": "compact",
+  "transport": "websocket",
+  "surface": true,
+  "prompt_sha256": "e83a468d220878813378a7bbd0b81d9e423e7480b13a3e80f46cd59558bf3773",
+  "sample": [
+    "13L",
+    "13R",
+    "14R"
+  ],
+  "scope": "Boston 1885. Same three nonblind development scans. Order 13L then 13R then 14R, first draft only. Up to one submission per sheet on this version. No reference, prior proposals or sheet-specific coordinates given to the agent.",
+  "baseline": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+  "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+  "goal": "On the same 13L first draft task, test whether a growing cache prefix lowers spend relative to A03.3 while preserving its observed quality gain. Token counts, model output, corrections and latency may change. If expanded, report the matched three-sheet comparison against A03.1, A03.2 and the archive.",
+  "cap_usd_per_sheet": 1.4,
+  "max_rounds": 4,
+  "max_crops_per_round": 4,
+  "small_sheet_prompt_sha256": "86d715b059ec359a9efa0bcf9f8c860ab38c8edf9e5a69534643ab7ef7db65f1",
+  "previous": "c8aeffb0ef4c9f3b3ee1a31a50c5c7e0af551718414e04d0b858668c5b9e6365",
+  "strategy": "Only the grouped sheet cache policy changes. Use implicit 30-minute caching with the original source marker. Same model, instructions, image and output budgets, tool set, correction path and postprocessing as A03.3.",
+  "expansion": "Begin with 13L, which still had the largest unresolved exit in A03.2. Proceed to 13R and 14R only when 13L has a reviewable first draft, all road-bearing tiles have native note anchors, IoU does not decline vs A03.1, BF15 does not drop by more than 1 percentage point, and either IoU improves by at least 1 point or large area falls by at least 15% vs A03.1. Stop on an unconfirmed bill, a failed delivery, or an invalid audit. Do not pool partial results with all three baselines. Additional requirements on 13L vs A03.3 are at least 20% lower estimated spend, a higher aggregate cached input fraction, drops of at most one percentage point each in IoU and BF15, and at most 15% growth in large area. Both sets of criteria must pass."
+}

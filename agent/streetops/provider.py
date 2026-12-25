@@ -320,8 +320,11 @@ class Gateway:
             "parallel_tool_calls": False,
             "reasoning": {"effort": EFFORT},
         }
-        # Only source/planning prefixes explicitly marked by the agent merit a cache write.
-        options = {"mode": "explicit", "ttl": "30m"}
+        # A grouped sheet grows by multiple batches and tool results. Retain its
+        # source marker and let the cache boundary follow each eligible turn.
+        # Short routes only pay for explicitly marked, reusable prefixes.
+        grouped = step.startswith("sheet.") and "record_source_batch" in declared
+        options = {"mode": "implicit" if grouped else "explicit", "ttl": "30m"}
         signature = fingerprint([body, max_tokens, options])
         cached = self.store.cached(self.job, step, signature)
         if cached is not None:

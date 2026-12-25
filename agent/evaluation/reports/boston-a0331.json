@@ -1,0 +1,130 @@
+{
+  "trial": {
+    "id": "boston-a0331",
+    "workflow": "da3f404f34b3924e002a42b4075bd6df4847f962990a0574761c4bef95bcf5f4",
+    "prompt_sha256": "e83a468d220878813378a7bbd0b81d9e423e7480b13a3e80f46cd59558bf3773",
+    "small_sheet_prompt_sha256": "86d715b059ec359a9efa0bcf9f8c860ab38c8edf9e5a69534643ab7ef7db65f1",
+    "previous": "c8aeffb0ef4c9f3b3ee1a31a50c5c7e0af551718414e04d0b858668c5b9e6365",
+    "sample": [
+      "13L",
+      "13R",
+      "14R"
+    ]
+  },
+  "type": "offline counterfactual with fixed A03.3 output and input token counts",
+  "sheet": "13L",
+  "replay_api_calls": 0,
+  "method": "The first explicit write excludes 131 input tokens. Assume the same suffix length on each turn, full hits on the preceding eligible prefix and a 30-minute write for new eligible tokens. No change to the number of calls, responses or corrections. This is a cost scenario, not an observed hit rate, quality estimate or invoice.",
+  "source": "https://developers.openai.com/api/docs/guides/prompt-caching",
+  "rows": [
+    {
+      "step": "sheet.0.0",
+      "input": 17933,
+      "output": 1719,
+      "read": 0,
+      "write": 17802,
+      "estimated_usd": 0.061957,
+      "simulated_read": 0,
+      "simulated_write": 17802,
+      "simulated_usd": 0.061957
+    },
+    {
+      "step": "sheet.1.0",
+      "input": 31924,
+      "output": 1882,
+      "read": 17802,
+      "write": 0,
+      "estimated_usd": 0.0488442,
+      "simulated_read": 17802,
+      "simulated_write": 13991,
+      "simulated_usd": 0.0558397
+    },
+    {
+      "step": "sheet.2.0",
+      "input": 46083,
+      "output": 1648,
+      "read": 17802,
+      "write": 0,
+      "estimated_usd": 0.0748222,
+      "simulated_read": 31793,
+      "simulated_write": 14159,
+      "simulated_usd": 0.0553188
+    },
+    {
+      "step": "sheet.3.0",
+      "input": 47950,
+      "output": 200,
+      "read": 17797,
+      "write": 0,
+      "estimated_usd": 0.0640857,
+      "simulated_read": 45952,
+      "simulated_write": 1867,
+      "simulated_usd": 0.0115247
+    },
+    {
+      "step": "sheet.4.0",
+      "input": 55500,
+      "output": 256,
+      "read": 17797,
+      "write": 0,
+      "estimated_usd": 0.0797457,
+      "simulated_read": 47819,
+      "simulated_write": 7550,
+      "simulated_usd": 0.0264789
+    },
+    {
+      "step": "sheet.5.0",
+      "input": 60816,
+      "output": 418,
+      "read": 17797,
+      "write": 0,
+      "estimated_usd": 0.0919977,
+      "simulated_read": 55369,
+      "simulated_write": 5316,
+      "simulated_usd": 0.0232689
+    },
+    {
+      "step": "sheet.6.0",
+      "input": 66745,
+      "output": 385,
+      "read": 17797,
+      "write": 0,
+      "estimated_usd": 0.1035257,
+      "simulated_read": 60685,
+      "simulated_write": 5929,
+      "simulated_usd": 0.025003
+    },
+    {
+      "step": "sheet.7.0",
+      "input": 71560,
+      "output": 6103,
+      "read": 17802,
+      "write": 0,
+      "estimated_usd": 0.1703262,
+      "simulated_read": 66614,
+      "simulated_write": 4815,
+      "simulated_usd": 0.0799909
+    },
+    {
+      "step": "sheet.7.1",
+      "input": 77721,
+      "output": 5443,
+      "read": 17802,
+      "write": 0,
+      "estimated_usd": 0.1760482,
+      "simulated_read": 71429,
+      "simulated_write": 6161,
+      "simulated_usd": 0.0772374
+    }
+  ],
+  "summary": {
+    "input": 476232,
+    "output": 18054,
+    "read": 142396,
+    "write": 17802,
+    "estimated_usd": 0.8713526,
+    "simulated_read": 397463,
+    "simulated_write": 77590,
+    "simulated_usd": 0.4166193
+  }
+}

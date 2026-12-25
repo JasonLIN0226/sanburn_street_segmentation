@@ -21,7 +21,7 @@ def verify(snapshot, previous):
     commit = snapshot["commit"]
     trial = snapshot["trial"]
     if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(
-        r"(?:ny2-a[0-9]{2}(?:-ws)?|boston-a03[23])", trial
+        r"(?:ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31))", trial
     ):
         raise ValueError("Invalid snapshot reference")
     git("merge-base", "--is-ancestor", previous, commit)
@@ -41,7 +41,7 @@ def verify(snapshot, previous):
     spec = evidence("trials")
     report = evidence("reports")["trial"]
     # Recompute the actual text sections for each historical route without importing old code.
-    if trial == "boston-a033":
+    if trial in {"boston-a033", "boston-a0331"}:
         routes = {
             "compact": ("streets", "compact", "geometry"),
             "grouped": ("streets", "grouped", "geometry"),

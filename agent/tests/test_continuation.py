@@ -182,6 +182,9 @@ def test_only_four_images_sent_on_second_turn(case):
     assert case.http[0][0].endswith("/input_tokens")
     a, b = case.ws.sent
     assert a["tools"] == b["tools"] and a["tool_choice"] == "required"
+    assert all(
+        f["prompt_cache_options"] == {"mode": "explicit", "ttl": "30m"} for f in case.ws.sent
+    )
     assert a["input"][1]["content"][-1]["prompt_cache_breakpoint"] == {"mode": "explicit"}
     assert "previous_response_id" not in a and b["previous_response_id"] == "resp_private_crop"
     assert b["tool_choice"]["tools"] == [dict(type="function", name="record_sheet")]
@@ -551,6 +554,10 @@ def test_grouped_chain_keeps_all_source_evidence_and_only_adds_unseen_images(gro
         if e["kind"] == "transfer" and e["data"]["phase"] == "generate"
     ] == [5, 4, 4, 0, 4]
     first, *frames = case.ws.sent
+    assert all(
+        f["prompt_cache_options"] == {"mode": "implicit", "ttl": "30m"} for f in case.ws.sent
+    )
+    assert first["input"][1]["content"][-1]["prompt_cache_breakpoint"] == {"mode": "explicit"}
     assert all(f["tools"] == first["tools"] for f in frames)
     assert {t["name"] for t in first["tools"]} == {
         "record_source_batch",

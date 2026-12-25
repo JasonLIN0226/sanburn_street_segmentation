@@ -128,3 +128,30 @@ def test_a033_stopped_after_first_sheet_despite_passing_expansion_criteria():
     assert first["generation_images"][-1] == 0 and first["validator_repairs"] == 1
     assert first["transport"]["continuations"] == first["calls"] - 1
     assert first["transport"]["fallbacks"] == 0
+
+
+def test_a0331_cache_scenario_uses_fixed_usage_and_unmodified_prompts():
+    prior = json.loads((EVAL / "trials/boston-a033.json").read_bytes())
+    spec = json.loads((EVAL / "trials/boston-a0331.json").read_bytes())
+    replay = json.loads((EVAL / "reports/boston-a0331.json").read_bytes())
+    assert replay["trial"] == {k: spec[k] for k in replay["trial"]}
+    for k in ("prompt_sha256", "small_sheet_prompt_sha256", "model", "effort", "sample"):
+        assert spec[k] == prior[k]
+    assert spec["previous"] == prior["workflow"] != spec["workflow"]
+    assert replay["replay_api_calls"] == 0 and replay["sheet"] == "13L"
+    last = 0
+    for step in replay["rows"]:
+        assert step["simulated_read"] == last
+        last = step["input"] - 131
+        assert last == step["simulated_read"] + step["simulated_write"]
+        for prefix in ("", "simulated_"):
+            hit, write = (step[prefix + name] for name in ("read", "write"))
+            assert hit + write <= step["input"]
+            usd = step["estimated_usd" if not prefix else "simulated_usd"]
+            price = (step["input"] - hit - write) * 2 + hit / 10 + write * 2.5
+            assert usd == pytest.approx((price + step["output"] * 10) / 1e6)
+    for k, v in replay["summary"].items():
+        assert sum(step[k] for step in replay["rows"]) == pytest.approx(v)
+    actual = check_first_drafts("boston-a033")["summary"]
+    assert actual["usd"] == replay["summary"]["estimated_usd"]
+    assert actual["calls"] == len(replay["rows"])
