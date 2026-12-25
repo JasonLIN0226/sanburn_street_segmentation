@@ -136,7 +136,18 @@ class VisionAgent:
                     raise ValueError("Unexpected tool for current stage")
                 value = toolbox[name][0].model_validate(raw["arguments"])
                 if isinstance(value, Sketch):
-                    value = value.to_plan()
+                    proposal = value.to_plan()
+                    removed = sum(
+                        len(before.polygon) - len(after.polygon)
+                        for before, after in zip(
+                            [*value.roads, *value.exclusions],
+                            [*proposal.roads, *proposal.exclusions],
+                            strict=True,
+                        )
+                    )
+                    if removed:
+                        self.log("zero_edges_removed", {"step": step_key, "count": removed})
+                    value = proposal
                 validate(value)
             except (ValueError, TypeError) as error:
                 if isinstance(error, ValidationError):

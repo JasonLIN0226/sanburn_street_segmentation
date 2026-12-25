@@ -1,0 +1,69 @@
+{
+  "trial": {
+    "id": "boston-a0351",
+    "workflow": "cb39a7a12f05498f07c44efd3d6fd52ed682bec9715b14dc49f9380b498f7193",
+    "prompt_sha256": "2d4b8eb8f6550a5ba26557fece756e522b71a6023ed6b1359ee263a65b406992",
+    "small_sheet_prompt_sha256": "86d715b059ec359a9efa0bcf9f8c860ab38c8edf9e5a69534643ab7ef7db65f1",
+    "previous": "fd56a5d188e32fc21dc7ff43585cfa707f15e03b5acc9d76bf56c3964353bb56",
+    "sample": [
+      "13L",
+      "13R",
+      "14R"
+    ]
+  },
+  "type": "offline replay including a previously undelivered job",
+  "replay_api_calls": 0,
+  "method": "Rebuild original requests against the stored signatures, reuse the original tool replies, verify unchanged directed edges and fixed flags through normalization, then render at native resolution and round-trip the LabelMe masks. 13R failed on A03.5 and the first attempt retained 11 missing IDs. Only after validation of its second submission is an offline result available. Scores use the same approximate assisted reference and widths. No new model evidence on these two sheets.",
+  "rows": [
+    {
+      "sheet": "13L",
+      "prior": "A03.4",
+      "signature_count": 6,
+      "preserved": true,
+      "removed": 0,
+      "nonzero_segments": 373,
+      "observed_ids": 24,
+      "api_calls": 0,
+      "incremental_usd": 0,
+      "provisional": 1,
+      "held": 0,
+      "iou": 0.8996559549613767,
+      "bf15": 0.8500742840683587,
+      "large_px": 37171,
+      "miss_patch_px": 17685,
+      "extra_patch_px": 19486,
+      "verified_labelme": true
+    },
+    {
+      "sheet": "13R",
+      "prior": "A03.5",
+      "signature_count": 7,
+      "preserved": true,
+      "removed": 2,
+      "nonzero_segments": 264,
+      "observed_ids": 15,
+      "api_calls": 0,
+      "incremental_usd": 0,
+      "provisional": 0,
+      "held": 0,
+      "iou": 0.8837342707405945,
+      "bf15": 0.8638505500509058,
+      "large_px": 32856,
+      "miss_patch_px": 4462,
+      "extra_patch_px": 28394,
+      "verified_labelme": true
+    }
+  ],
+  "expansion": {
+    "checks": {
+      "request_signatures": true,
+      "edges_kept": true,
+      "same_mask_13L": true,
+      "matching_exports": true,
+      "complete_13R": true,
+      "prior_14R": true
+    },
+    "pass": true,
+    "workflow": "cb39a7a12f05498f07c44efd3d6fd52ed682bec9715b14dc49f9380b498f7193"
+  }
+}

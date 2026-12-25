@@ -206,3 +206,54 @@ def test_offline_check_does_not_change_an_archived_draft(tmp_path):
     assert metrics["held"] == metrics["issues_added"] == len(metrics["review_boxes"]) == 1
     assert metrics["markers_round_trip"] and not metrics["plan_unchanged"]
     assert before == [f.read_bytes() for f in (scan, proposal)]
+
+
+def _directed(vertices, fixed):
+    return [
+        (a, b, i in fixed)
+        for i, a in enumerate(vertices)
+        if a != (b := vertices[(i + 1) % len(vertices)])
+    ]
+
+
+@pytest.mark.parametrize("marked_before", [True, False])
+@pytest.mark.parametrize("marked_after", [True, False])
+@pytest.mark.parametrize("shift", range(6))
+def test_normalize_cyclic_repeats_without_changing_any_real_edge(
+    shift, marked_before, marked_after
+):
+    _, s = drawing()
+    raw = s.model_dump()
+    a, b, c, d = [0, 0], [500, 0], [500, 500], [0, 500]
+    points = [a, b, b, b, c, d]
+    flags = [True, marked_before, not marked_before, marked_after, False, True]
+    points = points[shift:] + points[:shift]
+    flags = flags[shift:] + flags[:shift]
+    fixed = {i for i, v in enumerate(flags) if v}
+    raw["roads"][0]["polygon"] = [
+        {"fixed_from": v} if i in fixed else v for i, v in enumerate(points)
+    ]
+    raw["exclusions"] = [dict(polygon=[a, b, b, c, d, a], radius=1, evidence="A yard")]
+    parsed = Sketch.model_validate(raw)
+    plan = parsed.to_plan()
+    assert parsed.model_dump() == raw
+    road = plan.roads[0]
+    assert len(road.polygon) == 4 and plan.exclusions[0].polygon == [a, b, c, d]
+    assert _directed(points, fixed) == _directed(road.polygon, road.fixed_edges)
+
+
+def test_zero_edge_normalization_keeps_revisited_corners_and_rejects_collapsed_roads():
+    image, s = drawing()
+    a, b, c, d = [0, 0], [130, 80], [240, 50], [310, 230]
+    s.roads[0].polygon = [a, b, c, b, d]
+    assert s.to_plan().roads[0].polygon == [a, b, c, b, d]
+    notes = [
+        Observation(
+            tile_id=t["id"], roads=["spur"], observation="Evidence", edge="One tip", nonroad="Paper"
+        )
+        for t in tiles(*image.size)
+    ]
+    for polygon in ([a, a, a], [a, b, b, a], [a, a, b, b]):
+        s.roads[0].polygon = polygon
+        with pytest.raises(ValueError, match="Fewer than three"):
+            check_plan(s.to_plan(), notes, image.size)
