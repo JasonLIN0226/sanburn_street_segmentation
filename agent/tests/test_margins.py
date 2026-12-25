@@ -183,3 +183,9 @@ def test_audit_can_reproduce_provisional_boxes_without_exposing_text_or_geometry
     assert not result["plan_unchanged"] and result["held"] == 0
     assert "Test" not in json.dumps(result)
     assert path.read_bytes() == original
+
+
+def test_protected_roads_cannot_have_a_held_or_repositioned_cap_extended_again():
+    im, raw, _ = opening()
+    assert propose_margins(im, raw)[1] == 1
+    assert propose_margins(im, raw, protected=frozenset({raw.roads[0].id})) == (raw, 0)

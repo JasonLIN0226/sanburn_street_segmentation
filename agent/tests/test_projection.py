@@ -257,3 +257,46 @@ def test_zero_edge_normalization_keeps_revisited_corners_and_rejects_collapsed_r
         s.roads[0].polygon = polygon
         with pytest.raises(ValueError, match="Fewer than three"):
             check_plan(s.to_plan(), notes, image.size)
+
+
+@pytest.mark.parametrize("turn", range(4))
+@pytest.mark.parametrize("shift", range(6))
+def test_isolated_unsupported_projection_uses_both_printed_approaches(turn, shift):
+    image, sketch = drawing(margin=230, turn=turn, shift=shift)
+    raw = sketch.to_plan()
+    before = raw.model_dump()
+    assert review_extensions(image, raw) == (raw, 0)
+    revised, n = review_extensions(image, raw, check_isolated=True)
+    assert raw.model_dump() == before
+    assert n == 1 and not revised.roads[0].exits
+    assert "Isolated side: True" in revised.unresolved[0].evidence
+    assert "Proposed endpoints" in revised.unresolved[0].evidence
+    assert review_extensions(image, revised, check_isolated=True) == (revised, 0)
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        dict(margin=180),
+        dict(margin=150),
+        dict(margin=230, marks="ink"),
+        dict(margin=230, marks="printed"),
+        dict(margin=230, marks="no-approach"),
+    ],
+)
+def test_isolated_hold_still_needs_blank_paper_and_two_short_banks(settings):
+    im, s = drawing(**settings)
+    p = s.to_plan()
+    assert review_extensions(im, p, check_isolated=True) == (p, 0)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_second_road_on_same_side_prevents_weak_hold_in_either_order(reverse):
+    im, sketch = drawing(margin=230)
+    plan = sketch.to_plan()
+    independent = plan.roads[0].model_copy(deep=True)
+    independent.id = "second"
+    independent.polygon = [[x, y - 65] for x, y in independent.polygon]
+    independent.exits[0].endpoints = independent.polygon[2:4]
+    plan.roads.insert(int(reverse), independent)
+    assert review_extensions(im, plan, check_isolated=True) == (plan, 0)

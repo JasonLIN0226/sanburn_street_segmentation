@@ -13,7 +13,7 @@ from .junctions import cross, ink_support
 from .render import padded_box
 
 
-def _mouth(road, exit_, size):
+def _mouth(road, exit_, size, *, isolated=False):
     """Find a simple projected cap, with a printed segment behind each tip."""
     points = road.polygon
     n = len(points)
@@ -40,9 +40,13 @@ def _mouth(road, exit_, size):
         return None
     a, b, c, d, e, f = [points[k % n] for k in range(i - 2, i + 4)]
     span = dist(c, d)
-    # Both inferred banks must be longer than three cap widths and more
-    # than double each respective approach. No sheet-specific pixel cutoff.
-    if dist(b, c) <= max(3 * span, 2 * dist(a, b)) or dist(d, e) <= max(3 * span, 2 * dist(e, f)):
+    # A lone exit has no other independently drawn mouth on this side
+    # corroborating its projection. Still require *both* extensions to
+    # exceed the cap width and both short, printed approaches.
+    widths, ratio = (1, 1.5) if isolated else (3, 2)
+    if dist(b, c) <= max(widths * span, ratio * dist(a, b)) or dist(d, e) <= max(
+        widths * span, ratio * dist(e, f)
+    ):
         return None
     if b == e or points.count(b) != 1 or points.count(e) != 1:
         return None
@@ -82,15 +86,24 @@ def _blank(gray, points, radius):
     return bool(np.mean(sample < dark) < 0.01 and np.std(sample) < 15)
 
 
-def review_extensions(image, plan: Plan) -> tuple[Plan, int]:
+def review_extensions(image, plan: Plan, *, check_isolated=False) -> tuple[Plan, int]:
     """Read only validated input. Keep the original plan intact for auditing."""
     out = plan.model_copy(deep=True)
     gray = None
     held = 0
     used = {item.id for item in [*out.unresolved, *out.dismissed]}
+    # Decide support from the original plan so iteration order cannot
+    # make an exit isolated as a consequence of an earlier hold.
+    sides = {}
+    if check_isolated:
+        for r in plan.roads:
+            for e in r.exits:
+                if e.endpoints and all(pt in r.polygon for pt in e.endpoints):
+                    sides.setdefault(e.side, set()).add(r.id)
     for road in out.roads:
         for exit_ in list(road.exits):
-            found = _mouth(road, exit_, image.size)
+            isolated = check_isolated and sides.get(exit_.side) == {road.id}
+            found = _mouth(road, exit_, image.size, isolated=isolated)
             if found is None or len(out.unresolved) + len(out.dismissed) >= 200:
                 continue
             if gray is None:
@@ -106,8 +119,8 @@ def review_extensions(image, plan: Plan) -> tuple[Plan, int]:
             road.fixed_edges = [k for k, idx in enumerate(keep) if idx in road.fixed_edges]
             road.exits.remove(exit_)
             info = (
-                f"Verify {road.id} toward {exit_.side}. Held a blank projection longer than "
-                f"three street widths from short printed banks. Proposed endpoints {exit_.endpoints}. "
+                f"Verify {road.id} toward {exit_.side}. Held a blank projection beyond short printed banks. "
+                f"Isolated side: {isolated}. Proposed endpoints {exit_.endpoints}. "
                 f"Source claim: {exit_.evidence}"
             )
             ident = next(f"projection-{n}" for n in range(201) if f"projection-{n}" not in used)

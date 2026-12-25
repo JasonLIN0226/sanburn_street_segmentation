@@ -8,6 +8,7 @@ import time
 from opentelemetry import trace
 from pydantic import ValidationError
 
+from .alignment import align_tips
 from .config import ROOT
 from .contracts import (
     Batch,
@@ -52,6 +53,21 @@ TOOLBOX = {
     ),
 }
 TRACER = trace.get_tracer("streetops.agent")
+
+
+def refine_draft(image, plan, notes):
+    """Reconcile an already validated grouped draft using only the same scan."""
+    aligned_plan, aligned = align_tips(image, plan, notes)
+    reviewed, held = review_extensions(image, aligned_plan, check_isolated=True)
+    protected = frozenset(
+        old.id
+        for old, new in zip(plan.roads, reviewed.roads, strict=True)
+        if old.polygon != new.polygon
+    )
+    result, proposed = propose_margins(
+        image, reviewed, pending=len(plan.unresolved), protected=protected
+    )
+    return result, aligned, held, proposed
 
 
 def chunks(data, n):
@@ -507,9 +523,9 @@ class VisionAgent:
             if extra:
                 self.log("extra_exclusions_retained", {"count": extra})
             if grouped:
-                pending = len(plan.unresolved)
-                plan, held = review_extensions(self.source, plan)
-                plan, proposed = propose_margins(self.source, plan, pending=pending)
+                plan, aligned, held, proposed = refine_draft(self.source, plan, self.notes)
+                if aligned:
+                    self.log("bank_alignments", {"count": aligned})
                 if proposed:
                     self.log("margin_proposals", {"count": proposed})
                 if held:

@@ -268,3 +268,52 @@ def test_a0351_mixed_sources_and_cost_are_reported_separately():
         assert summary[key] == pytest.approx(sum(r[key] for r in rows))
     for key in ("iou", "bf15"):
         assert summary[key] == pytest.approx(mean(r[key] for r in rows))
+
+
+def check_pinned_replay(stub, previous):
+    trial = json.loads((EVAL / "trials" / f"{stub}.json").read_bytes())
+    report = json.loads((EVAL / "reports" / f"{stub}.json").read_bytes())
+    prior = json.loads((EVAL / "trials" / f"{previous}.json").read_bytes())
+    assert report["trial"] == {k: trial[k] for k in report["trial"]}
+    assert trial["previous"] == prior["workflow"] != trial["workflow"]
+    assert report["previous"] == prior["name"]
+    assert not trial["live_sample"] and trial["cap_usd_per_sheet"] == 0
+    assert report["incremental_usd"] == report["replay_api_calls"] == 0
+    for key in ("model", "effort", "prompt_sha256", "small_sheet_prompt_sha256", "sample"):
+        assert trial[key] == prior[key]
+    rows = report["rows"]
+    assert [row["sheet"] for row in rows] == trial["sample"]
+    assert all(row["verified_labelme"] for row in rows)
+    assert [row["request_signatures"] for row in rows] == [6, 7, 8]
+    assert report["reconstructed_signatures"] == sum(r["request_signatures"] for r in rows)
+    assert report["local_replay_s"] == pytest.approx(sum(r["local_replay_s"] for r in rows))
+    paired = json.loads((EVAL / "reports/boston-a0351-paired.json").read_bytes())
+    for row, record in zip(rows, paired["rows"], strict=True):
+        assert row["original_delivery"] == record["original_delivery"]
+        assert all(row["original_" + k] == record[k] for k in ("seconds", "usd", "crops"))
+        assert row["same_png"] == (row["before"] == row["after"])
+    for stage, name in (("before", prior["name"]), ("after", trial["name"])):
+        score = report["comparison"][name]
+        for r in rows:
+            t = r[stage]
+            assert t["large_px"] == t["extra_patch_px"] + t["miss_patch_px"]
+        for key in score:
+            aggregate = sum if key.endswith("_px") else mean
+            assert score[key] == pytest.approx(aggregate(r[stage][key] for r in rows))
+    return report
+
+
+def test_a036_separates_gains_from_costly_underfill():
+    result = check_pinned_replay("boston-a036", "boston-a0351")
+    assert [x["same_png"] for x in result["rows"]] == [True, False, True]
+    assert result["controls"]["unchanged"] == 17 and result["controls"]["plans"] == 18
+    row = result["rows"][1]
+    assert row["bank_alignments"] == 1 and row["held"] == 2
+    before, banks, holds, both = result["ablation_13R"]
+    assert all(
+        row["before"][k] == before[k] and row["after"][k] == both[k]
+        for k in ("iou", "bf15", "large_px")
+    )
+    assert before["miss_patch_px"] == banks["miss_patch_px"]
+    assert holds["miss_patch_px"] == both["miss_patch_px"] > before["miss_patch_px"]
+    assert before["large_px"] - banks["large_px"] == holds["large_px"] - both["large_px"]

@@ -186,7 +186,9 @@ def _candidate(gray, plan, road, idx, issues, anchors):
     return issue, side, ends.tolist()
 
 
-def propose_margins(image, plan: Plan, *, pending: int | None = None) -> tuple[Plan, int]:
+def propose_margins(
+    image, plan: Plan, *, pending: int | None = None, protected: frozenset[str] = frozenset()
+) -> tuple[Plan, int]:
     """Only modify a copy of the first draft. Preserve a review box for every extension."""
     if not any(z.box for z in plan.unresolved[:pending]):
         return plan, 0
@@ -202,6 +204,10 @@ def propose_margins(image, plan: Plan, *, pending: int | None = None) -> tuple[P
     for road in out.roads:
         if vertices > 5998 or fixed > 1397 or exits >= 240 or not available:
             break
+        # Do not re-open a held projection based on a different original
+        # review box, or extend a cap that was just repositioned.
+        if road.id in protected:
+            continue
         if len(road.polygon) > 382 or len(road.polygon) < 4 or len(road.exits) >= 48:
             continue
         for i in range(len(road.polygon)):

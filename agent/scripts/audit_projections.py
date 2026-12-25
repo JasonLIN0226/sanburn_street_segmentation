@@ -10,6 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from streetops.agent import refine_draft
 from streetops.artifacts import inspect_input
 from streetops.contracts import Observation, Plan, check_plan, load_inventory
 from streetops.exits import review_extensions
@@ -17,7 +18,7 @@ from streetops.margins import propose_margins
 from streetops.sketch import Sketch
 
 
-def inspect_projection(source, inventory, *, propose=False):
+def inspect_projection(source, inventory, *, propose=False, current=False):
     inspect_input(source)
     with Image.open(source) as src:
         image = src.convert("RGB")
@@ -43,10 +44,13 @@ def inspect_projection(source, inventory, *, propose=False):
         road.fixed_edges.sort()
     if plan != decoded:
         raise ValueError("Fixed markers changed the source plan")
-    revised, count = review_extensions(image, decoded)
-    extensions = 0
-    if propose:
-        revised, extensions = propose_margins(image, revised, pending=len(plan.unresolved))
+    if current:
+        revised, aligned, count, extensions = refine_draft(image, decoded, notes)
+    else:
+        revised, count = review_extensions(image, decoded)
+        extensions = 0
+        if propose:
+            revised, extensions = propose_margins(image, revised, pending=len(plan.unresolved))
     check_plan(revised, notes, image.size)
     report = {
         "roads": len(plan.roads),
@@ -59,7 +63,9 @@ def inspect_projection(source, inventory, *, propose=False):
         "issues_added": len(revised.unresolved) - len(plan.unresolved),
         "review_boxes": [issue.box for issue in revised.unresolved[len(plan.unresolved) :]],
     }
-    if propose:
+    if current:
+        report["bank_alignments"] = aligned
+    if propose or current:
         report["provisional"] = extensions
         report["proposal_boxes"] = [
             updated.box
@@ -80,7 +86,17 @@ if __name__ == "__main__":
         action="store_true",
         help="Also check unresolved openings for provisional exits",
     )
+    parser.add_argument(
+        "--current",
+        action="store_true",
+        help="Apply the full grouped source checks including bank alignment and margin proposals",
+    )
     args = parser.parse_args()
     print(
-        json.dumps(inspect_projection(args.source, args.inventory, propose=args.propose), indent=2)
+        json.dumps(
+            inspect_projection(
+                args.source, args.inventory, propose=args.propose, current=args.current
+            ),
+            indent=2,
+        )
     )
