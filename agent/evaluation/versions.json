@@ -4,5 +4,6 @@
   {"name":"A03","trial":"ny2-a03","commit":"1235dd309d434cf19e6c9be584c7410cdfbe4526"},
   {"name":"A03.1","trial":"ny2-a03-ws","commit":"18826ade05b9f1f7d249c28110aaf38b85acc60e"},
   {"name":"A03.2","trial":"boston-a032","commit":"2fcd48144fedbdce00704b3feb617791a5cccf20"},
-  {"name":"A03.3","trial":"boston-a033","commit":"5d36e9a2e4f7ba757a9c6eec9af5ddde71ed827d"}
+  {"name":"A03.3","trial":"boston-a033","commit":"5d36e9a2e4f7ba757a9c6eec9af5ddde71ed827d"},
+  {"name":"A03.3.1","trial":"boston-a0331","commit":"e30f606304ddfe90ee7388b5103d4bd7b6b2d059"}
 ]

@@ -1,0 +1,111 @@
+{
+  "type": "live, first drafts before any human edits",
+  "trial": {
+    "id": "boston-a0331",
+    "workflow": "da3f404f34b3924e002a42b4075bd6df4847f962990a0574761c4bef95bcf5f4",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "prompt_sha256": "e83a468d220878813378a7bbd0b81d9e423e7480b13a3e80f46cd59558bf3773"
+  },
+  "measurement": "Boston development cases. Reconstructed 1200-wide assisted review, approximate IoU and BF at 10/15/20 native px. Compare macro agreement, total large area in reference-grid pixels and sum of time and cost. Transport includes count and generation JSON before networking. Prices estimated from recorded usage. The reference was edited from the archive and may favor it.",
+  "rows": [
+    {
+      "usage": {
+        "cached_tokens": 352520,
+        "cache_write_tokens": 56195,
+        "input_tokens": 409788,
+        "output_tokens": 18581
+      },
+      "sheet": "13L",
+      "usd": 0.3636955,
+      "seconds": 263.642,
+      "calls": 8,
+      "detail_rounds": 3,
+      "crops": 12,
+      "iou": 0.8608261125657861,
+      "bf10": 0.7856704519455092,
+      "bf15": 0.8465355914778295,
+      "bf20": 0.8760151517396858,
+      "large_px": 60116,
+      "extra_patch_px": 45509,
+      "miss_patch_px": 14607,
+      "a031_large_px_matched": 34207,
+      "large_new_px": 46960,
+      "coverage_on_a031": 0.8520116404485236,
+      "observations": {
+        "tiles": 12,
+        "with_road_ids": 12,
+        "with_local_pair": 12,
+        "with_pair_near_plan": 12,
+        "pairs_distinct_within_tile": 221,
+        "pairs_near_plan": 206,
+        "tolerance_native_px": 15
+      },
+      "trace_and_manifest_verified": true,
+      "matched_request_signatures": 8,
+      "validator_repairs": 1,
+      "transport": {
+        "attempted_json_bytes": 43995104,
+        "image_occurrences": 30,
+        "count_requests": 1,
+        "continuations": 7,
+        "fallbacks": 0
+      },
+      "generation_images": [
+        5,
+        4,
+        4,
+        0,
+        4,
+        4,
+        4,
+        0
+      ]
+    }
+  ],
+  "summary": {
+    "attempts": 1,
+    "delivered": 1,
+    "usd": 0.3636955,
+    "seconds": 263.642,
+    "calls": 8,
+    "detail_rounds": 3,
+    "crops": 12,
+    "iou": 0.8608261125657861,
+    "bf15": 0.8465355914778295,
+    "large_px": 60116,
+    "extra_patch_px": 45509,
+    "miss_patch_px": 14607,
+    "attempted_json_bytes": 43995104
+  },
+  "expansion": {
+    "sheet": "13L",
+    "workflow": "da3f404f34b3924e002a42b4075bd6df4847f962990a0574761c4bef95bcf5f4",
+    "checks": {
+      "road_tiles_grounded": true,
+      "iou_held": false,
+      "bf15_held": true,
+      "sufficient_change": false,
+      "lower_estimated_cost": true,
+      "improved_cache_fraction": true,
+      "retained_iou": false,
+      "retained_bf": true,
+      "retained_area": false
+    },
+    "pass": false,
+    "anchors": {
+      "tiles": 12,
+      "with_road_ids": 12,
+      "with_local_pair": 12,
+      "with_pair_near_plan": 12,
+      "pairs_distinct_within_tile": 221,
+      "pairs_near_plan": 206,
+      "tolerance_native_px": 15
+    },
+    "cached_fraction": 0.860249690083653,
+    "cost_change_vs_a033": -0.5826081198357589,
+    "iou_change_pp": -1.5626341351791528,
+    "bf15_change_pp": 2.7997056704345935,
+    "large_area_reduction": -0.22338671930645715
+  }
+}

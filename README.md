@@ -19,9 +19,9 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports** shows the New York development results. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## Current workflow · A03.3
+## Current workflow · A03.3.1
 
-The [Boston analysis](agent/evaluation/detail-audit.md) locates mistakes before boundary snapping. On 9–12 tiles, the agent records native coordinates in batches of four before reconciling streets. A live session can correct an invalid tool call with a text receipt. See [A03.2 first drafts](agent/evaluation/reports/boston-a032-live.json) and the [A03.3 transport replay](agent/evaluation/reports/boston-a033.json) for the different measurements.
+The [Boston analysis](agent/evaluation/detail-audit.md) locates mistakes before boundary snapping. On 9–12 tiles, the agent records native coordinates in batches of four before reconciling streets. A live session can correct an invalid tool call with a text receipt. See [A03.2 first drafts](agent/evaluation/reports/boston-a032-live.json) and the [A03.3 transport replay](agent/evaluation/reports/boston-a033.json) for the different measurements. A03.3.1 keeps the same instructions and lets the cached prefix grow with later tool results on large sheets.
 
 ## New York pilot · one map, four workflow versions
 

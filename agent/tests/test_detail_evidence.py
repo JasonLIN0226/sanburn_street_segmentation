@@ -155,3 +155,15 @@ def test_a0331_cache_scenario_uses_fixed_usage_and_unmodified_prompts():
     actual = check_first_drafts("boston-a033")["summary"]
     assert actual["usd"] == replay["summary"]["estimated_usd"]
     assert actual["calls"] == len(replay["rows"])
+
+
+def test_a0331_cost_gate_does_not_override_failed_quality_gate():
+    measured = check_first_drafts("boston-a0331")
+    first = measured["rows"][0]
+    assert len(measured["rows"]) == 1 and first["sheet"] == "13L"
+    usage, gate = first["usage"], measured["expansion"]
+    assert gate["cached_fraction"] == pytest.approx(usage["cached_tokens"] / usage["input_tokens"])
+    assert not gate["pass"] and not gate["checks"]["iou_held"]
+    assert gate["checks"]["lower_estimated_cost"] and gate["checks"]["improved_cache_fraction"]
+    assert first["observations"] == gate["anchors"]
+    assert first["transport"]["continuations"] == first["calls"] - 1
