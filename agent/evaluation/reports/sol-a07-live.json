@@ -1,0 +1,423 @@
+{
+  "parent_trial_sha256": "b15a93a96ac8570586a44ba02b43fecd3125367bf9a38d600541bb834b5df901",
+  "workflow": "9c753f08ebd66c008dd1f70ba9907fb19f15f1c38fc964ccd02737688d7697a5",
+  "repaired_lookup_workflow": "ab5cf02a70a344dc433ad59b3804d4136699a744cf3162bdb5e459e025bcf1d7",
+  "lookup_note": "All full arms and the first two reuses ran on A07. Case 3 needed a second survey after an oversized crop. The initial reuse precheck stopped before submission. A07.1 changes lookup only, using the validated second survey. Both survey attempts are charged to the full arm. Each arm is charged for its own trace. No drafts were selected by score.",
+  "reference_sha256": "7a5b3589eca46b89a332b9c4e7a71d59cb60a4a7f12e47b86892e267c838b36d",
+  "scope": "Sol medium. Paired development runs on a fixed subset. The second arm reuses only verified survey results. Both trace requests are newly generated. Values include all attempts.",
+  "arms": "The treatment reuses the survey, substitutes blank images for counting and reduces excess overlap. Measured repeat cost and estimated first-pass cost are separate. This sample cannot establish generalization.",
+  "summary": {
+    "n": 3,
+    "total": {
+      "full": {
+        "calls": 7,
+        "usd": 0.486458,
+        "seconds": 294.198,
+        "tokens_in": 146929,
+        "tokens_out": 19260,
+        "cached_input": 0,
+        "source_views": 98,
+        "count_probes": 0,
+        "json_bytes": 86986367,
+        "count_bytes": 43492728,
+        "inference_bytes": 43493639,
+        "count_seconds": 23.0135,
+        "trace_inputs": 130884,
+        "trace_outputs": 15595,
+        "trace_usd": 0.417718,
+        "trace_s": 189.211,
+        "repairs": 1,
+        "macro": {
+          "iou": 0.9934917278815776,
+          "tolerant_f1": 0.9988765368249517,
+          "miss_rate": 0.0022393787713427898,
+          "extra_rate": 0.0
+        },
+        "spots": {
+          "streets": 26,
+          "streets_passed": 26,
+          "buildings": 127,
+          "building_hits": 0,
+          "nonstreet": 25,
+          "nonstreet_hits": 0,
+          "any_building_overlap": 0
+        }
+      },
+      "reuse_trim": {
+        "calls": 3,
+        "usd": 0.415342,
+        "seconds": 243.566,
+        "tokens_in": 119766,
+        "tokens_out": 17581,
+        "cached_input": 0,
+        "source_views": 45,
+        "count_probes": 45,
+        "json_bytes": 34077862,
+        "count_bytes": 53447,
+        "inference_bytes": 34024415,
+        "count_seconds": 7.9624,
+        "trace_inputs": 119766,
+        "trace_outputs": 17581,
+        "trace_usd": 0.415342,
+        "trace_s": 208.8997,
+        "repairs": 0,
+        "macro": {
+          "iou": 0.9934504541845167,
+          "tolerant_f1": 0.9988766170633653,
+          "miss_rate": 0.002239219370771825,
+          "extra_rate": 0.0
+        },
+        "spots": {
+          "streets": 26,
+          "streets_passed": 26,
+          "buildings": 127,
+          "building_hits": 0,
+          "nonstreet": 25,
+          "nonstreet_hits": 0,
+          "any_building_overlap": 0
+        }
+      }
+    },
+    "treatment_reduction_pct": {
+      "usd": 14.6191,
+      "seconds": 17.2102,
+      "tokens_in": 18.4872,
+      "tokens_out": 8.7175,
+      "json_bytes": 60.8239,
+      "inference_bytes": 21.7715,
+      "count_bytes": 99.8771,
+      "trace_inputs": 8.4945,
+      "trace_outputs": -12.7349,
+      "trace_usd": 0.5688,
+      "trace_s": -10.4057
+    },
+    "shared_survey_usd": 0.06874,
+    "normalized_treatment_usd": 0.484082,
+    "experiment_usd": 0.9018
+  },
+  "rows": [
+    {
+      "case": 1,
+      "lookup_revision": "A07",
+      "survey_validated_step": "survey.0",
+      "closeups": 4,
+      "identical_survey": true,
+      "identical_header": true,
+      "survey_usd": 0.020542,
+      "survey_in": 3796,
+      "survey_out": 1295,
+      "full": {
+        "calls": 2,
+        "usd": 0.182136,
+        "seconds": 122.443,
+        "tokens_in": 49203,
+        "tokens_out": 8373,
+        "cached_input": 0,
+        "source_views": 34,
+        "count_probes": 0,
+        "json_bytes": 32609522,
+        "count_bytes": 16304629,
+        "inference_bytes": 16304893,
+        "count_seconds": 9.6218,
+        "count_errors_tokens": [
+          0,
+          0
+        ],
+        "reused": false,
+        "trace_inputs": 45407,
+        "trace_outputs": 7078,
+        "trace_usd": 0.161594,
+        "trace_s": 83.8692,
+        "quality": {
+          "miss_rate": 0.00671813631402837,
+          "extra_rate": 0.0,
+          "iou": 0.986502017095781,
+          "tolerant_f1": 0.9966296104748551,
+          "missed": 56195,
+          "extra": 0,
+          "reviewed": 8364671,
+          "predicted": 8268662,
+          "region_count": 2
+        },
+        "largest_regions_px": [
+          41408,
+          14787
+        ],
+        "spots": {
+          "streets": 10,
+          "streets_passed": 10,
+          "buildings": 45,
+          "building_hits": 0,
+          "nonstreet": 8,
+          "nonstreet_hits": 0,
+          "any_building_overlap": 0
+        },
+        "repairs": 0
+      },
+      "reuse_trim": {
+        "calls": 1,
+        "usd": 0.160792,
+        "seconds": 102.365,
+        "tokens_in": 41951,
+        "tokens_out": 7689,
+        "cached_input": 0,
+        "source_views": 16,
+        "count_probes": 16,
+        "json_bytes": 13244057,
+        "count_bytes": 18812,
+        "inference_bytes": 13225245,
+        "count_seconds": 3.6177,
+        "count_errors_tokens": [
+          0
+        ],
+        "reused": true,
+        "trace_inputs": 41951,
+        "trace_outputs": 7689,
+        "trace_usd": 0.160792,
+        "trace_s": 89.498,
+        "quality": {
+          "miss_rate": 0.006717658112315475,
+          "extra_rate": 0.0,
+          "iou": 0.986419373752501,
+          "tolerant_f1": 0.996629851190096,
+          "missed": 56191,
+          "extra": 0,
+          "reviewed": 8364671,
+          "predicted": 8263145,
+          "region_count": 2
+        },
+        "largest_regions_px": [
+          41412,
+          14779
+        ],
+        "spots": {
+          "streets": 10,
+          "streets_passed": 10,
+          "buildings": 45,
+          "building_hits": 0,
+          "nonstreet": 8,
+          "nonstreet_hits": 0,
+          "any_building_overlap": 0
+        },
+        "repairs": 0
+      }
+    },
+    {
+      "case": 2,
+      "lookup_revision": "A07",
+      "survey_validated_step": "survey.0",
+      "closeups": 1,
+      "identical_survey": true,
+      "identical_header": true,
+      "survey_usd": 0.012932,
+      "survey_in": 3796,
+      "survey_out": 534,
+      "full": {
+        "calls": 2,
+        "usd": 0.121006,
+        "seconds": 66.253,
+        "tokens_in": 41028,
+        "tokens_out": 3895,
+        "cached_input": 0,
+        "source_views": 28,
+        "count_probes": 0,
+        "json_bytes": 21401320,
+        "count_bytes": 10700528,
+        "inference_bytes": 10700792,
+        "count_seconds": 6.1935,
+        "count_errors_tokens": [
+          0,
+          0
+        ],
+        "reused": false,
+        "trace_inputs": 37232,
+        "trace_outputs": 3361,
+        "trace_usd": 0.108074,
+        "trace_s": 41.6447,
+        "quality": {
+          "miss_rate": 0.0,
+          "extra_rate": 0.0,
+          "iou": 0.9988055337184112,
+          "tolerant_f1": 1.0,
+          "missed": 0,
+          "extra": 0,
+          "reviewed": 10121554,
+          "predicted": 10114727,
+          "region_count": 0
+        },
+        "largest_regions_px": [],
+        "spots": {
+          "streets": 7,
+          "streets_passed": 7,
+          "buildings": 43,
+          "building_hits": 0,
+          "nonstreet": 6,
+          "nonstreet_hits": 0,
+          "any_building_overlap": 0
+        },
+        "repairs": 0
+      },
+      "reuse_trim": {
+        "calls": 1,
+        "usd": 0.093712,
+        "seconds": 44.659,
+        "tokens_in": 33026,
+        "tokens_out": 2766,
+        "cached_input": 0,
+        "source_views": 13,
+        "count_probes": 13,
+        "json_bytes": 8266790,
+        "count_bytes": 15102,
+        "inference_bytes": 8251688,
+        "count_seconds": 1.8473,
+        "count_errors_tokens": [
+          0
+        ],
+        "reused": true,
+        "trace_inputs": 33026,
+        "trace_outputs": 2766,
+        "trace_usd": 0.093712,
+        "trace_s": 34.2557,
+        "quality": {
+          "miss_rate": 0.0,
+          "extra_rate": 0.0,
+          "iou": 0.9986773053728877,
+          "tolerant_f1": 1.0,
+          "missed": 0,
+          "extra": 0,
+          "reviewed": 10121554,
+          "predicted": 10116137,
+          "region_count": 0
+        },
+        "largest_regions_px": [],
+        "spots": {
+          "streets": 7,
+          "streets_passed": 7,
+          "buildings": 43,
+          "building_hits": 0,
+          "nonstreet": 6,
+          "nonstreet_hits": 0,
+          "any_building_overlap": 0
+        },
+        "repairs": 0
+      }
+    },
+    {
+      "case": 3,
+      "lookup_revision": "A07.1",
+      "survey_validated_step": "survey.1",
+      "closeups": 4,
+      "identical_survey": true,
+      "identical_header": true,
+      "survey_usd": 0.035266,
+      "survey_in": 8453,
+      "survey_out": 1836,
+      "full": {
+        "calls": 3,
+        "usd": 0.183316,
+        "seconds": 105.502,
+        "tokens_in": 56698,
+        "tokens_out": 6992,
+        "cached_input": 0,
+        "source_views": 36,
+        "count_probes": 0,
+        "json_bytes": 32975525,
+        "count_bytes": 16487571,
+        "inference_bytes": 16487954,
+        "count_seconds": 7.1982,
+        "count_errors_tokens": [
+          0,
+          0,
+          0
+        ],
+        "reused": false,
+        "trace_inputs": 48245,
+        "trace_outputs": 5156,
+        "trace_usd": 0.14805,
+        "trace_s": 63.6971,
+        "quality": {
+          "miss_rate": 0.0,
+          "extra_rate": 0.0,
+          "iou": 0.9951676328305405,
+          "tolerant_f1": 1.0,
+          "missed": 0,
+          "extra": 0,
+          "reviewed": 4943285,
+          "predicted": 4939311,
+          "region_count": 0
+        },
+        "largest_regions_px": [],
+        "spots": {
+          "streets": 9,
+          "streets_passed": 9,
+          "buildings": 39,
+          "building_hits": 0,
+          "nonstreet": 11,
+          "nonstreet_hits": 0,
+          "any_building_overlap": 0
+        },
+        "repairs": 1
+      },
+      "reuse_trim": {
+        "calls": 1,
+        "usd": 0.160838,
+        "seconds": 96.542,
+        "tokens_in": 44789,
+        "tokens_out": 7126,
+        "cached_input": 0,
+        "source_views": 16,
+        "count_probes": 16,
+        "json_bytes": 12567015,
+        "count_bytes": 19533,
+        "inference_bytes": 12547482,
+        "count_seconds": 2.4974,
+        "count_errors_tokens": [
+          0
+        ],
+        "reused": true,
+        "trace_inputs": 44789,
+        "trace_outputs": 7126,
+        "trace_usd": 0.160838,
+        "trace_s": 85.146,
+        "quality": {
+          "miss_rate": 0.0,
+          "extra_rate": 0.0,
+          "iou": 0.9952546834281616,
+          "tolerant_f1": 1.0,
+          "missed": 0,
+          "extra": 0,
+          "reviewed": 4943285,
+          "predicted": 4938138,
+          "region_count": 0
+        },
+        "largest_regions_px": [],
+        "spots": {
+          "streets": 9,
+          "streets_passed": 9,
+          "buildings": 39,
+          "building_hits": 0,
+          "nonstreet": 11,
+          "nonstreet_hits": 0,
+          "any_building_overlap": 0
+        },
+        "repairs": 0
+      }
+    }
+  ],
+  "unpatched_pairs": {
+    "full": {
+      "usd": 0.303142,
+      "seconds": 188.696,
+      "tokens_in": 90231,
+      "tokens_out": 12268,
+      "json_bytes": 54010842
+    },
+    "reuse_trim": {
+      "usd": 0.254504,
+      "seconds": 147.024,
+      "tokens_in": 74977,
+      "tokens_out": 10455,
+      "json_bytes": 21510847
+    }
+  }
+}

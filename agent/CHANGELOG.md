@@ -28,6 +28,7 @@ The four New York checkpoints from 2026-12-25 include measured first drafts. Bos
 | A05 | [d915c13](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/d915c1363ef996e0d953412b4e28148a544bf75c/agent) | [Protocol](evaluation/trials/sol-a05.json) | [Results](evaluation/reports/sol-a05.json) | [Cross-city checks](evaluation/review-memory.md) from 17 past reviews. Identical image inputs on three more sheets. Extra area grew, so the checks remain opt-in. |
 | A06 | [83af65f](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/83af65f62029c00bcf8382c16090d3b7581f9457/agent) | Source only | Offline tests | Solid edges and bounded add/remove review. No measured quality claim. |
 | A07 | [d14660c](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/d14660cd99ce28c7f4fc6852ad645c44a447be23/agent) | [Protocol](evaluation/trials/sol-a07.json) | [Measurements](evaluation/reports/sol-a07.json) | [Reuse one validated survey and measure transfer separately from billing](evaluation/efficiency.md). |
+| A07.1 | [77c5912](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/77c591291d262aa2dba9aa3e86f672187d05f08e/agent) | [A07 follow-up](evaluation/efficiency.md) | [Live pairs](evaluation/reports/sol-a07-live.json) | Reuse a validated repair when the first survey failed validation. Keep both charges and the original request signature. |
 
 ## Compare safely
 

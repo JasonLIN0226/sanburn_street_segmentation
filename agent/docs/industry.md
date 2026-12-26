@@ -13,7 +13,7 @@
 | 工程依据 | 本项目的取舍 | 如何验证 |
 |---|---|---|
 | [OpenAI 的会话记忆实践](https://developers.openai.com/cookbook/examples/agents_sdk/session_memory)把存档和下一次输入分开。[证据审阅案例](https://developers.openai.com/cookbook/examples/agents_sdk/building_reliable_agents_memory_compaction)区分了跨任务偏好和当前证据。 | 完整回执保存在工作站。下一步只需要本图街道和障碍线索、窗口与原图像素。标注规则进版本库。 | 固定同一批影像，在独立请求中移除笔记，检验文字是否有增益。比较真实 token、费用、时间和地图结果。 |
-| [Anthropic 上下文工程](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)介绍轻量引用、需要时读取及结构化笔记。[Agent memory 的组成](https://www.anthropic.com/research/components-of-agent-memory)讨论了持久记忆及它与会话压缩的区别。 | 道路、障碍都绑定图上坐标。疑点直接从本张原始扫描图取证。只在一个作业内自动使用这些笔记。 | 换图没有隐式历史。原生裁图可逐个核对坐标与内容，核对两组的有序图片摘要。 |
+| [Anthropic 上下文工程](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)介绍轻量引用、需要时读取及结构化笔记。[Agent memory 的组成](https://www.anthropic.com/research/components-of-agent-memory)讨论了持久记忆及它与会话压缩的区别。 | 道路、障碍都绑定图上坐标。疑点直接从本张原始扫描图取证。默认笔记只供本次作业使用。`lean` 可按操作员、原图和原始请求复用同图的有效笔记。 | 换图没有隐式历史。原生裁图可逐个核对坐标与内容，核对两组的有序图片摘要。 |
 | [LangGraph 的持久化文档](https://docs.langchain.com/oss/python/langgraph/persistence)区分会话检查点和跨会话存储。 | 复用已有 SQLite 收据，避免引入托管记忆服务或新模型。 | 模拟进程中断。相同任务恢复时不能新增生成、计数或费用预占。 |
 | [Anthropic 的 agent 评估指南](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)建议区分执行过程和任务完成后的实际状态。 | 看最终 PNG 是否包含应当连通的街道、是否覆盖建筑或非道路区域。模型文字解释只用于排查。 | 走廊内的路径必须接通，同时覆盖路面主体。合成反例包括一像素断口、绕街区连通、细线和建筑侵入。 |
 

@@ -359,3 +359,78 @@ def test_repaired_survey_reuses_only_the_verified_second_reply(live, scan, inven
         else:
             assert s.amounts(target)["requests"] == 2
     assert s.amounts(donor) == amount
+
+
+def test_live_followup_binds_each_pair_to_the_same_survey_and_accounts_for_all_costs():
+    from pathlib import Path
+
+    from streetops.masks import digest
+    from streetops.store import A07_SURVEY_WORKFLOW
+
+    root = Path(__file__).resolve().parents[1] / "evaluation"
+    trial = root / "trials/sol-a07.json"
+    key = json.loads(trial.read_bytes())
+    data = json.loads((root / "reports/sol-a07-live.json").read_bytes())
+    assert data["parent_trial_sha256"] == digest(trial)
+    for k in ("reference_sha256", "workflow"):
+        assert data[k] == key[k]
+    rows, summary = data["rows"], data["summary"]
+    assert len(rows) == summary["n"] == len({r["case"] for r in rows})
+    versions = {entry["name"]: entry for entry in json.loads((root / "versions.json").read_bytes())}
+    assert A07_SURVEY_WORKFLOW == data["workflow"]
+    assert data["repaired_lookup_workflow"] == versions["A07.1"]["source_only"]["workflow"]
+    assert [z["lookup_revision"] for z in rows] == ["A07", "A07", "A07.1"]
+    assert [z["survey_validated_step"] for z in rows] == ["survey.0", "survey.0", "survey.1"]
+    for arm, totals in data["unpatched_pairs"].items():
+        for metric, value in totals.items():
+            assert value == pytest.approx(
+                sum(r[arm][metric] for r in rows if r["lookup_revision"] == "A07")
+            )
+    for row in rows:
+        a, b = row["full"], row["reuse_trim"]
+        assert row["identical_survey"] and row["identical_header"]
+        assert not a["reused"] and b["reused"]
+        assert a["calls"] == 2 + a["repairs"] and b["calls"] == 1 + b["repairs"]
+        assert a["usd"] == pytest.approx(row["survey_usd"] + a["trace_usd"])
+        assert b["usd"] == pytest.approx(b["trace_usd"])
+        assert a["tokens_in"] == row["survey_in"] + a["trace_inputs"]
+        assert b["tokens_in"] == b["trace_inputs"]
+        assert a["tokens_out"] == row["survey_out"] + a["trace_outputs"]
+        assert b["tokens_out"] == b["trace_outputs"]
+        assert b["count_probes"] == b["source_views"] > 0 and not a["count_probes"]
+        assert a["source_views"] == 2 * (b["source_views"] + 1 + a["repairs"])
+        for entry in (a, b):
+            assert entry["json_bytes"] == entry["count_bytes"] + entry["inference_bytes"]
+            assert entry["cached_input"] == 0
+            assert entry["count_errors_tokens"] == [0] * entry["calls"]
+            expected = entry["tokens_in"] * 2e-6 + entry["tokens_out"] * 1e-5
+            assert entry["usd"] == pytest.approx(expected)
+            quality = entry["quality"]
+            assert quality["miss_rate"] == pytest.approx(quality["missed"] / quality["reviewed"])
+            assert quality["extra_rate"] == pytest.approx(quality["extra"] / quality["predicted"])
+            assert sum(entry["largest_regions_px"]) == quality["missed"] + quality["extra"]
+            precision, recall = 1 - quality["extra_rate"], 1 - quality["miss_rate"]
+            assert quality["tolerant_f1"] == pytest.approx(
+                2 * precision * recall / (precision + recall)
+            )
+    for arm, total in summary["total"].items():
+        for k, v in total.items():
+            if k == "macro":
+                for metric, rate in v.items():
+                    assert rate == pytest.approx(
+                        sum(r[arm]["quality"][metric] for r in rows) / len(rows)
+                    )
+            elif k == "spots":
+                for name, n in v.items():
+                    assert n == sum(r[arm]["spots"][name] for r in rows)
+            else:
+                assert v == pytest.approx(sum(r[arm][k] for r in rows))
+    a, b = summary["total"]["full"], summary["total"]["reuse_trim"]
+    assert summary["experiment_usd"] == pytest.approx(a["usd"] + b["usd"])
+    assert summary["experiment_usd"] <= key["study_cap_usd"]
+    assert summary["shared_survey_usd"] == pytest.approx(sum(r["survey_usd"] for r in rows))
+    assert summary["normalized_treatment_usd"] == pytest.approx(
+        b["usd"] + summary["shared_survey_usd"]
+    )
+    for k, savings in summary["treatment_reduction_pct"].items():
+        assert savings == pytest.approx(100 * (1 - b[k] / a[k]), abs=0.00006)

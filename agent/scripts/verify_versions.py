@@ -56,11 +56,30 @@ def verify(snapshot, previous):
         return git("show", f"{commit}:agent/{name}")
 
     if trial is None:
-        # A source checkpoint carries no study, paid run or quality claim.
+        # A source checkpoint need not introduce a new trial.
         checkpoint = snapshot["source_only"]
         if fingerprint(workflow_payload(commit, blob, checkpoint)) != checkpoint["workflow"]:
             raise ValueError("Source-only workflow mismatch")
-        print(snapshot["name"], commit[:10], "source only", "OK")
+        if snapshot["name"] == "A07.1":
+            # The third pair used a repaired lookup. Reject a comparison if any
+            # other runtime file, dependency, policy, model or effort changed.
+            study = (ROOT / "evaluation/trials/sol-a07.json").read_bytes()
+            live = json.loads((ROOT / "evaluation/reports/sol-a07-live.json").read_bytes())
+            prior = json.loads(study)
+            before = workflow_payload(
+                previous, lambda f: git("show", f"{previous}:agent/{f}"), prior
+            )
+            after = workflow_payload(commit, blob, checkpoint)
+            if (
+                live["parent_trial_sha256"] != hashlib.sha256(study).hexdigest()
+                or live["reference_sha256"] != prior["reference_sha256"]
+                or live["workflow"] != fingerprint(before)
+                or live["repaired_lookup_workflow"] != checkpoint["workflow"]
+                or before["code"].pop("store.py") == after["code"].pop("store.py")
+                or before != after
+            ):
+                raise ValueError("Incompatible survey receipt migration")
+        print(snapshot["name"], commit[:10], "source", "OK")
         return commit
 
     def evidence(group):

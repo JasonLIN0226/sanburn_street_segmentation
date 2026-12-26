@@ -19,19 +19,22 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports → Street checks** shows A05. Archive keeps the earlier note comparison and the New York pilot. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## A07 · How much work can a second run skip?
+## A07.1 · What can a second run skip?
 
-The compact agent surveys a map, traces its streets, then hands an editable mask to a reviewer. SQLite holds validated tool receipts and spending limits. A short, input-bound survey can be reused for the same operator and scan. Street geometry is generated afresh. New scans start with their own evidence.
+The agent keeps validated survey receipts for reuse by the same operator on the same scan. A repeat run can read its landmarks and selected crop coordinates, then draw new street polygons from the source. Ground truth remains outside the worker.
 
-| Change | What was measured |
-|---|---|
-| Smaller counting requests | In an offline encoding check on 24 scans, matching-size blank images reduced the combined count and generation payload for fixed views from 618.75 MB to 309.58 MB. The generation images stayed identical. |
-| Reuse one survey | In a fresh Camden baseline, the survey cost $0.0205 of a $0.1821 draft. A local check skipped that survey and reproduced the drawing request exactly. The repeat run's actual bill remains unmeasured. |
-| Check the output | The Camden draft had 99.663% tolerant F1 against the project reference and still missed two alleys. The grader now returns native locations for the largest discrepancies. |
+| Three development sheets, mean per draft | Full run | Reuse + smaller overlaps |
+|---|---:|---:|
+| Cost from actual API usage | $0.16215 | $0.13845 |
+| Time to review | 98.1 s | 81.2 s |
+| Outgoing request JSON | 29.00 MB | 11.36 MB |
+| Interior IoU | 99.349% | 99.345% |
 
-The [25-sheet development reference](agent/evaluation/efficiency.md) uses Codex-assisted labels accepted after visual review. The images, labels and model responses stay local. The opt-in counting estimator and overlap change have separate controls. No production throughput or accuracy gain is claimed.
+The six drafts cost $0.9018. Repeat runs cost 14.62% less. Charging the original survey to each repeat gives an **estimated 0.49%** saving on new scans. The third survey needed a repair, which A07.1 can reuse after validation. The full run includes both charges. Both arms missed the same two alleys in Camden despite a mean tolerant F1 of 99.888%.
 
-[Controls and results](agent/evaluation/efficiency.md) · [Architecture](agent/docs/tech-stack.md) · [Offline measurement](agent/scripts/measure_views.py) · [Reference grader](agent/scripts/grade_reference.py)
+The [25-sheet reference](agent/evaluation/efficiency.md) uses Codex-assisted labels reviewed by the project owner. These are development checks. Scans, labels and model responses stay local. The overlap change is optional.
+
+[Measured pairs](agent/evaluation/reports/sol-a07-live.json) · [Architecture](agent/docs/tech-stack.md) · [Offline measurement](agent/scripts/measure_views.py) · [Reference grader](agent/scripts/grade_reference.py)
 
 <details>
 <summary>A05 · Can past reviews help on another map?</summary>
