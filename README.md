@@ -19,13 +19,11 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports** shows the New York development results. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## Current workflow · A03.6.1
+## Current workflow · A03.7.2
 
-The [Boston analysis](agent/evaluation/detail-audit.md) traces missing exits and extra alleys back to the first proposed polygons. For 9–12 source tiles, the agent records coordinates in groups of four. It can request up to five rounds of close-ups in the same session. The renderer derives fixed edges directly from marked vertices. The agent [holds unsupported projections](agent/streetops/exits.py) and can [propose an exit](agent/streetops/margins.py) when the source shows two printed approaches and a clear path to the paper edge. Each change requires review. [Version history](agent/CHANGELOG.md) separates offline replays and new model runs.
+The agent reads a large sheet four tiles at a time and can request up to five rounds of close-ups. It follows each printed street boundary to its own endpoint. At a confirmed street with only one side visible, a measured local width can constrain the opposite side. The missing edge is marked for review. A pair of lines pointing toward an empty margin no longer triggers an automatic extension.
 
-When a group of proposed vertices misses the ink, the [alignment check](agent/streetops/alignment.py) searches for one common shift along a single axis. It requires several supported edges or two independent stroke endings. Ambiguous cases retain their original geometry.
-
-On three Boston development sheets, [offline replay](agent/evaluation/reports/boston-a0361.json) reached 91.47% approximate street IoU and 89.00% boundary F1 at 15 native pixels. A03.1 scored 88.86% and 83.50% on the same sheets. The latest two revisions reused the same 21 model replies. One original attempt failed before export. The reconstructed assisted reference may favor the older workflow. Independent review is still needed.
+[Stroke tracing](agent/streetops/banks.py) searches for continuous ink between supported corners. A [terminal check](agent/streetops/terminals.py) catches a proposed cap beyond both visible line endings. The [Boston investigation](agent/evaluation/printed-banks.md) compares tool calls, sampled line segments and agreement with a historical assisted review across three development scans. The [version history](agent/CHANGELOG.md) lists full runs, the stopped pilot and earlier replays separately.
 
 ## New York pilot · one map, four workflow versions
 

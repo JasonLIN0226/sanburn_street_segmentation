@@ -24,6 +24,7 @@ class Stroke:
     before: float
     after: float
     shift: int
+    paired: bool = False
 
 
 def _banks(road, shared):
@@ -54,6 +55,24 @@ def _banks(road, shared):
 def _longest(yes):
     edges = np.flatnonzero(np.diff(np.r_[False, yes, False]))
     return int((edges[1::2] - edges[::2]).max(initial=0))
+
+
+def _distinct_bank(primary, secondary, shift, alternative, far, radius):
+    """Do not confuse paired pen strokes with two equally plausible street banks."""
+    # When there really are two alternatives, prefer neither by default.
+    # A thin parallel echo farther from the proposal must be substantially
+    # less continuous and lighter than the near stroke to override this veto.
+    same_side = np.sign(shift[far]) == np.sign(alternative[far])
+    spacing = np.abs(alternative[far]) - np.abs(shift[far])
+    close = same_side & (spacing >= 10) & (spacing <= 2 * radius)
+    continuous = (primary[far] < 145).mean() >= 0.98
+    weaker = (secondary[far] < 145).mean() < 0.94
+    return bool(
+        continuous
+        and weaker
+        and close.mean() >= 0.85
+        and secondary[far].mean() - primary[far].mean() >= 10
+    )
 
 
 def _follow(gray, seed, radius, band):
@@ -93,14 +112,19 @@ def _follow(gray, seed, radius, band):
     delta = offsets[selected]
     if max(abs(delta)) >= band - 1 or _longest(abs(delta) > radius) < 36:
         return None
-    # Another continuous stroke across the disputed reach makes attribution unsafe.
+    # Veto a competing stroke unless it is a weaker echo of the same bank.
     far = abs(delta) > radius + 4
     if not far.any():
         return None
     second = cost.copy()
     second[far[:, None] & (np.abs(offsets[None, :] - delta[:, None]) < 10)] += 1
     other = path(second)
-    if np.mean((ink[row, other][far] < 145) & (np.abs(other - selected)[far] >= 10)) > 0.8:
+    strong_alternative = (
+        np.mean((ink[row, other][far] < 145) & (np.abs(other - selected)[far] >= 10)) > 0.8
+    )
+    if strong_alternative and not _distinct_bank(
+        ink[row, selected], ink[row, other], delta, offsets[other], far, radius
+    ):
         return None
     track = samples[row, selected].copy()
     track[0], track[-1] = seed[0], seed[-1]
@@ -109,7 +133,13 @@ def _follow(gray, seed, radius, band):
     fitted = cv2.approxPolyDP(track, min(4.0, radius * 0.6), False).reshape(-1, 2)
     if len(fitted) < 2 or len(fitted) > 64 or not np.array_equal(fitted[[0, -1]], seed[[0, -1]]):
         return None
-    return Stroke(fitted, float(old.mean()), float(printed.mean()), int(abs(delta).max()))
+    return Stroke(
+        fitted,
+        float(old.mean()),
+        float(printed.mean()),
+        int(abs(delta).max()),
+        bool(strong_alternative),
+    )
 
 
 def _splice(road, ids, stroke):
@@ -167,10 +197,12 @@ def trace_banks(image, plan: Plan, notes, check=lambda: None):
                 continue
             out.roads[index] = candidate
             loc = padded_box(np.vstack([points[ids], stroke.points]).tolist(), image.size, 30)
-            key = next(f"stroke-{k}" for k in range(201) if f"stroke-{k}" not in used)
+            prefix = "paired-stroke" if stroke.paired else "stroke"
+            key = next(f"{prefix}-{k}" for k in range(201) if f"{prefix}-{k}" not in used)
+            qualifier = " Lighter parallel line nearby." if stroke.paired else ""
             message = (
                 f"Review {road.id}. Followed continuous ink between {points[ids[0]].tolist()} and {points[ids[-1]].tolist()}. "
-                f"Maximum shift {stroke.shift} px. Local ink support {stroke.before:.2f} to {stroke.after:.2f}. Check the original bank."
+                f"Maximum shift {stroke.shift} px. Local ink support {stroke.before:.2f} to {stroke.after:.2f}. Check the original bank.{qualifier}"
             )
             out.unresolved.append(Issue(id=key, evidence=message, box=loc))
             used.add(key)

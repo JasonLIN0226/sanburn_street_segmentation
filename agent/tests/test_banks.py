@@ -145,3 +145,33 @@ def test_rejects_folded_arcs_and_runs_with_no_fixed_reference():
     stroke = _follow(gray, np.int32(road.polygon)[ids], 9, 80)
     stroke.points[1] = [710, 365]
     assert _splice(road, ids, stroke) is None
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("echo", ["fainter", "continuous", "distant"])
+def test_paired_arc_selects_only_the_continuous_near_bank(reverse, echo):
+    image, plan, notes = example(reverse=reverse)
+    # Leave room for the entire competing line inside the search band.
+    for vertex in plan.roads[0].polygon:
+        if vertex[1] == 365:
+            vertex[1] = 458
+    gray = np.asarray(image.convert("L")).copy()
+    x = np.arange(90, 711)
+    y = 110 + np.rint(50 * np.sin((x - 90) * np.pi / 620) ** 2).astype(int)
+    points = np.int32(np.c_[x, y + (21 if echo == "distant" else 12)])
+    if echo == "continuous":
+        cv2.polylines(gray, [points], False, 110, 1)
+    else:
+        for i in range(10, len(x) - 35, 41):
+            cv2.polylines(gray, [points[i : i + 36]], False, 110, 1)
+    source = Image.fromarray(gray).convert("RGB")
+    revised, count = trace_banks(source, plan, notes)
+    if echo != "fainter":
+        assert count == 0 and revised == plan
+        return
+    assert count == 1 and revised.unresolved[-1].id.startswith("paired-stroke-")
+    assert "Lighter parallel line" in revised.unresolved[-1].evidence
+    assert sorted(fixed_pairs(revised.roads[0])) == sorted(fixed_pairs(plan.roads[0]))
+    inv = check_plan(revised, notes, source.size)
+    mask, *_ = render(source, inv, trace_banks=True)
+    assert not mask[153, 390] and mask[164, 390]

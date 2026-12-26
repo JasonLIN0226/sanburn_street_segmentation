@@ -4,6 +4,8 @@
 
 [A03.1 续接试验](continuation.md)单独登记为 `ny2-a03-ws`。原来的三版证据、费用和矩阵保持冻结。各版顺序见[版本索引](versions.json)。
 
+[Boston 原图追线实验](printed-banks.md)比较真实取景、首稿、费用和逐侧贴线情况。保留 [A03.7 单图试跑](reports/boston-a037.json)、[A03.7.1 三张在线首稿](reports/boston-a0371.json)、[A03.7.2 三张在线首稿](reports/boston-a0372.json)。抽查位置和低墨迹区在 A03.7 前锁定，均用于开发。它们独立于矩阵的放行标准。
+
 [Boston 细节回归](detail-audit.md)覆盖 A03.2 的三张首稿和 A03.3 的分批取证试验。请区分[真实提交](reports/boston-a032-live.json)和[固定答案传输回放](reports/boston-a033.json)。A03.3 在 [13L](reports/boston-a033-live.json) 后暂停，A03.3.1 的[费用情景](reports/boston-a0331.json)固定 13L 的请求长度和输出长度。A03.4 的[离线回放](reports/boston-a034.json)测试了标记转换与跨空白延伸检查。A03.5 的[计划](trials/boston-a035.json)原定在两张图上调用模型，实际在 [13R 未交付](reports/boston-a035-stopped.json)后停止。
 
 [A03.5.1 的三图配对](reports/boston-a0351-paired.json)中，13L、13R 沿用已有回答离线重绘，只有 14R 新增模型请求。[A03.6 的单项对照](reports/boston-a036.json)和 [A03.6.1 的原图核验](reports/boston-a0361.json)复用了同一批 21 个回复。原调用费用只计算一次。Boston 的近似审核参考来自人工修订过的旧版预标注，结果只用于开发诊断。纽约试点记录保持不变。

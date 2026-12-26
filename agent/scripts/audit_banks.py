@@ -115,7 +115,7 @@ def main():
     args = parser.parse_args()
     spec = json.loads(args.spec.read_bytes())
     with Image.open(args.source) as scan:
-        gray = cv2.cvtColor(np.asarray(scan.convert("RGB")), cv2.COLOR_RGB2GRAY)
+        gray = np.asarray(scan.convert("L"))
     mask = load_mask(args.mask)
     result = audit(
         gray,
@@ -124,7 +124,13 @@ def main():
         spec.get("windows", []),
         tolerance=args.tolerance,
     )
-    result["proximity"] = proximity(gray, mask)
+    # The line probes use Pillow's luminance. The separate, post-hoc whole
+    # boundary diagnostic was measured on the native PNG with OpenCV's
+    # grayscale decoder. Converting RGB after decoding rounds differently.
+    ink = cv2.imread(str(args.source), cv2.IMREAD_GRAYSCALE | cv2.IMREAD_IGNORE_ORIENTATION)
+    if ink is None:
+        raise ValueError("Cannot read native grayscale source")
+    result["proximity"] = proximity(ink, mask)
     print(json.dumps(result, indent=2, allow_nan=False))
 
 

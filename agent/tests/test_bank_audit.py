@@ -63,3 +63,31 @@ def test_any_ink_diagnostic_excludes_frame_and_counts_unrelated_marks():
     )
     with pytest.raises(ValueError):
         proximity(gray, mask.T[:10])
+
+
+def test_cli_reproduces_native_png_boundary_diagnostic(tmp_path, monkeypatch, capsys):
+    import json
+    import sys
+
+    import cv2
+    from PIL import Image
+
+    from scripts.audit_banks import main, proximity
+
+    source = tmp_path / "scan.png"
+    mask_file = tmp_path / "binary.png"
+    spec = tmp_path / "banks.json"
+    pixels = np.full((180, 240, 3), 215, np.uint8)
+    # The luminance falls on opposite sides of the threshold when rounded.
+    pixels[90, :] = [144, 145, 145]
+    Image.fromarray(pixels).save(source)
+    mask = np.zeros(pixels.shape[:2], bool)
+    mask[90:] = True
+    Image.fromarray(mask.astype(np.uint8) * 255).save(mask_file)
+    spec.write_text(json.dumps(dict(probes=[["test", [30, 90], [210, 90], 1]])))
+    monkeypatch.setattr(sys, "argv", ["audit_banks", str(source), str(mask_file), str(spec)])
+    main()
+    result = json.loads(capsys.readouterr().out)
+    ink = cv2.imread(str(source), cv2.IMREAD_GRAYSCALE)
+    assert result["proximity"] == proximity(ink, mask)
+    assert result["probes"][0]["correct_sides"] == 101

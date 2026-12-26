@@ -109,12 +109,16 @@ def _rays(gray, banks, road, others):
     return side, endpoints
 
 
-def _clear(gray, quad, others):
+def _clear(gray, quad, others, *, inspect_cap=False):
     """Exclude any mapped overlap or substantial print across the open margin."""
     # Reject contact with a different street or exclusion in the projected area.
     # Inset the interior ink test to avoid the tip strokes and the frame.
     q = quad.astype(np.float64)
     q += 0.12 * (q[[1, 0, 3, 2]] - q)
+    if inspect_cap:
+        # A short inward correction must also check the model's proposed end
+        # for a transverse barrier, even when it misses both bank lines.
+        q[1:3] = quad[1:3]
     q += 0.06 * (q[[3, 2, 1, 0]] - q)
     q = np.rint(q).astype(np.int32)
     x, y, w, h = cv2.boundingRect(q)

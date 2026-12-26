@@ -43,12 +43,13 @@ def test_printed_banks_pilot_keeps_the_regression_and_excludes_unrun_sheets():
     assert pilot["usd"] == pytest.approx(report["live_audit"]["spend_usd"])
 
 
-def test_fresh_three_sheet_probes_are_separate_from_reference_agreement():
+@pytest.mark.parametrize(("trial", "previous"), [("a0371", "a037"), ("a0372", "a0371")])
+def test_fresh_three_sheet_probes_are_separate_from_reference_agreement(trial, previous):
     from statistics import mean
 
-    spec = json.loads((ROOT / "trials/boston-a0371.json").read_bytes())
-    report = json.loads((ROOT / "reports/boston-a0371.json").read_bytes())
-    parent = json.loads((ROOT / "trials/boston-a037.json").read_bytes())
+    spec = json.loads((ROOT / f"trials/boston-{trial}.json").read_bytes())
+    report = json.loads((ROOT / f"reports/boston-{trial}.json").read_bytes())
+    parent = json.loads((ROOT / f"trials/boston-{previous}.json").read_bytes())
     assert report["trial"] == spec and spec["previous"] == parent["workflow"]
     assert spec["line_audit"] == parent["line_audit"]
     assert list(report["sheets"]) == spec["sample"]
@@ -68,5 +69,19 @@ def test_fresh_three_sheet_probes_are_separate_from_reference_agreement():
                 assert audit["attempts"] == 1 and audit["checkpoint_reuses"] == 0
                 assert audit["verified_export"] and audit["new_paid_calls"] == row["calls"]
                 assert sum(audit["details"]) == row["crops"]
-    assert report["summary"][spec["name"]]["calls"] == 27
-    assert report["sheets"]["14R"][spec["name"]]["probes_correct"] == [101, 101, 0, 0]
+    if trial == "a0371":
+        assert report["summary"][spec["name"]]["calls"] == 27
+        assert report["sheets"]["14R"][spec["name"]]["probes_correct"] == [101, 101, 0, 0]
+    else:
+        earlier = json.loads((ROOT / "reports/boston-a0371.json").read_bytes())
+        for k, item in report["sheets"].items():
+            for baseline in ("Archive", "A03.6.1"):
+                assert item[baseline] == earlier["sheets"][k][baseline]
+            current = item[spec["name"]]
+            assert current["usd"] <= spec["cap_usd_per_sheet"]
+            audit = current["audit"]
+            assert len(audit["details"]) <= spec["max_rounds"]
+            assert max(audit["details"]) <= spec["max_crops_per_round"]
+            assert len(audit["print_checks"]) == 1
+            assert len(audit["bank_passes"]) == 1
+            assert audit["print_checks"][0]["paired_strokes"] <= audit["events"]["bank_retraces"]

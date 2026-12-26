@@ -32,6 +32,7 @@ from .masks import fingerprint
 from .provider import ProviderFailure, overview, pixels, text
 from .render import alert, overlay, render
 from .sketch import Sketch
+from .terminals import verify_terminals
 
 TOOLBOX = {
     "record_sheet": (
@@ -233,10 +234,24 @@ class VisionAgent:
         exact_ids((n.tile_id for n in self.notes), (t["id"] for t in self.tiles))
 
     def traced_inventory(self, plan):
-        revised, count = trace_banks(self.source, plan, self.notes, self.check)
+        checked, tips = verify_terminals(self.source, plan, self.check)
+        revised, count = trace_banks(self.source, checked, self.notes, self.check)
+        try:
+            inventory = check_plan(revised, self.notes, self.source.size)
+        except ValueError:
+            if not tips and not count:
+                raise
+            # Preserve the validated draft if a proposed change fails a final guard.
+            self.log("print_verified", {"skipped": tips + count})
+            return check_plan(plan, self.notes, self.source.size)
         if count:
             self.log("bank_retraces", {"count": count})
-        return check_plan(revised, self.notes, self.source.size)
+        paired = sum(
+            item.id.startswith("paired-stroke-")
+            for item in revised.unresolved[len(checked.unresolved) :]
+        )
+        self.log("print_verified", {"stopped_at_ink": tips, "paired_strokes": paired})
+        return inventory
 
     def plan(self, revision, prior=None, qa=None):
         self.log("stage", {"candidate": revision}, "plan")
@@ -438,7 +453,7 @@ class VisionAgent:
                     phase="plan",
                     detail_rounds_remaining=rounds,
                     known_road_ids=sorted({r for note in self.notes for r in note.roads}),
-                    task="Trace each visible street bank through its turns. Separate outward stubs from enclosed service access. Check measured widths and never extrapolate across blank paper. Account for every observed ID.",
+                    task="Trace each visible bank to its own last point. Keep one-sided street frontages and supported crossings. Check every turn against the ink. Separate outward stubs from enclosed service access. Never project into unmarked paper. Account for every observed ID.",
                 )
             )
         )
