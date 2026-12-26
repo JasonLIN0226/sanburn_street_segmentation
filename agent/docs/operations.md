@@ -4,7 +4,7 @@
 
 ## 从干净环境启动
 
-需要 Python 3.12 和 uv。依赖安装完成后，回放、检查和复核可以断网使用。若 macOS 隐藏了本地可编辑安装的路径文件，使用下方项目目录环境变量，或在项目根目录直接用 `.venv/bin/python -m streetops.cli` 代替 `streetops`。
+需要 Python 3.12 和 uv。依赖安装完成后，回放、离线检查和人工复核可以断网使用。若 macOS 隐藏了本地可编辑安装的路径文件，使用下方项目目录环境变量，或在项目根目录直接用 `.venv/bin/python -m streetops.cli` 代替 `streetops`。
 
 ```sh
 uv sync --frozen --python 3.12
@@ -26,6 +26,21 @@ uv run --frozen streetops serve --demo
 | Details | Road inventory 显示原始道路几何。Execution trace 追溯分步耗时、用量、参数拒绝、重试和工作流指纹。 |
 | 签收或退回 | 全部确认后显示签收区，可提前点 Add a note or reject。正式决定会关闭作业。改图或采纳备用边界均产生新版本，复核需要从头开始。 |
 | Export | 仅当前批准版本生成可验收 ZIP。所有认证读者均可预览草稿像素，所以预览权限本身就是敏感权限。 |
+
+### 可选的模型自我复核
+
+仅在已配置在线推理且 `STREETOPS_LIVE=1` 的工作区可用。操作员打开处于待审状态、未经编辑的 Initial 首稿。当前支持不超过 12 块的图幅。选择 **Details → Check for missing streets**，核实界面显示的费用上限后确认。界面上限为 $1 与配置单任务限额中的较小值。普通提交不会自动触发这项费用。
+
+命令行等价操作如下。示例中的 $1 上限仅适用于本次复核。保留相同费用上限和幂等键可安全重复提交相同请求。执行进程与提交端需要使用同一工作区。
+
+```sh
+uv run --frozen streetops self-review "$INITIAL_JOB" \
+  --idempotency-key "missing-$INITIAL_JOB-a039" --cap-usd 1 --confirm-paid
+```
+
+接口为 `POST /api/jobs/{job}/self-review`。沿用操作员认证、`X-StreetOps: 1` 和 `Idempotency-Key`，表单字段为 `cap_usd` 和 `confirm=true`。返回独立作业 ID，由在线 worker 执行。子任务记录的费用为新增费用。可以从 **Open original draft** 回到首稿。两份稿件各自保留并独立审批。
+
+查看 `review.json` 的 `visual_qa`，按疑点、建议和复查决定逐一核对。尤其检查街巷、图边留白和被暂缓的建议。没有新增像素时仍须人工核验。[Camden 单图的限制与复算方法](../evaluation/camden-self-review.md)记录了部分成功和失败情形。
 
 ### 对外的文件契约
 

@@ -25,9 +25,11 @@ pytestmark = [
 @pytest.fixture
 def local_web(tmp_path, request, scan, inventory, make_alternative):
     # Bind the port before starting the background service to avoid a port allocation race.
-    cfg = Settings(tmp_path / "ui-test")
-    app = create_app(cfg, embedded=True)
-    if getattr(request, "param", None) == "alternate":
+    self_review = getattr(request, "param", None) == "self_review"
+    cfg = Settings(tmp_path / "ui-test", live=self_review)
+    # Never attach a live worker. The review job remains queued in this isolated test.
+    app = create_app(cfg, embedded=not self_review)
+    if self_review or getattr(request, "param", None) == "alternate":
         from streetops.store import Store
 
         job = make_alternative(Store(Settings(cfg.data, live=True)), scan, inventory)
@@ -331,3 +333,39 @@ def test_show_inferred_spans_only_in_draft_overlay(local_web):
         finally:
             browser.close()
     assert before == store.revision(job)
+
+
+@pytest.mark.parametrize("local_web", ["self_review"], indirect=True)
+def test_paid_visual_review_is_explicit_and_idempotent(local_web):
+    from playwright.sync_api import expect, sync_playwright
+
+    url, store, job = local_web
+    with sync_playwright() as p:
+        browser = p.chromium.launch(
+            channel=os.getenv("STREETOPS_BROWSER_CHANNEL", "chrome"), headless=True
+        )
+        try:
+            page = browser.new_page(viewport=dict(width=1320, height=900))
+            page.set_default_timeout(7500)
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(url + "#" + job)
+            ui = page.locator
+            ui("#sheet-details summary").click()
+            ui("#self-review").click()
+            expect(ui("#confirm-body")).to_contain_text("$1.00")
+            ui("#confirm-no").click()
+            assert len(store.jobs()) == 1
+            for _ in range(2):
+                ui("#sheet-details summary").click()
+                ui("#self-review").click()
+                ui("#confirm-yes").click()
+                expect(ui("#progress")).to_have_text("Waiting for a worker")
+                assert len(store.jobs()) == 2
+                assert store.jobs()[0]["mode"] == "self_review" and store.ledger()["requests"] == 0
+                page.goto(url + "#" + job)
+                page.reload()
+                expect(ui("#self-review")).to_be_enabled()
+            assert not errors
+        finally:
+            browser.close()

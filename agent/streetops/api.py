@@ -245,6 +245,23 @@ def create_app(settings: Settings | None = None, *, embedded=True, seed=False):
             )
         }
 
+    @app.post("/api/jobs/{job}/self-review", status_code=202)
+    def self_review(
+        job: str,
+        request: Request,
+        idem: Idem,
+        cap_usd: Annotated[str, Form()],
+        confirm: Annotated[bool, Form()] = False,
+    ):
+        user = actor(request, "operator")
+        try:
+            cap = dollars(cap_usd)
+        except ArithmeticError:
+            raise ValueError("Invalid self-review budget") from None
+        return {
+            "id": artifacts.submit_self_review(store, job, user, idem, cap=cap, confirm=confirm)
+        }
+
     @app.get("/api/jobs/{job}")
     def detail(job: str):
         return public_job(store, job)

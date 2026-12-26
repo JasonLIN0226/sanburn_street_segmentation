@@ -4,6 +4,8 @@
 
 [A03.1 续接试验](continuation.md)单独登记为 `ny2-a03-ws`。原来的三版证据、费用和矩阵保持冻结。各版顺序见[版本索引](versions.json)。
 
+[Camden 自我复核](camden-self-review.md)记录 A03.9 在固定首稿上的一次独立在线复核。新增区域逐处对照，单列未改到的成片差异与历史人工修改。复核没有接触历史审核稿。[方案](trials/camden-a039.json) · [用量与计数](reports/camden-a039.json)
+
 [Boston 补边与出口复核](context-finish.md)记录 A03.8.1 在本次三张在线首稿上增加的本地几何检查，按新增区域分析接通和画过头的风险。[本地方案](trials/boston-a0381.json) · [配对结果](reports/boston-a0381.json)
 
 [Boston 路口与缺线](context-links.md)比较 A03.8 的三张在线首稿与存档、A03.6.1、A03.7.3。单列 14 处连接、7 处留白和原有线头检查。可核对[事先登记的定位文件摘要](trials/boston-a038.json)及[各阶段检查和模型用量](reports/boston-a038.json)。

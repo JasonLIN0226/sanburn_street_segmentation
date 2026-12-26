@@ -200,6 +200,79 @@ def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=No
     return result
 
 
+def submit_self_review(store, parent, actor, idem, *, cap, confirm=False):
+    """Create an independent paid task bound to one verified, unedited initial proposal."""
+    if not confirm or not store.settings.live:
+        raise Conflict("Self-review requires live mode and explicit payment confirmation")
+    if type(cap) is not int or not 0 < cap <= store.settings.job_cap:
+        raise ValueError("Invalid self-review budget")
+    old = store.job(parent)
+    if old["mode"] != "initial" or old["revision"] != 1 or old["state"] != "review":
+        raise Conflict("Choose an unedited Initial draft in review")
+    if len(tiles(old["width"], old["height"])) > 12:
+        raise ValueError("Visual self-review supports up to 12 source tiles")
+    record = store.revision(parent, 1)
+    if record["meta"]["source_sha256"] != old["source"]:
+        raise Conflict("Source mismatch")
+    # Input is the immutable version, never a path provided by the operator.
+    config = dict(
+        workflow=workflow_version(),
+        route="self_review",
+        model=MODEL,
+        transport="http",
+        format=old["config"]["format"],
+        geo=old["config"]["geo"],
+        surface=old["config"].get("surface", False),
+        parent=parent,
+        parent_manifest=record["manifest"],
+        parent_mask=record["mask"],
+    )
+    key = uuid.uuid4().hex
+    folder = store.cases / key
+    check_space(store.cases, MAX_UPLOAD)
+    folder.mkdir(mode=0o700)
+    try:
+        shutil.copyfile(store.cases / parent / "input", folder / "input")
+        if digest(folder / "input") != old["source"]:
+            raise Conflict("Changed source scan")
+        result = store.submit(
+            key,
+            old["name"][:112] + " · Self-review",
+            "self_review",
+            actor,
+            old["source"],
+            (old["width"], old["height"]),
+            config,
+            cap,
+            idem,
+        )
+    except BaseException:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+    if result != key:
+        shutil.rmtree(folder)
+    return result
+
+
+def load_parent(store, item):
+    cfg = item["config"]
+    parent = cfg["parent"]
+    record = store.revision(parent, 1)
+    if (
+        record["manifest"] != cfg["parent_manifest"]
+        or record["mask"] != cfg["parent_mask"]
+        or record["meta"]["source_sha256"] != item["source"]
+    ):
+        raise Conflict("Parent version mismatch")
+    folder = verify(store, parent, record)
+    size = (item["width"], item["height"])
+    inv = load_inventory(json.loads((folder / "inventory.json").read_bytes()), size)
+    mask = load_mask(folder / "mask.png").astype(np.uint8) * 255
+    if mask.shape != size[::-1]:
+        raise Conflict("Parent mask dimensions changed")
+    return inv, mask
+
+
 def example(store, actor, idem):
     if digest(EXAMPLE / "inventory.json") != DEMO_PLAN:
         raise ValueError("Example inventory changed")
@@ -304,6 +377,16 @@ def build_revision(
             "boundary_info": surface,
             "has_ink_center": center is not None,
         }
+        if item["mode"] == "self_review":
+            meta["parent_job"] = item["config"]["parent"]
+            meta["parent_mask_sha256"] = item["config"]["parent_mask"]
+            if qa:
+                meta["self_review"] = dict(
+                    findings=len(qa["inspection"]["findings"]),
+                    proposals=len(qa["patches"]),
+                    accepted=sum(d["keep"] for d in qa["decisions"]),
+                    added_px=qa["added_px"],
+                )
         (target / "inventory.json").write_bytes(json_bytes(inventory))
         (target / "review.json").write_bytes(
             json_bytes({"candidate": meta, "visual_qa": qa, "edits": edits})

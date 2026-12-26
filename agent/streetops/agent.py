@@ -11,7 +11,6 @@ from pydantic import ValidationError
 from .alignment import align_tips
 from .banks import trace_banks
 from .config import ROOT
-from .context import finish_context
 from .contracts import (
     Batch,
     Details,
@@ -32,6 +31,7 @@ from .margins import propose_margins
 from .masks import fingerprint
 from .provider import ProviderFailure, overview, pixels, text
 from .render import alert, overlay, render
+from .self_review import REVIEW_TOOLS
 from .sketch import SKETCH_DESCRIPTION, Sketch
 from .terminals import verify_terminals
 
@@ -129,7 +129,7 @@ class VisionAgent:
         elif role in ("plan", "compact") and "view_source_details" not in names:
             declared = [*names, "view_source_details"]
             allowed = names
-        toolbox = TOOLBOX
+        toolbox = REVIEW_TOOLS if role in REVIEW_TOOLS else TOOLBOX
         if role == "grouped":
             toolbox = {
                 **TOOLBOX,
@@ -573,10 +573,6 @@ class VisionAgent:
             if held:
                 self.log("extensions_held", {"count": held})
             inv = self.traced_inventory(plan)
-            if grouped:
-                inv, context_counts = finish_context(self.source, inv, self.check)
-                if any(context_counts.values()):
-                    self.log("context_verified", context_counts)
             self.log(
                 "inventory",
                 {

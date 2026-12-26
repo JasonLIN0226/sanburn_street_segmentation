@@ -131,6 +131,9 @@ def trace_measures(job, events):
     needs_review = job["mode"] == "max"
     if needs_review:
         order.extend(["reviewed", "verdict"])
+    independent = job["mode"] == "self_review"
+    if independent:
+        order = ["parent_verified", "reviewed", "inventory", "rendered", "verdict"]
     order.append("draft")
     pos = 0
     for e in attempt:
@@ -144,8 +147,11 @@ def trace_measures(job, events):
         ):
             pos += 1
     ok = pos == len(order) and (
-        replay or (coverage(observed) == 1 and len(observed) == len(required))
+        replay or independent or (coverage(observed) == 1 and len(observed) == len(required))
     )
+    if independent:
+        needs_review = True
+        observed = reviews
     if needs_review:
         ok = ok and coverage(reviews) == 1 and len(reviews) == len(required)
     edits = entries("edited")
@@ -264,7 +270,7 @@ def summary(store):
         ],
         "by_mode": {
             m: cohort([r for r in rows if r["mode"] == m], now=stamp)
-            for m in ("replay", "initial", "max")
+            for m in ("replay", "initial", "max", "self_review")
         },
         "ledger": {
             (k + "_usd" if k != "requests" else k): v / USD if k != "requests" else v

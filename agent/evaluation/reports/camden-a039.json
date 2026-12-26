@@ -1,0 +1,402 @@
+{
+  "trial": {
+    "id": "camden-a039",
+    "name": "A03.9",
+    "previous": "68434264bdd49553708124febf4a0546c7fc95f5b7705a39b7e0b65174e154b4",
+    "workflow": "1e78e589bc3c15416d414a72b903ae7954e72ff8da3e0dc6ee53e6b44998acec",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "mode": "self_review",
+    "sample": [
+      "NJ_CAMDEN_1885_06_0015"
+    ],
+    "live_sample": [
+      "NJ_CAMDEN_1885_06_0015"
+    ],
+    "source": "First verified Initial draft in the three-city transfer test. Boston pass produced no changes. No second first draft. Independent paid review uses only the scan and its rendered first mask, with the existing inventory used by the renderer.",
+    "cap_usd": 1,
+    "selection": "One user-selected development sheet with a known aggregate omission. No issue locations, previous model text, historic labels or reference passed to the reviewer.",
+    "scope": "Additions only. All source and overlay tiles. Zero to eight model-selected locations. Up to three candidate polygons per location. Independently check the rendered additions before retention. No release without human approval.",
+    "evaluation": "Report the first outcome, including unchanged and rejected edits. Nearest-neighbor resampling on the historical assisted review grid, 1200 px wide. IoU, boundary F1 at 15 native px, large disagreements, agreed additions and candidate coverage of missed pixels. Count both stage costs and durations, with no idle time between jobs.",
+    "prompts": {
+      "inspect_coverage": "5af3b7186becd9d4fac97fd2b9a27f7be5abf192b04bc394b1d75d1a428e2ee8",
+      "propose_repairs": "007c004729e095f0e8ddee8dafc08d7e3bac68f928b513d3bcd31420dad0d8dc",
+      "check_repairs": "9842f9cc67e36acca290a0ba1fc97aa366dc36361bfc5db81eaec93889e05422"
+    }
+  },
+  "usage": {
+    "before": {
+      "usd": 0.2569998,
+      "seconds": 130.603,
+      "calls": 8
+    },
+    "review": {
+      "usd": 0.183126,
+      "seconds": 84.079,
+      "calls": 5
+    },
+    "total": {
+      "usd": 0.4401258,
+      "seconds": 214.682,
+      "calls": 13
+    },
+    "steps": [
+      {
+        "step": "self.inspect_coverage.0.0",
+        "seconds": 29.8214,
+        "spent": 111906000
+      },
+      {
+        "step": "self.propose_repairs.0.0",
+        "seconds": 12.7593,
+        "spent": 23418000
+      },
+      {
+        "step": "self.propose_repairs.1.0",
+        "seconds": 12.4657,
+        "spent": 21688000
+      },
+      {
+        "step": "self.check_repairs.0.0",
+        "seconds": 3.7134,
+        "spent": 13498000
+      },
+      {
+        "step": "self.check_repairs.1.0",
+        "seconds": 4.1627,
+        "spent": 12616000
+      }
+    ]
+  },
+  "self_review": {
+    "accepted": 7,
+    "added_px": 102253,
+    "findings": 7,
+    "proposals": 7
+  },
+  "coverage": 1.0,
+  "tiles": 12,
+  "before": {
+    "tp": 490764,
+    "fp": 14941,
+    "fn": 31168,
+    "tn": 1170727,
+    "iou": 0.9141156288358699,
+    "precision": 0.9704551072265452,
+    "recall": 0.9402834085666332,
+    "dice": 0.9551310433548033,
+    "kappa": 0.9358257699940682,
+    "false_positive_fraction": 0.008749707191379715,
+    "missed_fraction": 0.018252518154134457,
+    "empty_reference": false,
+    "empty_false_alarm": null,
+    "changed_pixels": 46109,
+    "edit_fraction": 0.08588437116413006,
+    "accuracy": 0.9729977746544858,
+    "bf10": 0.7202627428459139,
+    "bf15": 0.8670875511721612,
+    "miss_patch_px": 24250,
+    "extra_patch_px": 950,
+    "bf20": 0.8881779595642568
+  },
+  "after": {
+    "tp": 493734,
+    "fp": 15546,
+    "fn": 28198,
+    "tn": 1170122,
+    "iou": 0.9186124827434797,
+    "precision": 0.9694745523091424,
+    "recall": 0.9459738050167454,
+    "dice": 0.9575800126453144,
+    "kappa": 0.9392348835821707,
+    "false_positive_fraction": 0.00910400562192551,
+    "missed_fraction": 0.016513234949636916,
+    "empty_reference": false,
+    "empty_false_alarm": null,
+    "changed_pixels": 43744,
+    "edit_fraction": 0.08138751725652027,
+    "accuracy": 0.9743827594284376,
+    "bf10": 0.7329758399044272,
+    "bf15": 0.8792908686332201,
+    "miss_patch_px": 21172,
+    "extra_patch_px": 1347,
+    "bf20": 0.8992438170251958
+  },
+  "changes": {
+    "size": [
+      1200,
+      1423
+    ],
+    "total": {
+      "added": 3575,
+      "added_in_reference": 2970,
+      "removed": 0,
+      "removed_in_reference": 0
+    },
+    "by_box": {
+      "block115-s4-alley": {
+        "added": 510,
+        "added_in_reference": 71,
+        "removed": 0,
+        "removed_in_reference": 0
+      },
+      "division-north-exit": {
+        "added": 577,
+        "added_in_reference": 577,
+        "removed": 0,
+        "removed_in_reference": 0
+      },
+      "spruce-north-exit": {
+        "added": 487,
+        "added_in_reference": 487,
+        "removed": 0,
+        "removed_in_reference": 0
+      },
+      "pine-north-exit": {
+        "added": 628,
+        "added_in_reference": 628,
+        "removed": 0,
+        "removed_in_reference": 0
+      },
+      "line-north-exit": {
+        "added": 896,
+        "added_in_reference": 893,
+        "removed": 0,
+        "removed_in_reference": 0
+      },
+      "cherry-north-exit": {
+        "added": 317,
+        "added_in_reference": 314,
+        "removed": 0,
+        "removed_in_reference": 0
+      },
+      "block115-dauphin-alley": {
+        "added": 160,
+        "added_in_reference": 0,
+        "removed": 0,
+        "removed_in_reference": 0
+      }
+    },
+    "shared": {
+      "added": 0,
+      "added_in_reference": 0,
+      "removed": 0,
+      "removed_in_reference": 0
+    },
+    "outside": {
+      "added": 0,
+      "added_in_reference": 0,
+      "removed": 0,
+      "removed_in_reference": 0
+    }
+  },
+  "added_native": 102253,
+  "added_agreement": 0.8307692307692308,
+  "missing_recovered": 0.0952900410677618,
+  "recovered_in_large_misses": 2880,
+  "large_misses_recovered": 0.11876288659793814,
+  "largest_missed_regions": {
+    "before": [
+      {
+        "area": 8275,
+        "recovered": 0
+      },
+      {
+        "area": 4277,
+        "recovered": 0
+      },
+      {
+        "area": 2978,
+        "recovered": 0
+      },
+      {
+        "area": 2903,
+        "recovered": 0
+      },
+      {
+        "area": 2739,
+        "recovered": 0
+      },
+      {
+        "area": 873,
+        "recovered": 873
+      },
+      {
+        "area": 683,
+        "recovered": 615
+      },
+      {
+        "area": 631,
+        "recovered": 570
+      },
+      {
+        "area": 533,
+        "recovered": 472
+      },
+      {
+        "area": 293,
+        "recovered": 293
+      },
+      {
+        "area": 65,
+        "recovered": 57
+      }
+    ],
+    "after": [
+      {
+        "area": 8275,
+        "recovered": 0
+      },
+      {
+        "area": 4277,
+        "recovered": 0
+      },
+      {
+        "area": 2978,
+        "recovered": 0
+      },
+      {
+        "area": 2903,
+        "recovered": 0
+      },
+      {
+        "area": 2739,
+        "recovered": 0
+      }
+    ]
+  },
+  "limitations": [
+    "Single development scan, chosen for a known aggregate omission. No external validation. The 1200-wide reconstruction of the historic assisted review can favor the historic model.",
+    "The five largest missing components remain unchanged. Two additional alley masks disagree with most of the reconstructed review.",
+    "Cost and time for the reviewed candidate sum two measured jobs. The interval between them is excluded. API estimates use actual recorded usage at project rates. Step spend is in integer nanodollars.",
+    "The parent used the preceding release. Its context pass returned exactly the input with zero edits. This review uses a separate live model context and never repeats the initial model run.",
+    "Post hoc historical edits compare the reconstructed pre-edit canvas with the reconstructed review overlay. The recomposed difference JPEG matches the archived bytes. No original reviewer strokes or independent label file were available."
+  ],
+  "exit_audit": [
+    {
+      "road": "line",
+      "exit_id": "line-n",
+      "side": "north",
+      "endpoints_in_ring": 1,
+      "samples": 101,
+      "before": 1,
+      "after": 101
+    },
+    {
+      "road": "line",
+      "exit_id": "line-s",
+      "side": "south",
+      "endpoints_in_ring": 2,
+      "samples": 101,
+      "before": 101,
+      "after": 101
+    },
+    {
+      "road": "pine",
+      "exit_id": "pine-n",
+      "side": "north",
+      "endpoints_in_ring": 1,
+      "samples": 101,
+      "before": 1,
+      "after": 100
+    },
+    {
+      "road": "pine",
+      "exit_id": "pine-s",
+      "side": "south",
+      "endpoints_in_ring": 2,
+      "samples": 101,
+      "before": 101,
+      "after": 101
+    },
+    {
+      "road": "division",
+      "exit_id": "division-n",
+      "side": "north",
+      "endpoints_in_ring": 1,
+      "samples": 101,
+      "before": 1,
+      "after": 100
+    },
+    {
+      "road": "division",
+      "exit_id": "division-s",
+      "side": "south",
+      "endpoints_in_ring": 2,
+      "samples": 101,
+      "before": 100,
+      "after": 100
+    },
+    {
+      "road": "spruce",
+      "exit_id": "spruce-n",
+      "side": "north",
+      "endpoints_in_ring": 1,
+      "samples": 101,
+      "before": 1,
+      "after": 101
+    },
+    {
+      "road": "spruce",
+      "exit_id": "spruce-s",
+      "side": "south",
+      "endpoints_in_ring": 2,
+      "samples": 101,
+      "before": 101,
+      "after": 101
+    },
+    {
+      "road": "cherry",
+      "exit_id": "cherry-n",
+      "side": "north",
+      "endpoints_in_ring": 1,
+      "samples": 101,
+      "before": 1,
+      "after": 101
+    },
+    {
+      "road": "cherry",
+      "exit_id": "cherry-s",
+      "side": "south",
+      "endpoints_in_ring": 2,
+      "samples": 101,
+      "before": 101,
+      "after": 101
+    }
+  ],
+  "first_submit_audit": {
+    "source": "Accepted submit_roads tool call in the initial job. Post hoc inspection after the independent review.",
+    "polygon_and_fixed_edges_unchanged": true,
+    "roads": 12,
+    "trace": {
+      "changed": 0,
+      "checked": 177
+    }
+  },
+  "historical_edits": {
+    "removed_at_review": {
+      "area": 534,
+      "agreed_before": 534,
+      "agreed_after": 199,
+      "newly_covered": 335
+    },
+    "added_at_review": {
+      "area": 18,
+      "agreed_before": 5,
+      "agreed_after": 5,
+      "newly_covered": 0
+    },
+    "unchanged_street": {
+      "area": 521914,
+      "agreed_before": 490759,
+      "agreed_after": 493729,
+      "newly_covered": 2970
+    },
+    "unchanged_background": {
+      "area": 1185134,
+      "agreed_before": 1170193,
+      "agreed_after": 1169923,
+      "newly_covered": 270
+    }
+  }
+}

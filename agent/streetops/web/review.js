@@ -10,7 +10,7 @@ export const num = (n) => Number(n).toLocaleString("en-US")
 export const usd = (x) => (x == null ? "—" : "$" + Number(x).toFixed(x > 0 && x < 1 ? 4 : 2))
 export const sec = (x) => (x == null ? "—" : Number(x).toFixed(2) + " s")
 export const pct = (x) => (x == null ? "—" : (100 * x).toFixed(1) + "%")
-export const modeLabel = (x) => ({ replay: "Offline replay", initial: "Initial", max: "MAX" })[x] || x
+export const modeLabel = (x) => ({ replay: "Offline replay", initial: "Initial", max: "MAX", self_review: "Self-review" })[x] || x
 export const stateLabel = (x) =>
   ({
     review: "In review",
@@ -36,7 +36,7 @@ export const sheetName = (j) =>
 export const routeLabel = (j) =>
   j.mode === "replay"
     ? "Offline replay"
-    : modeLabel(j.mode) + " · " + (j.route === "compact" ? "joint" : "staged")
+    : j.mode === "self_review" ? "Self-review" : modeLabel(j.mode) + " · " + (j.route === "compact" ? "joint" : "staged")
 
 const risks = {
   boundary: "Boundary convention",

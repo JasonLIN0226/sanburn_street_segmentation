@@ -1,0 +1,25 @@
+{
+  "id": "camden-a039",
+  "name": "A03.9",
+  "previous": "68434264bdd49553708124febf4a0546c7fc95f5b7705a39b7e0b65174e154b4",
+  "workflow": "1e78e589bc3c15416d414a72b903ae7954e72ff8da3e0dc6ee53e6b44998acec",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "mode": "self_review",
+  "sample": [
+    "NJ_CAMDEN_1885_06_0015"
+  ],
+  "live_sample": [
+    "NJ_CAMDEN_1885_06_0015"
+  ],
+  "source": "First verified Initial draft in the three-city transfer test. Boston pass produced no changes. No second first draft. Independent paid review uses only the scan and its rendered first mask, with the existing inventory used by the renderer.",
+  "cap_usd": 1,
+  "selection": "One user-selected development sheet with a known aggregate omission. No issue locations, previous model text, historic labels or reference passed to the reviewer.",
+  "scope": "Additions only. All source and overlay tiles. Zero to eight model-selected locations. Up to three candidate polygons per location. Independently check the rendered additions before retention. No release without human approval.",
+  "evaluation": "Report the first outcome, including unchanged and rejected edits. Nearest-neighbor resampling on the historical assisted review grid, 1200 px wide. IoU, boundary F1 at 15 native px, large disagreements, agreed additions and candidate coverage of missed pixels. Count both stage costs and durations, with no idle time between jobs.",
+  "prompts": {
+    "inspect_coverage": "5af3b7186becd9d4fac97fd2b9a27f7be5abf192b04bc394b1d75d1a428e2ee8",
+    "propose_repairs": "007c004729e095f0e8ddee8dafc08d7e3bac68f928b513d3bcd31420dad0d8dc",
+    "check_repairs": "9842f9cc67e36acca290a0ba1fc97aa366dc36361bfc5db81eaec93889e05422"
+  }
+}

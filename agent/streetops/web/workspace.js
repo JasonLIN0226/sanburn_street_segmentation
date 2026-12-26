@@ -156,6 +156,11 @@ function changed() {
   $("#edit-toggle").hidden = !c || !current || !!view.comparing
   $("#edit-toggle").disabled = busy || !view.source || view.failed
   if (!c || !current || view.comparing) view.showTools(false)
+  $("#self-review").hidden = !(operator() && me.live && job.mode === "initial" &&
+    job.state === "review" && job.revision === 1 && c?.tiles <= 12)
+  $("#self-review").disabled = busy || !!dirty() || acks.size > 0
+  $("#review-parent").hidden = !c?.parent_job
+  $("#review-parent").disabled = busy
   $("#undo").disabled = busy || !view.strokes.length
   $("#boundary").hidden = !c?.has_ink_center || job.revision !== 1
   $("#signoff").hidden = !current || !c
@@ -286,6 +291,10 @@ async function display(data, change = true, preserve = false) {
       fact("Street area", pct(c.street_pixels / (job.width * job.height))) +
       fact("API estimate", usd(job.spent_usd))
     : ""
+  if (c?.self_review) {
+    $("#facts").innerHTML += fact("Added areas", c.self_review.accepted + " of " + c.self_review.proposals) +
+      fact("Added pixels", num(c.self_review.added_px))
+  }
   $("#machine").textContent = job.ready
     ? "Draft in " + sec(job.metrics.to_draft_s)
     : "Attempt " + job.attempt
@@ -703,6 +712,34 @@ $("#version").onclick = guarded(async () => {
   const rev = view.rev === 1 ? job.revision : 1
   await view.show(job, reviewer() && job.state === "review", rev, true)
   changed()
+})
+$("#review-parent").onclick = guarded(async () => {
+  $("#sheet-details").open = false
+  await moveTo(job.candidate.parent_job)
+})
+$("#self-review").onclick = guarded(async () => {
+  if (busy || !operator() || !me.live || job.mode !== "initial" || job.revision !== 1 ||
+      job.state !== "review" || dirty() || acks.size) return
+  const id = job.id, cap = Math.min(1, me.job_cap_usd)
+  $("#sheet-details").open = false
+  if (!(await confirmAction(
+    "Check for missing streets?",
+    "Send this scan and its overlay to the model. Create a separate draft and keep the original. Additional API limit " + usd(cap) + ".",
+    "Run paid review",
+  ))) return
+  if (job.id !== id || dirty()) return
+  await once(async () => {
+    const body = new FormData()
+    body.set("confirm", "true")
+    body.set("cap_usd", String(cap))
+    const r = await api(jobUrl() + "/self-review", {
+      method: "POST", body,
+      headers: { "Idempotency-Key": "check-" + id + "-" + me.workflow + "-" + cap },
+    })
+    await refreshList()
+    await openJob(r.id)
+    await refreshStats()
+  })
 })
 $("#control").onclick = guarded(async () => {
   const action = running(job.state) ? "cancel" : "retry",

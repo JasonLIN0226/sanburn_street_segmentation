@@ -54,6 +54,13 @@ def parser():
     tx.add_argument("--mode", choices=("initial", "max", "replay"), default="replay")
     tx.add_argument("--confirm-paid", action="store_true")
     tx.add_argument("--cap-usd", type=dollars)
+    sr = cmds.add_parser(
+        "self-review", help="Review an unedited Initial job and create a separate candidate"
+    )
+    sr.add_argument("parent", help="Initial job ID")
+    sr.add_argument("--confirm-paid", action="store_true")
+    sr.add_argument("--idempotency-key", required=True)
+    sr.add_argument("--cap-usd", type=dollars, required=True)
     cmds.add_parser("stats", help="Show per-mode outcomes and cost ledger")
     for cmd in ("inspect", "process", "cancel", "retry", "export"):
         sub = cmds.add_parser(cmd)
@@ -231,6 +238,16 @@ def execute(args):
         return worker(store)
     if args.cmd == "stats":
         return summary(store)
+    if args.cmd == "self-review":
+        job = artifacts.submit_self_review(
+            store,
+            args.parent,
+            actor,
+            args.idempotency_key,
+            cap=args.cap_usd,
+            confirm=args.confirm_paid,
+        )
+        return {"job": job, "state": store.job(job)["state"]}
     if args.cmd == "submit":
         with args.scan.open("rb") as f:
             job = artifacts.submit(

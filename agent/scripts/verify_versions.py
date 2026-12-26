@@ -21,7 +21,8 @@ def verify(snapshot, previous):
     commit = snapshot["commit"]
     trial = snapshot["trial"]
     if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(
-        r"(?:ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73|8|81))", trial
+        r"(?:camden-a039|ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73|8|81))",
+        trial,
     ):
         raise ValueError("Invalid snapshot reference")
     git("merge-base", "--is-ancestor", previous, commit)
@@ -41,7 +42,13 @@ def verify(snapshot, previous):
     spec = evidence("trials")
     report = evidence("reports")["trial"]
     # Recompute the actual text sections for each historical route without importing old code.
-    if trial in {
+    if trial == "camden-a039":
+        stages = ("inspect_coverage", "propose_repairs", "check_repairs")
+        routes = {name: ("streets", name) for name in stages}
+        expected = spec["prompts"]
+        if report != spec or set(expected) != set(stages):
+            raise ValueError("Self-review protocol mismatch")
+    elif trial in {
         "boston-a033",
         "boston-a0331",
         "boston-a034",

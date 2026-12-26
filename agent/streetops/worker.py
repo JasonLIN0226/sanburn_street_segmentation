@@ -14,11 +14,12 @@ from opentelemetry import trace
 from opentelemetry.trace import StatusCode
 
 from .agent import VisionAgent
-from .artifacts import build_revision, read_scan
+from .artifacts import build_revision, load_parent, read_scan
 from .contracts import load_inventory
 from .masks import digest
 from .provider import Gateway, ProviderFailure
 from .render import render
+from .self_review import review_omissions
 from .store import Conflict, LostLease, Store
 
 LOGGER = logging.getLogger("streetops")
@@ -85,9 +86,24 @@ def execute(store: Store, item, check, gateway_factory):
     else:
         gateway = gateway_factory(store, item)
         try:
-            inventory, mask, alerts, roads, qa = VisionAgent(image, gateway, log, check).run(
-                item["mode"], item["config"].get("route", "staged")
-            )
+            agent = VisionAgent(image, gateway, log, check)
+            if item["mode"] == "self_review":
+                inv, parent = load_parent(store, item)
+                log(
+                    "parent_verified",
+                    {
+                        "manifest": item["config"]["parent_manifest"],
+                        "mask": item["config"]["parent_mask"],
+                    },
+                )
+                inventory, mask, alerts, roads, qa = review_omissions(
+                    agent, inv, parent, item["config"]["surface"]
+                )
+                qa["parent_manifest"] = item["config"]["parent_manifest"]
+            else:
+                inventory, mask, alerts, roads, qa = agent.run(
+                    item["mode"], item["config"].get("route", "staged")
+                )
         finally:
             gateway.close()
     check()

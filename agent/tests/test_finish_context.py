@@ -225,7 +225,7 @@ def test_local_postprocessor_verifies_parent_and_never_overwrites_it(tmp_path):
         finish(src, new)
 
 
-def test_agent_pass_runs_on_grouped_inventory_before_return(monkeypatch):
+def test_grouped_draft_keeps_trace_and_disables_boston_finish(monkeypatch):
     from streetops.agent import VisionAgent
     from streetops.contracts import inventory_plan
 
@@ -238,5 +238,7 @@ def test_agent_pass_runs_on_grouped_inventory_before_return(monkeypatch):
     monkeypatch.setattr(agent, "grouped_source", lambda rounds: ([], 3))
     monkeypatch.setattr(agent, "call", lambda *args: plan)
     revised = agent.compact()
-    assert any(k == "context_verified" and q["banks"] == 1 for k, q in events)
-    assert any(m["via"] == "width" for m in revised["roads"][0]["inferred_edges"])
+    assert any(k == "print_verified" for k, _ in events)
+    assert all(k != "context_verified" for k, _ in events)
+    assert all(not x["id"].startswith("context-check-") for x in revised["unresolved"])
+    assert revised["roads"][0]["polygon"] == inv["roads"][0]["polygon"]

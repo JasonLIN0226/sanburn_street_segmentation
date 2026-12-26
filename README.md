@@ -19,17 +19,26 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports** shows the New York development results. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## Current workflow · A03.8.1
+## Current workflow · A03.9
+
+**Optional visual self-review.** In a live workspace, open **Details → Check for missing streets** on an unedited Initial draft of up to 12 tiles. After payment confirmation, the agent compares the scan with its blue mask in a fresh context, selects close-ups and checks the rendered additions before creating a separate draft. The original is preserved. A reviewer still decides release.
+
+On [Camden sheet 15](agent/evaluation/camden-self-review.md), this caught five diagonal gaps at street exits. Both proposed alleys disagreed with much of the historical review, and the five largest omissions remained. Street IoU against a reconstructed assisted review rose from **91.41% to 91.86%**. Five additional calls cost an estimated **$0.1831** and the review took **84.08 seconds**. This is one development case. The Boston-specific finishing pass is disabled. General OpenCV edge fitting remains active.
 
 The agent reads four tiles at a time and can request up to five rounds of close-ups. It traces both printed banks independently. When a line vanishes, the agent checks for a facing intersection, a surviving frontage or a mapped exit. The large-sheet tool marks inferred spans separately. A reviewer can inspect them as dashed lines in the road inventory. A true dead end still closes at the measured tips.
 
 [Stroke tracing](agent/streetops/banks.py) follows ink between supported corners. The [exit check](agent/streetops/exits.py) tests a proposed continuation against local width, heading, the paper edge and obstructions. A [terminal check](agent/streetops/terminals.py) protects unequal free ends. The renderer unions the streets and subtracts exclusions.
 
+<details>
+<summary>Earlier Boston experiments</summary>
+
 On three [Boston development scans](agent/evaluation/context-links.md), A03.8 connected 6 of 7 selected junctions, up from 3 in A03.7.3. Five selected exits still fell short. Two street outlines on 13R lacked a return bank.
 
-A03.8.1 adds a [local geometry check](agent/streetops/context.py). It uses the same scans and drafts to recover two missing street boundaries and suggest eight exits for review. All 14 selected connections and 7 open-space checks passed. Mean IoU against a reconstructed assisted review rose from 89.45% to 92.00%. The change required no new model calls. Some exits may extend too far. These development scans informed the rules and the reference can favor the earlier workflow.
+A03.8.1 added a [local geometry check](agent/streetops/context.py). It used the same scans and drafts to recover two missing street boundaries and suggest eight exits for review. All 14 selected connections and 7 open-space checks passed. Mean IoU against a reconstructed assisted review rose from 89.45% to 92.00%. The change required no new model calls. Some exits may extend too far. These development scans informed the rules and the reference can favor the earlier workflow.
 
 [Paired evaluation](agent/evaluation/context-finish.md) · [Online drafts](agent/evaluation/reports/boston-a038.json) · [Local changes](agent/evaluation/reports/boston-a0381.json) · [Version history](agent/CHANGELOG.md)
+
+</details>
 
 ## New York pilot · one map, four workflow versions
 
@@ -51,6 +60,7 @@ Each version produced one first draft of the same 47.8 MP New York sheet. Prices
 | Concern | Start here |
 |---|---|
 | Planning and tool permissions | [Agent loop](agent/streetops/agent.py) · [Typed contracts](agent/streetops/contracts.py) · [Policy](agent/streetops/policy/) |
+| Visual self-review | [Model-selected inspection and repair](agent/streetops/self_review.py) · [Paired offline audit](agent/scripts/audit_self_review.py) |
 | Cost and recovery | [Request gateway](agent/streetops/provider.py) · [WebSocket session](agent/streetops/continuation.py) · [Transactional ledger](agent/streetops/store.py) |
 | Maps and approval | [Renderer](agent/streetops/render.py) · [Review UI](agent/streetops/web/) · [Versioned export](agent/streetops/artifacts.py) |
 | Reproduction | [Trial protocols](agent/evaluation/trials/) · [Version index](agent/evaluation/versions.json) · [Tests](agent/tests/) · [Offline CI](.github/workflows/streetops.yml) |
