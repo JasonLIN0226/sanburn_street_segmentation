@@ -14,7 +14,8 @@ from .masks import digest, fingerprint
 ROOT = Path(__file__).resolve().parent
 MODEL = "gpt-6.2-sol"
 EFFORT = "medium"
-MEMORY_MODES = ("sheet", "lean", "off", "rules", "review")
+LEAN_MODES = ("lean", "evidence")
+MEMORY_MODES = ("sheet", *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")
 USD = 1_000_000_000  # integer nanodollars, including sub-cent cache reads
 MAX_UPLOAD = 192 * 1024 * 1024
@@ -88,7 +89,7 @@ class Settings:
 
     def __post_init__(self):
         if self.memory not in MEMORY_MODES:
-            raise ValueError("STREETOPS_MEMORY must be sheet, lean, off, rules or review")
+            raise ValueError("STREETOPS_MEMORY must be one of " + ", ".join(MEMORY_MODES))
         if self.street_policy not in STREET_POLICIES:
             raise ValueError("STREETOPS_STREET_POLICY must be solid or evidence")
         if self.transport not in ("http", "websocket"):

@@ -17,7 +17,7 @@ import httpx
 from opentelemetry import trace
 from PIL import Image
 
-from .config import EFFORT, MODEL
+from .config import EFFORT, LEAN_MODES, MODEL
 from .continuation import MissingParent, Parent, Refused, SheetSession, Unconfirmed, open_socket
 from .masks import fingerprint, json_bytes
 from .store import Limit, Store
@@ -149,7 +149,7 @@ class Gateway:
         self.token = item["lease"]
         self.sleep = sleep
         self.lean = (
-            item["config"].get("memory") == "lean"
+            item["config"].get("memory") in LEAN_MODES
             and item["config"].get("route") == "compact"
             and item["mode"] == "initial"
         )

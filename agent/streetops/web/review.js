@@ -253,8 +253,9 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
         ["Model calls", job.requests],
         ...(memory ? [
           memory.mode === "rules" ? ["Review checks", memory.checks] :
-            memory.mode === "off" ? ["Memory", "Off"] : ["Map notes", memory.landmarks],
-          ...(memory.mode === "lean"
+            memory.mode === "off" ? ["Memory", "Off"] :
+            [memory.mode === "evidence" ? "Evidence anchors" : "Map notes", memory.landmarks],
+          ...(["lean", "evidence"].includes(memory.mode)
             ? [["Survey", m.survey_reused ? "Reused · same scan" : "Fresh"]]
             : []),
           ["Native close-ups", memory.closeups],

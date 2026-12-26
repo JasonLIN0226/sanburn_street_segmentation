@@ -17,6 +17,51 @@ from streetops.provider import ProviderFailure
 from streetops.sketch import Survey
 
 
+def test_evidence_memory_keeps_only_pixel_pointers(inventory):
+    points = [
+        dict(at=[80, 50], kind="obstacle", evidence="Suppress this route"),
+        dict(at=[150, 75], kind="street", evidence="Keep this route"),
+        dict(at=[80, 50], kind="street", evidence="Conflicting duplicate"),
+        dict(at=[59, 79], kind="obstacle", evidence="Another verdict"),
+    ]
+    survey = dict(landmarks=points, regions=[dict(box=[40, 10, 150, 90], question="Locked gate?")])
+    log = []
+
+    class Inspect:
+        def call(self, step, guide, content, tools, limit, *, allowed):
+            if step == "survey.0":
+                assert guide == policy("survey")
+                return dict(name="remember_map", arguments=survey)
+            assert guide == policy("trace")
+            header = json.loads(content[0]["text"])
+            assert list(sorted(header)) == ["anchors_by_image", "native_wh", "use"]
+            assert header["anchors_by_image"] == {"1": [[150, 75]], "2": [[59, 79], [80, 50]]}
+            assert len(content) == 5 and json.loads(content[3]["text"])["native"]
+            assert "obstacle" not in str(content) and "Locked gate?" not in str(content)
+            assert all(p["evidence"] not in str(content) for p in points)
+            return dict(name="trace_map", arguments=as_sketch(inventory))
+
+    im = Image.new("RGB", (180, 120))
+    agent = VisionAgent(
+        im, Inspect(), lambda k, v, *a: log.append((k, v)), lambda: None, memory="evidence"
+    )
+    draft = agent.compact()
+    assert all(p["evidence"] not in str((draft, log)) for p in points)
+    assert [v["landmarks"] for k, v in log if k == "sheet_memory"] == [3]
+    note = Survey(**survey)
+    reverse = Survey(**dict(survey, landmarks=points[::-1]))
+    windows = [{"box": [0, 0, 155, 119]}, {"box": [100, 10, 180, 120]}]
+    assert (
+        note.anchors(windows)
+        == reverse.anchors(windows)
+        == {
+            "2": [[150, 75]],
+            "3": [[59, 79], [80, 50]],
+        }
+    )
+    assert not Survey(landmarks=[], regions=[]).anchors(windows)
+
+
 def test_evidence_is_source_local_and_not_instruction_text(inventory):
     im = Image.new("RGB", (3050, 2620), "white")
     log = []

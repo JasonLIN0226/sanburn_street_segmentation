@@ -8,12 +8,13 @@ import time
 import uuid
 from contextlib import contextmanager
 
-from .config import MAX_CALLS, Settings
+from .config import LEAN_MODES, MAX_CALLS, Settings
 from .masks import fingerprint, json_bytes
 
-# The previous release uses the same survey prompts, validators and receipt format.
+# These releases use the same survey prompts, validators and receipt format.
 # Keep the migration explicit. Unknown workflows never qualify by recency alone.
 A07_SURVEY_WORKFLOW = "9c753f08ebd66c008dd1f70ba9907fb19f15f1c38fc964ccd02737688d7697a5"
+A071_SURVEY_WORKFLOW = "ab5cf02a70a344dc433ad59b3804d4136699a744cf3162bdb5e459e025bcf1d7"
 
 
 class Conflict(Exception):
@@ -318,10 +319,10 @@ class Store:
         with self.connection(True) as con:
             item = self._owned(con, job, token)
             cfg = item["config"]
-            if (item["mode"], cfg.get("route"), cfg.get("memory")) != (
-                "initial",
-                "compact",
-                "lean",
+            if (
+                item["mode"] != "initial"
+                or cfg.get("route") != "compact"
+                or cfg.get("memory") not in LEAN_MODES
             ):
                 return None
             # Pin the digest on first use. A restarted trace must see the very same notes,
@@ -341,7 +342,7 @@ class Store:
                        AND final.step=json_extract(e.data,'$.step')
                    WHERE c.step='survey.0' AND c.state='done' AND c.signature=?
                      AND j.actor=? AND j.source=? AND j.id<>? AND j.mode='initial'
-                     AND json_extract(j.config,'$.workflow') IN (?,?)
+                     AND json_extract(j.config,'$.workflow') IN (?,?,?)
                      AND json_extract(j.config,'$.route')='compact'
                      AND e.kind='tool_valid' AND json_extract(e.data,'$.tool')='remember_map'
                      AND (final.step='survey.0' OR
@@ -359,6 +360,7 @@ class Store:
                     job,
                     cfg["workflow"],
                     A07_SURVEY_WORKFLOW,
+                    A071_SURVEY_WORKFLOW,
                     pin and pin["input_sha256"],
                     time.time() - 86400,
                     pin and pin["input_sha256"],

@@ -129,6 +129,21 @@ class Survey(Model):
         if len({tuple(r.box) for r in self.regions}) != len(self.regions):
             raise ValueError("Duplicate native view")
 
+    def anchors(self, windows):
+        """Index original pixels only. Neither survey order nor prose carries a verdict."""
+        boxes = [t["box"] for t in windows] + [r.box for r in self.regions]
+        groups = {}
+        for x, y in sorted({tuple(p.at) for p in self.landmarks}):
+            # Prefer native detail, then the view with the most surrounding context.
+            candidates = (
+                (i > len(windows), min(x - a, y - b, c - x - 1, d - y - 1), -i)
+                for i, (a, b, c, d) in enumerate(boxes, 1)
+                if a <= x < c and b <= y < d
+            )
+            view = -max(candidates)[2]
+            groups.setdefault(str(view), []).append([x, y])
+        return groups
+
     def index(self, tiles, plan):
         """Expose only local notes to the reviewer. Road IDs are a spatial index, not evidence."""
         ranges = {}

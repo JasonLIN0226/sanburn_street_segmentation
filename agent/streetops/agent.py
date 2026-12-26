@@ -9,7 +9,7 @@ from opentelemetry import trace
 from PIL import Image
 from pydantic import ValidationError
 
-from .config import MEMORY_MODES, ROOT, STREET_POLICIES
+from .config import LEAN_MODES, MEMORY_MODES, ROOT, STREET_POLICIES
 from .contracts import (
     Batch,
     Details,
@@ -363,10 +363,10 @@ class VisionAgent:
         """Look once at the whole sheet. Reopen only the selected regions at native scale."""
         size = self.source.size
         self.log("stage", {"route": "compact", "batch": 1, "total": 1}, "observe")
-        keep_notes = self.memory in {"sheet", "lean"}
+        survey_enabled = self.memory == "sheet" or self.memory in LEAN_MODES
         survey = self.call(
             "survey",
-            "survey" if keep_notes else "select",
+            "survey" if survey_enabled else "select",
             self.index,
             ["remember_map"],
             4096,
@@ -394,14 +394,25 @@ class VisionAgent:
                     pixels(crop, {"box": r.box, "display_wh": list(crop.size), "native": True})
                 )
 
-        # In the paired modes, only the view boxes survive the selection stage.
-        # The frozen checks contain no examples, map locations or free-form review text.
+        # A survey can guide where to look without deciding what to trace. Keep
+        # its free text out of both the trace and the downstream tile inventory.
         header = {"native_wh": list(size)}
-        if keep_notes:
+        notes = Survey(landmarks=[], regions=[])
+        if self.memory == "evidence":
+            header["anchors_by_image"] = survey.anchors(windows)
+            header["use"] = (
+                "Image numbers start at 1. Each native [x,y] points to pixels to recheck. "
+                "These are unlabeled leads, not vertices. Inspect the entire map as well. "
+                "At each lead follow the printed banks, openings and continuations in the "
+                "images before deciding. A short course or neighboring land use alone does "
+                "not establish private access. Check the opposite bank and building corners."
+            )
+        elif survey_enabled:
+            notes = survey
             header["survey"] = survey.model_dump()
         elif self.memory == "rules":
             header["review_checks"] = policy("review_checks").splitlines()
-        notes = survey if keep_notes else Survey(landmarks=[], regions=[])
+        anchors = sum(map(len, header.get("anchors_by_image", {}).values()))
         view_id = fingerprint(views)
         self.log(
             "sheet_memory",
@@ -410,7 +421,7 @@ class VisionAgent:
                 "mode": self.memory,
                 "header_sha256": fingerprint(header),
                 "checks": len(header.get("review_checks", [])),
-                "landmarks": len(notes.landmarks),
+                "landmarks": len(notes.landmarks) + anchors,
                 "closeups": len(survey.regions),
                 "views_sha256": view_id,
                 "windows": [t["box"] for t in windows],
