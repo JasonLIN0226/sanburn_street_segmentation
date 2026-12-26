@@ -9,6 +9,7 @@ from opentelemetry import trace
 from pydantic import ValidationError
 
 from .alignment import align_tips
+from .banks import trace_banks
 from .config import ROOT
 from .contracts import (
     Batch,
@@ -231,6 +232,12 @@ class VisionAgent:
             )
         exact_ids((n.tile_id for n in self.notes), (t["id"] for t in self.tiles))
 
+    def traced_inventory(self, plan):
+        revised, count = trace_banks(self.source, plan, self.notes, self.check)
+        if count:
+            self.log("bank_retraces", {"count": count})
+        return check_plan(revised, self.notes, self.source.size)
+
     def plan(self, revision, prior=None, qa=None):
         self.log("stage", {"candidate": revision}, "plan")
         question = {
@@ -284,7 +291,7 @@ class VisionAgent:
                 value, held = review_extensions(self.source, value, evidence_first=True)
                 if held:
                     self.log("extensions_held", {"count": held})
-                inv = check_plan(value, self.notes, self.source.size)
+                inv = self.traced_inventory(value)
                 self.log(
                     "inventory",
                     {
@@ -431,7 +438,7 @@ class VisionAgent:
                     phase="plan",
                     detail_rounds_remaining=rounds,
                     known_road_ids=sorted({r for note in self.notes for r in note.roads}),
-                    task="Trace each visible bank through its actual turns. Check short arms separately. Stop at the ink when there is no matching far anchor. Account for each observed ID before submitting.",
+                    task="Trace each visible street bank through its turns. Separate outward stubs from enclosed service access. Check measured widths and never extrapolate across blank paper. Account for every observed ID.",
                 )
             )
         )
@@ -541,7 +548,7 @@ class VisionAgent:
                 plan, held = review_extensions(self.source, plan, evidence_first=True)
             if held:
                 self.log("extensions_held", {"count": held})
-            inv = check_plan(plan, self.notes, self.source.size)
+            inv = self.traced_inventory(plan)
             self.log(
                 "inventory",
                 {

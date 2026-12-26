@@ -1,0 +1,48 @@
+{
+  "id": "boston-a0371",
+  "name": "A03.7.1",
+  "workflow": "43a7edbcf7c4fcc39969ab92ffe86b6559f057e62b9d82d49ee4cf6ad559a674",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "mode": "initial",
+  "route": "compact",
+  "transport": "websocket",
+  "surface": true,
+  "prompt_sha256": "7ce874501d5ac878f37894479f845c4786a1e5e0021b3c4ec689d7adec2f6e6c",
+  "sample": [
+    "13L",
+    "13R",
+    "14R"
+  ],
+  "scope": "Three fresh Initial submissions. Same estimates and native printed bank probes as the 13R pilot. No model replies, probes or references enter inference. Report every new result.",
+  "baseline": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+  "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+  "goal": "Preserve outward stubs, distinguish enclosed rear access, constrain one-sided gaps with printed widths, and retrace displaced banks only between supported anchors.",
+  "cap_usd_per_sheet": 1.4,
+  "max_rounds": 5,
+  "max_crops_per_round": 4,
+  "small_sheet_prompt_sha256": "ab8141cf1498d7406582ec8979a0793a64ae59943c8acc4dc6e5782783507556",
+  "previous": "50b59ff0bb83013342a0e0ed7b40eb10e609b38899e63ecb60db0ff09753b7d5",
+  "strategy": "New job for every input. Native source only. No previous replies or human references supplied to the model.",
+  "expansion": "One new paid Initial per development scan. Confirm the 13R draft, ledger and export before submitting the remaining scans. No reruns. Do not continue on unsettled spend.",
+  "live_sample": [
+    "13L",
+    "13R",
+    "14R"
+  ],
+  "parents": {},
+  "order": [
+    "13R",
+    "13L",
+    "14R"
+  ],
+  "line_audit": {
+    "samples_per_stroke": 101,
+    "strokes_per_sheet": 4,
+    "normal_offset_native_px": 15,
+    "rule": "Street on the marked side of the visible stroke, no street on the opposite side. Micro samples within each stroke. Macro average over strokes. Six low-ink regions beyond tips or in an open junction measured separately as occupancy only. Locations selected on inspected development sheets before this trial, not independent ground truth.",
+    "probes_sha256": "0c0e262b3db6457c8801e894d7825aed32f5620f80d19cd5699bc4775a8e5566",
+    "windows_sha256": "eb89194e6520956076b688d59e96c5331cdd8220b487950ba1ef15d56521ed35"
+  },
+  "development_pilot": "boston-a037"
+}

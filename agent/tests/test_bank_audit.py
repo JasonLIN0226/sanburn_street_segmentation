@@ -47,3 +47,19 @@ def test_rejects_degenerate_or_off_sheet_probes(item):
     gray = np.zeros((100, 100), np.uint8)
     with pytest.raises(ValueError):
         audit(gray, gray > 0, [item])
+
+
+def test_any_ink_diagnostic_excludes_frame_and_counts_unrelated_marks():
+    from scripts.audit_banks import proximity
+
+    gray = np.full((400, 400), 220, np.uint8)
+    mask = np.zeros_like(gray, dtype=bool)
+    assert proximity(gray, mask)["fraction"] is None
+    mask[180:, :] = True
+    assert proximity(gray, mask)["beyond100"] == 398
+    gray[170, :] = 30
+    assert proximity(gray, mask) == dict(
+        boundary_samples=398, within15=398, fraction=1.0, beyond100=0
+    )
+    with pytest.raises(ValueError):
+        proximity(gray, mask.T[:10])

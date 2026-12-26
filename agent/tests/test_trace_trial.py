@@ -41,3 +41,32 @@ def test_printed_banks_pilot_keeps_the_regression_and_excludes_unrun_sheets():
     assert prior["probes_correct"] == [0] * 4 and pilot["probes_correct"] == [101] * 4
     assert pilot["iou"] < prior["iou"] and pilot["large_px"] > prior["large_px"]
     assert pilot["usd"] == pytest.approx(report["live_audit"]["spend_usd"])
+
+
+def test_fresh_three_sheet_probes_are_separate_from_reference_agreement():
+    from statistics import mean
+
+    spec = json.loads((ROOT / "trials/boston-a0371.json").read_bytes())
+    report = json.loads((ROOT / "reports/boston-a0371.json").read_bytes())
+    parent = json.loads((ROOT / "trials/boston-a037.json").read_bytes())
+    assert report["trial"] == spec and spec["previous"] == parent["workflow"]
+    assert spec["line_audit"] == parent["line_audit"]
+    assert list(report["sheets"]) == spec["sample"]
+    for label, summary in report["summary"].items():
+        rows = [report["sheets"][k][label] for k in spec["sample"]]
+        assert sum(sum(row["probes_correct"]) for row in rows) == summary["probes_correct"]
+        assert summary["iou"] == pytest.approx(
+            mean(row["tp"] / (row["tp"] + row["fp"] + row["fn"]) for row in rows)
+        )
+        for key in ("usd", "calls", "crops", "seconds"):
+            assert summary[key] == pytest.approx(sum(row[key] for row in rows))
+        for row in rows:
+            q = row["proximity"]
+            assert q["fraction"] == pytest.approx(q["within15"] / q["boundary_samples"])
+            if label == spec["name"]:
+                audit = row["audit"]
+                assert audit["attempts"] == 1 and audit["checkpoint_reuses"] == 0
+                assert audit["verified_export"] and audit["new_paid_calls"] == row["calls"]
+                assert sum(audit["details"]) == row["crops"]
+    assert report["summary"][spec["name"]]["calls"] == 27
+    assert report["sheets"]["14R"][spec["name"]]["probes_correct"] == [101, 101, 0, 0]

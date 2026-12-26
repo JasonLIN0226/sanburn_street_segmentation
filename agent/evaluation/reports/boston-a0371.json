@@ -1,0 +1,565 @@
+{
+  "trial": {
+    "id": "boston-a0371",
+    "name": "A03.7.1",
+    "workflow": "43a7edbcf7c4fcc39969ab92ffe86b6559f057e62b9d82d49ee4cf6ad559a674",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "mode": "initial",
+    "route": "compact",
+    "transport": "websocket",
+    "surface": true,
+    "prompt_sha256": "7ce874501d5ac878f37894479f845c4786a1e5e0021b3c4ec689d7adec2f6e6c",
+    "sample": [
+      "13L",
+      "13R",
+      "14R"
+    ],
+    "scope": "Three fresh Initial submissions. Same estimates and native printed bank probes as the 13R pilot. No model replies, probes or references enter inference. Report every new result.",
+    "baseline": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+    "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+    "goal": "Preserve outward stubs, distinguish enclosed rear access, constrain one-sided gaps with printed widths, and retrace displaced banks only between supported anchors.",
+    "cap_usd_per_sheet": 1.4,
+    "max_rounds": 5,
+    "max_crops_per_round": 4,
+    "small_sheet_prompt_sha256": "ab8141cf1498d7406582ec8979a0793a64ae59943c8acc4dc6e5782783507556",
+    "previous": "50b59ff0bb83013342a0e0ed7b40eb10e609b38899e63ecb60db0ff09753b7d5",
+    "strategy": "New job for every input. Native source only. No previous replies or human references supplied to the model.",
+    "expansion": "One new paid Initial per development scan. Confirm the 13R draft, ledger and export before submitting the remaining scans. No reruns. Do not continue on unsettled spend.",
+    "live_sample": [
+      "13L",
+      "13R",
+      "14R"
+    ],
+    "parents": {},
+    "order": [
+      "13R",
+      "13L",
+      "14R"
+    ],
+    "line_audit": {
+      "samples_per_stroke": 101,
+      "strokes_per_sheet": 4,
+      "normal_offset_native_px": 15,
+      "rule": "Street on the marked side of the visible stroke, no street on the opposite side. Micro samples within each stroke. Macro average over strokes. Six low-ink regions beyond tips or in an open junction measured separately as occupancy only. Locations selected on inspected development sheets before this trial, not independent ground truth.",
+      "probes_sha256": "0c0e262b3db6457c8801e894d7825aed32f5620f80d19cd5699bc4775a8e5566",
+      "windows_sha256": "eb89194e6520956076b688d59e96c5331cdd8220b487950ba1ef15d56521ed35"
+    },
+    "development_pilot": "boston-a037"
+  },
+  "type": "New paid Initial submissions on three inspected development sheets. No historical replies used for prediction.",
+  "pricing": "Same project token rates on all receipts. Wall time through a verified first draft. Historical execution excludes separate setup.",
+  "limits": [
+    "The 1200-wide proxy inherits parts of the archive. Agreement is not independent accuracy.",
+    "Preselected stroke transects are diagnostic only. Low-ink occupancy is not an error label.",
+    "Post-hoc boundary proximity includes text and unrelated marks. It cannot distinguish correct road semantics."
+  ],
+  "sheets": {
+    "13L": {
+      "Archive": {
+        "calls": 12,
+        "crops": 19,
+        "detail_rounds": 5,
+        "usd": 0.405017,
+        "seconds": 377.4086722499924,
+        "iou": 0.9503271616594768,
+        "bf15": 0.9739845590719419,
+        "precision": 0.958675714214378,
+        "recall": 0.9909196050506113,
+        "tp": 518355,
+        "fp": 22344,
+        "fn": 4750,
+        "large_px": 11858,
+        "extra_patch_px": 11858,
+        "miss_patch_px": 0,
+        "probes_correct": [
+          101,
+          1,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          1.0,
+          1.0
+        ],
+        "proximity": {
+          "boundary_samples": 117215,
+          "within15": 105802,
+          "fraction": 0.9026319157104467,
+          "beyond100": 1672
+        }
+      },
+      "A03.6.1": {
+        "calls": 9,
+        "crops": 15,
+        "detail_rounds": 4,
+        "usd": 0.4115585,
+        "seconds": 247.275,
+        "iou": 0.9169876845853032,
+        "bf15": 0.8904734158884099,
+        "precision": 0.9523560556550071,
+        "recall": 0.9610766480916834,
+        "tp": 502744,
+        "fp": 25151,
+        "fn": 20361,
+        "large_px": 27048,
+        "extra_patch_px": 18151,
+        "miss_patch_px": 8897,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          1.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 140206,
+          "within15": 130600,
+          "fraction": 0.9314865269674621,
+          "beyond100": 1618
+        }
+      },
+      "A03.7.1": {
+        "calls": 9,
+        "crops": 20,
+        "detail_rounds": 5,
+        "usd": 0.3185286,
+        "seconds": 177.742,
+        "iou": 0.8630726162040417,
+        "bf15": 0.8372700941459961,
+        "precision": 0.9739638435891708,
+        "recall": 0.8834555204022138,
+        "tp": 462140,
+        "fp": 12354,
+        "fn": 60965,
+        "large_px": 54729,
+        "extra_patch_px": 6034,
+        "miss_patch_px": 48695,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 135757,
+          "within15": 129453,
+          "fraction": 0.9535640887762694,
+          "beyond100": 153
+        },
+        "audit": {
+          "new_paid_calls": 9,
+          "checkpoint_reuses": 0,
+          "attempts": 1,
+          "verified_export": true,
+          "details": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "detail_area_median": 529455.0,
+          "events": {
+            "tool_rejected": 0,
+            "margin_reviews": 0,
+            "bank_alignments": 0,
+            "bank_retraces": 1,
+            "extensions_held": 0,
+            "zero_edges_removed": 0
+          },
+          "tokens": {
+            "input_tokens": 424370,
+            "cached_tokens": 361106,
+            "output_tokens": 12486
+          },
+          "bank_passes": [
+            {
+              "changed": 0,
+              "checked": 313
+            }
+          ]
+        }
+      }
+    },
+    "13R": {
+      "Archive": {
+        "calls": 11,
+        "crops": 16,
+        "detail_rounds": 4,
+        "usd": 0.3515444,
+        "seconds": 316.0808159169974,
+        "iou": 0.9610515994786993,
+        "bf15": 0.9989756094888769,
+        "precision": 0.974369526038271,
+        "recall": 0.9859772525449154,
+        "tp": 393048,
+        "fp": 10339,
+        "fn": 5590,
+        "large_px": 0,
+        "extra_patch_px": 0,
+        "miss_patch_px": 0,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 85153,
+          "within15": 82508,
+          "fraction": 0.9689382640658579,
+          "beyond100": 9
+        }
+      },
+      "A03.6.1": {
+        "calls": 7,
+        "crops": 7,
+        "detail_rounds": 2,
+        "usd": 0.3235982,
+        "seconds": 194.765,
+        "iou": 0.9404531092042996,
+        "bf15": 0.9142914824206686,
+        "precision": 0.9725069944549375,
+        "recall": 0.9661397056979013,
+        "tp": 385140,
+        "fp": 10888,
+        "fn": 13498,
+        "large_px": 6983,
+        "extra_patch_px": 2141,
+        "miss_patch_px": 4842,
+        "probes_correct": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 107909,
+          "within15": 105320,
+          "fraction": 0.9760075619271794,
+          "beyond100": 10
+        }
+      },
+      "A03.7.1": {
+        "calls": 9,
+        "crops": 20,
+        "detail_rounds": 5,
+        "usd": 0.3070013,
+        "seconds": 157.178,
+        "iou": 0.9396363548558458,
+        "bf15": 0.9352204596479844,
+        "precision": 0.9616896869586278,
+        "recall": 0.9761763805758608,
+        "tp": 389141,
+        "fp": 15502,
+        "fn": 9497,
+        "large_px": 9050,
+        "extra_patch_px": 7296,
+        "miss_patch_px": 1754,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 110941,
+          "within15": 106997,
+          "fraction": 0.9644495722951839,
+          "beyond100": 343
+        },
+        "audit": {
+          "new_paid_calls": 9,
+          "checkpoint_reuses": 0,
+          "attempts": 1,
+          "verified_export": true,
+          "details": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "detail_area_median": 483462.5,
+          "events": {
+            "tool_rejected": 0,
+            "margin_reviews": 0,
+            "bank_alignments": 0,
+            "bank_retraces": 1,
+            "extensions_held": 0,
+            "zero_edges_removed": 4
+          },
+          "tokens": {
+            "input_tokens": 419905,
+            "cached_tokens": 354783,
+            "output_tokens": 10932
+          },
+          "bank_passes": [
+            {
+              "changed": 0,
+              "checked": 282
+            }
+          ]
+        }
+      }
+    },
+    "14R": {
+      "Archive": {
+        "calls": 11,
+        "crops": 20,
+        "detail_rounds": 5,
+        "usd": 0.3270768,
+        "seconds": 299.96173475001706,
+        "iou": 0.9357367503673842,
+        "bf15": 0.9838494879614125,
+        "precision": 0.9640594906912048,
+        "recall": 0.9695594704965574,
+        "tp": 540606,
+        "fp": 20154,
+        "fn": 16973,
+        "large_px": 8687,
+        "extra_patch_px": 91,
+        "miss_patch_px": 8596,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.49466666666666664
+        ],
+        "proximity": {
+          "boundary_samples": 152006,
+          "within15": 145089,
+          "fraction": 0.9544952172940542,
+          "beyond100": 1133
+        }
+      },
+      "A03.6.1": {
+        "calls": 7,
+        "crops": 11,
+        "detail_rounds": 3,
+        "usd": 0.317353,
+        "seconds": 160.844,
+        "iou": 0.9239124640841038,
+        "bf15": 0.9251498126956238,
+        "precision": 0.9572638761457675,
+        "recall": 0.9636607547988716,
+        "tp": 537317,
+        "fp": 23988,
+        "fn": 20262,
+        "large_px": 12049,
+        "extra_patch_px": 8473,
+        "miss_patch_px": 3576,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          1.0
+        ],
+        "proximity": {
+          "boundary_samples": 177775,
+          "within15": 171651,
+          "fraction": 0.9655519617494024,
+          "beyond100": 204
+        }
+      },
+      "A03.7.1": {
+        "calls": 9,
+        "crops": 20,
+        "detail_rounds": 5,
+        "usd": 0.3103777,
+        "seconds": 178.18,
+        "iou": 0.8498261271935668,
+        "bf15": 0.9139601484749392,
+        "precision": 0.973979823465366,
+        "recall": 0.8695682584889316,
+        "tp": 484853,
+        "fp": 12953,
+        "fn": 72726,
+        "large_px": 55433,
+        "extra_patch_px": 158,
+        "miss_patch_px": 55275,
+        "probes_correct": [
+          101,
+          101,
+          0,
+          0
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 178934,
+          "within15": 174316,
+          "fraction": 0.9741916013725731,
+          "beyond100": 57
+        },
+        "audit": {
+          "new_paid_calls": 9,
+          "checkpoint_reuses": 0,
+          "attempts": 1,
+          "verified_export": true,
+          "details": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "detail_area_median": 309775.0,
+          "events": {
+            "tool_rejected": 0,
+            "margin_reviews": 2,
+            "bank_alignments": 0,
+            "bank_retraces": 2,
+            "extensions_held": 0,
+            "zero_edges_removed": 0
+          },
+          "tokens": {
+            "input_tokens": 427017,
+            "cached_tokens": 367072,
+            "output_tokens": 12441
+          },
+          "bank_passes": [
+            {
+              "changed": 0,
+              "checked": 285
+            }
+          ]
+        }
+      }
+    }
+  },
+  "summary": {
+    "Archive": {
+      "usd": 1.0836382,
+      "seconds": 993.451222917,
+      "calls": 34,
+      "crops": 55,
+      "large_px": 20545,
+      "extra_patch_px": 11949,
+      "miss_patch_px": 8596,
+      "iou": 0.9490385038351868,
+      "bf15": 0.9856032188407438,
+      "precision": 0.9657015769812846,
+      "recall": 0.9821521093640281,
+      "probes_correct": 1112,
+      "ink_near": 0.942021799023453,
+      "beyond_100": 2814
+    },
+    "A03.6.1": {
+      "usd": 1.0525097,
+      "seconds": 602.884,
+      "calls": 23,
+      "crops": 33,
+      "large_px": 46080,
+      "extra_patch_px": 28765,
+      "miss_patch_px": 17315,
+      "iou": 0.9271177526245689,
+      "bf15": 0.9099715703349007,
+      "precision": 0.9607089754185707,
+      "recall": 0.9636257028628188,
+      "probes_correct": 808,
+      "ink_near": 0.957682016881348,
+      "beyond_100": 1832
+    },
+    "A03.7.1": {
+      "usd": 0.9359076,
+      "seconds": 513.1,
+      "calls": 27,
+      "crops": 60,
+      "large_px": 119212,
+      "extra_patch_px": 13488,
+      "miss_patch_px": 105724,
+      "iou": 0.8841783660844847,
+      "bf15": 0.8954835674229732,
+      "precision": 0.9698777846710549,
+      "recall": 0.909733386489002,
+      "probes_correct": 1010,
+      "ink_near": 0.9640684208146755,
+      "beyond_100": 553
+    }
+  }
+}

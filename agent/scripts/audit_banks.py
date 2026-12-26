@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 from statistics import mean
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -25,6 +26,30 @@ def _sample(plane, points):
     if np.any((x < 0) | (x >= w) | (y < 0) | (y >= h)):
         raise ValueError("A probe or its normal extends beyond the scan")
     return plane[y, x]
+
+
+def proximity(gray, mask):
+    """Report all non-frame boundary pixels near any dark mark, including text."""
+    if gray.ndim != 2 or gray.dtype != np.uint8 or mask.shape != gray.shape or mask.dtype != bool:
+        raise ValueError("Expected aligned grayscale uint8 scan and boolean mask")
+    binary = mask.astype(np.uint8)
+    boundary = binary - cv2.erode(
+        binary, np.ones((3, 3), np.uint8), borderType=cv2.BORDER_CONSTANT, borderValue=0
+    )
+    boundary[[0, -1], :] = 0
+    boundary[:, [0, -1]] = 0
+    distance = cv2.distanceTransform(
+        (gray >= 145).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE
+    )
+    samples = distance[boundary != 0]
+    n = len(samples)
+    matched = int(np.count_nonzero(samples <= 15))
+    return dict(
+        boundary_samples=n,
+        within15=matched,
+        fraction=matched / n if n else None,
+        beyond100=int(np.count_nonzero(samples > 100)),
+    )
 
 
 def audit(gray, mask, probes, windows=(), *, tolerance=15):
@@ -90,14 +115,16 @@ def main():
     args = parser.parse_args()
     spec = json.loads(args.spec.read_bytes())
     with Image.open(args.source) as scan:
-        gray = np.asarray(scan.convert("L"))
+        gray = cv2.cvtColor(np.asarray(scan.convert("RGB")), cv2.COLOR_RGB2GRAY)
+    mask = load_mask(args.mask)
     result = audit(
         gray,
-        load_mask(args.mask),
+        mask,
         spec["probes"],
         spec.get("windows", []),
         tolerance=args.tolerance,
     )
+    result["proximity"] = proximity(gray, mask)
     print(json.dumps(result, indent=2, allow_nan=False))
 
 
