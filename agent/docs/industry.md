@@ -1,5 +1,13 @@
 # StreetOps 如何使用工业界的 Agent 方法
 
+## 2026-12-26 · 降本实验的工程依据
+
+- [Google Cloud 的 Agent 架构组件](https://docs.cloud.google.com/architecture/choose-agentic-ai-architecture-components)将模型、工具、编排、状态和观测分开考虑。这里用一个有限步骤的 worker、一份 SQLite 账本和严格的工具输入实现。单机试点可以从请求追溯到签收，尚未验证分布式负载或高可用。
+- [Anthropic 的上下文工程](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)提出按需读取细节和保留结构化笔记。本项目只复用同图已验证的勘察。图切换、模型或策略变化、位置证据失效时重新读取原始扫描。
+- [OpenAI 会话状态](https://developers.openai.com/api/docs/guides/conversation-state)和[前缀缓存](https://developers.openai.com/api/docs/guides/prompt-caching)说明历史上下文仍进入输入核算。把总览转成小型笔记，独立启动绘图。只在需要纠正同一轮提交时使用[连接内续接](https://developers.openai.com/api/docs/guides/websocket-mode)。分别统计请求体、输入、输出和费用。
+- [OpenAI 计数接口](https://developers.openai.com/api/docs/guides/token-counting)可在发起生成前检查完整输入。[图像指南](https://developers.openai.com/api/docs/guides/images-vision)描述尺寸和细节级别对视觉 token 的影响。本项目的同尺寸空白图是自建的估算方法，供应商没有承诺替换图像后计数一定相等。保留上浮额度、偏差检查和原图计数回退。
+- [OpenAI Agent 评估指南](https://developers.openai.com/api/docs/guides/agent-evals)和[Anthropic 的轨迹与结果区分](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)用于设计两套检查。执行层看步骤、有效参数、重试和耗费，交付层看独立评分的漏画、多画、连通和建筑侵入。文档查阅日为 2026-12-26。
+
 ## 2026-12-26 · 把记忆限制在它能回答的问题上
 
 | 工程依据 | 本项目的取舍 | 如何验证 |

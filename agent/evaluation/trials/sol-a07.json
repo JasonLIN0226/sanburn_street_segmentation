@@ -1,0 +1,54 @@
+{
+  "id": "sol-a07",
+  "name": "A07",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "workflow": "9c753f08ebd66c008dd1f70ba9907fb19f15f1c38fc964ccd02737688d7697a5",
+  "previous_commit": "83af65f62029c00bcf8382c16090d3b7581f9457",
+  "prompts": {
+    "survey": "1acf1bc5777123f65e03aaba99c4d4a24934578d8d0834fa790278b503d9a08a",
+    "trace": "964f555a52c921a570aba75961bdaa5d21a83f36c198078ddb25f640f9ded056"
+  },
+  "reference_sha256": "7a5b3589eca46b89a332b9c4e7a71d59cb60a4a7f12e47b86892e267c838b36d",
+  "audit_sha256": {
+    "scripts/measure_views.py": "70f4306e93f56f1f1ba166f501b4e67e305a3a2fd848c92c30df54f538fbc50f",
+    "scripts/grade_reference.py": "0c4ebcaaf78cde14a8c39f86228233d5267e8573d42b76cb757f0a6ac4d494e1",
+    "scripts/review_interior.py": "40315ce5a5ecf34a21bc089d6b7974cebd3c98d0cb5dc2be581ede3305d913e8",
+    "scripts/check_interiors.py": "a5e02b791a09bd2585b77fc7b954664ec72ea8cec5b42f0a319b4816a5ca4658"
+  },
+  "metrics": {
+    "interior_pct_per_side": 10,
+    "tolerance_native_px": 15,
+    "primary": [
+      "miss_rate",
+      "extra_rate",
+      "building_hits",
+      "streets_passed"
+    ],
+    "diagnostics": [
+      "iou",
+      "tolerant_f1",
+      "largest_regions"
+    ],
+    "efficiency": [
+      "input_tokens",
+      "output_tokens",
+      "attempted_json_bytes",
+      "spent_usd",
+      "to_draft_s"
+    ]
+  },
+  "scope": "Development only. The owner reviewed the 25 Codex-assisted full-resolution labels. No independent double tracing. Reject access to any reference during generation.",
+  "design": "Offline payload audit on every compact source, excluding optional detail crops. Lock an evidence-policy first draft before comparing to GT. If possible, reuse only its verified survey and independently trace with limited tile overlap. Retrospectively grade six archived A04 drafts with matching paired source views. Use the original shared survey cost for fair full-job comparisons.",
+  "controls": {
+    "sheet": {
+      "memory": "sheet",
+      "trim_overlap": false
+    },
+    "trim": {
+      "memory": "lean",
+      "trim_overlap": true
+    }
+  },
+  "study_cap_usd": 2.0
+}

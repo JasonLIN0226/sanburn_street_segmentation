@@ -32,7 +32,21 @@ uv run --frozen streetops serve --demo
 
 保持 Sol medium。默认配置下，普通 Initial 最多 12 个切片时先用 HTTP 读取全图预览，记下街道、障碍和 0–4 个待看原图的窗口。绘图请求独立开始，只带本图笔记、长边最多 1536 px 的所有切片和所选原尺寸裁图。WebSocket 用于绘图及可能的同轮纠错。两次均需单独做输入计数和费用预留。单步最多纠错一次。超过 12 块、大图分阶段选项和 MAX 仍使用分阶段路径。
 
-从原图生成时，历史标注、其他任务的推理结果和评分位置不可见。检查点只对同一作业、相同步骤及匹配的请求指纹生效。查看本图清单时，窗口的道路 ID 依据草稿外接框建立索引。图块覆盖率反映已提供给模型的图块，不能证明模型注意到了里面所有的东西。
+生成阶段不读取参考掩码、人工修订和评分位置。同一作业的检查点按步骤和请求指纹恢复。另开作业时，只有显式选择 `lean` 才能复用同一操作员、同一源文件、同一流程、同一请求的有效勘察笔记。首次查找只接受过去 24 小时内完成、来自待审或已签收作业的首轮 `remember_map`。命中后固定笔记摘要，恢复时仍按同一摘要校验。24 小时限制新命中，账本留存按本地项目管理。查看本图清单时，窗口的道路 ID 依据草稿外接框建立索引。图块覆盖率反映已提供给模型的图块，不能证明模型注意到了里面所有的东西。
+
+### 用同图记忆做可回退的验证
+
+前三项设置随提交写入任务。API 和 worker 应使用相同代码与锁定依赖。已有作业不会因更改环境变量而切换配置。线上推理仍需原有凭据、明确确认和预算。以下命令只设置选项。
+
+```sh
+export STREETOPS_STREET_POLICY=evidence
+export STREETOPS_MEMORY=lean
+export STREETOPS_TRIM_OVERLAP=0
+```
+
+计数请求仅对本地生成的高细节 JPEG 使用同尺寸空白 PNG。输入上浮 10% 且至少多留 512 token，再按既有高价预留。实际使用量超过该估计上界时，先结算本次调用再停止。出现 `count_drift` 或计数不兼容时排查服务端行为，给新任务设置 `STREETOPS_MEMORY=sheet` 即恢复原图计数和全新勘察。明细中分开显示 `Survey`、`Blank count probes`、`Cached input` 和计费回执。日志里的字节数按尝试发送的 JSON 统计，不含 TLS 和其他协议开销。
+
+[离线验收和局限](../evaluation/efficiency.md)
 
 ### 可选的模型自我复核
 
@@ -175,7 +189,9 @@ uv run --frozen python scripts/snapshot.py "$HOME/StreetOps-snapshot"
 | `STREETOPS_LIVE` | 默认为关闭。只有启用并确认计费，才能提交新的模型任务。常规演示不需要开启。 |
 | `STREETOPS_KEY_FILE` | 由执行进程读取的现有 OpenAI 配置路径，也支持进程级环境变量。密钥不进作业、浏览器或 Git。 |
 | `STREETOPS_BUDGET_USD` 和 `STREETOPS_JOB_CAP_USD` | 本地默认总额 50、任务上限 3。数据库预算只会下调。试验文件可进一步降低单次额度。计量不覆盖其他项目或不同数据库里的调用。 |
-| `STREETOPS_MEMORY` | 仅适用于最多 12 个切片的 Initial。`sheet` 为 A04 默认本图笔记，`off` 只传图片及定位信息，`rules` 在相同流程加入审核提炼的通用检查。提交时固化选项，恢复时沿用。见[配对评估](../evaluation/review-memory.md)。 |
+| `STREETOPS_MEMORY` | 普通 Initial 使用 `sheet` 保留本图笔记，`lean` 另启用验证过的勘察复用和轻量计数。历史对照 `off` 只带图与定位，`rules` 加入通用检查，`review` 只在另行发起的自我复核里加载检查。 |
+| `STREETOPS_STREET_POLICY` | `solid` 延续双实线约束。`evidence` 用于对齐 GT v1，先确认街道，再按两端证据补短缺口，保留有印刷证据的桥面。人工复核的自动补画仍要求实线或真实路口。 |
+| `STREETOPS_TRIM_OVERLAP` | 默认为 `0`。设为 `1` 只调整普通 Initial 基础切片的多余重叠，保留 192 原图像素。独立于记忆模式，原尺寸放大图和最终掩码不会裁边。 |
 | `STREETOPS_COMPACT` 和 `STREETOPS_SURFACE` | 分别控制最多 12 块的读图与绘制流程和 Initial 内缘候选，提交时写入配置。存档回放不执行这两项变化。 |
 | `STREETOPS_OTLP` | 默认关闭。独立 worker 可接入配置好的 OTLP HTTP 接收器，部署前需确认数据治理和传输策略。 |
 

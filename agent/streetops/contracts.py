@@ -224,6 +224,24 @@ def tiles(width, height, side=2304, overlap=192):
     return sorted(out, key=lambda t: (not t["sides"], t["id"]))
 
 
+def trim_windows(windows, overlap=192):
+    """Trim excess at the final seams, keeping native coordinates and stable coverage IDs."""
+    if overlap < 0:
+        raise ValueError("Invalid overlap")
+    result = [{**tile, "box": list(tile["box"])} for tile in windows]
+    for axis in (0, 1):
+        spans = sorted({(t["box"][axis], t["box"][axis + 2]) for t in windows})
+        cropped = {span: list(span) for span in spans}
+        for a, b in zip(spans, spans[1:], strict=False):
+            if a[1] - b[0] > overlap:
+                start = (a[1] + b[0] - overlap) // 2
+                cropped[a][1], cropped[b][0] = start + overlap, start
+        for tile in result:
+            box = tile["box"]
+            box[axis], box[axis + 2] = cropped[tuple(box[axis::2])]
+    return result
+
+
 def exact_ids(actual, expected):
     actual = list(actual)
     expected = list(expected)

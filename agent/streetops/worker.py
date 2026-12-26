@@ -89,6 +89,10 @@ def execute(store: Store, item, check, gateway_factory):
             memory = item["config"].get("memory", "sheet")
             # Keep archived agents on the original four-argument constructor.
             options = {} if memory == "sheet" else {"memory": memory}
+            if item["config"].get("street_policy") == "evidence":
+                options["street_policy"] = "evidence"
+            if item["config"].get("trim_overlap"):
+                options["trim_overlap"] = True
             agent = VisionAgent(image, gateway, log, check, **options)
             if item["mode"] == "self_review":
                 inv, parent = load_parent(store, item)

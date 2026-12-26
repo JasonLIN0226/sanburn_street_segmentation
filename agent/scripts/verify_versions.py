@@ -17,12 +17,35 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT.parent)
 
 
+def workflow_payload(commit, blob, spec):
+    lock = tomllib.loads(blob("uv.lock").decode())
+    deps = {p["name"]: p["version"] for p in lock["package"] if p["name"] in DEPS}
+    code = {}
+    tree = git("ls-tree", "-r", "--name-only", commit, "--", "agent/streetops").decode()
+    for filename in tree.splitlines():
+        path = Path(filename.removeprefix("agent/streetops/"))
+        if (
+            path.match("*.py") and len(path.parts) == 1 and path.stem not in EXCLUDED
+        ) or path.match("policy/*.txt"):
+            code[str(path)] = hashlib.sha256(blob("streetops/" + str(path))).hexdigest()
+    return dict(code=code, deps=deps, model=spec["model"], effort=spec["effort"])
+
+
+def fingerprint(values):
+    return hashlib.sha256(
+        json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+
+
 def verify(snapshot, previous):
     commit = snapshot["commit"]
-    trial = snapshot["trial"]
-    if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(
-        r"(?:sol-a0[45]|camden-a03(?:9|10)|ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73|8|81))",
-        trial,
+    trial = snapshot.get("trial")
+    if not re.fullmatch("[0-9a-f]{40}", commit) or (
+        trial is not None
+        and not re.fullmatch(
+            r"(?:sol-a0[457]|camden-a03(?:9|10)|ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73|8|81))",
+            trial,
+        )
     ):
         raise ValueError("Invalid snapshot reference")
     git("merge-base", "--is-ancestor", previous, commit)
@@ -31,6 +54,14 @@ def verify(snapshot, previous):
 
     def blob(name):
         return git("show", f"{commit}:agent/{name}")
+
+    if trial is None:
+        # A source checkpoint carries no study, paid run or quality claim.
+        checkpoint = snapshot["source_only"]
+        if fingerprint(workflow_payload(commit, blob, checkpoint)) != checkpoint["workflow"]:
+            raise ValueError("Source-only workflow mismatch")
+        print(snapshot["name"], commit[:10], "source only", "OK")
+        return commit
 
     def evidence(group):
         path = f"evaluation/{group}/{trial}.json"
@@ -42,7 +73,19 @@ def verify(snapshot, previous):
     spec = evidence("trials")
     report = evidence("reports")["trial"]
     # Recompute the actual text sections for each historical route without importing old code.
-    if trial == "sol-a05":
+    if trial == "sol-a07":
+        routes = {"survey": ("evidence", "survey"), "trace": ("evidence", "trace_evidence")}
+        expected = spec["prompts"]
+        if (
+            report != spec
+            or spec["previous_commit"] != previous
+            or any(
+                hashlib.sha256(blob(name)).hexdigest() != sha
+                for name, sha in spec["audit_sha256"].items()
+            )
+        ):
+            raise ValueError("Efficiency study or grader mismatch")
+    elif trial == "sol-a05":
         routes = {name: (name,) for name in ("select", "trace", "review_checks")}
         expected = spec["prompts"]
         if (
@@ -149,23 +192,7 @@ def verify(snapshot, previous):
         actual["compact"] == spec["prompt_sha256"] == report["prompt_sha256"]
     ):
         raise ValueError("Compact prompt mismatch")
-    lock = tomllib.loads(blob("uv.lock").decode())
-    deps = {p["name"]: p["version"] for p in lock["package"] if p["name"] in DEPS}
-    code = {}
-    tree = git("ls-tree", "-r", "--name-only", commit, "--", "agent/streetops").decode()
-    for filename in tree.splitlines():
-        path = Path(filename.removeprefix("agent/streetops/"))
-        if (
-            path.match("*.py") and len(path.parts) == 1 and path.stem not in EXCLUDED
-        ) or path.match("policy/*.txt"):
-            code[str(path)] = hashlib.sha256(blob("streetops/" + str(path))).hexdigest()
-    body = dict(code=code, deps=deps, model=spec["model"], effort=spec["effort"])
-
-    def fingerprint(values):
-        return hashlib.sha256(
-            json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
-        ).hexdigest()
-
+    body = workflow_payload(commit, blob, spec)
     result = fingerprint(body)
     if trial == "camden-a0310":
         for arm in spec["arms"]:

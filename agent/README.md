@@ -2,7 +2,7 @@
 
 把一张历史地图做成可以审核、修改和交付的街道掩码。工作台首先回答三件事。街道有没有选对，应该相通的路口有没有断开，掩码有没有盖到房屋或院子里。
 
-[启动与运行](docs/operations.md) · [跨城规则实测](evaluation/review-memory.md) · [技术栈](docs/tech-stack.md) · [工程依据](docs/industry.md) · [版本记录](CHANGELOG.md)
+[启动与运行](docs/operations.md) · [GT v1 与同图复用](evaluation/efficiency.md) · [技术栈](docs/tech-stack.md) · [工程依据](docs/industry.md) · [版本记录](CHANGELOG.md)
 
 ![在公开示例 Camden 第 16 图上检查路口和街道边界。](docs/workspace.png)
 
@@ -17,29 +17,23 @@ uv sync --frozen --python 3.12
 
 打开[本机工作台](http://127.0.0.1:18977)。选 **Camden, NJ · Sheet 16**，点 **Locate** 看路口，按住空格对照原图。**Edit mask** 可以修订。签收绑定具体版本，导出时校验掩码、LabelMe 和交付清单。原图具有地理参考时可写出 GeoTIFF。按 Control+C 停止服务。
 
-## 默认流程怎样画一张图
+## 从原图到街道掩码
 
-| 阶段 | 职责 | 需要调整时看这里 |
+| 阶段 | 职责 | 入口 |
 |---|---|---|
-| 观察 | Sol 看总览，记录街道或障碍的位置和依据，挑选最多四处需要原图判断的局部。 | [观察提示](streetops/policy/survey.txt) · [笔记约束](streetops/sketch.py) |
-| 绘制 | Sol 看全部基础切片、所选局部和本图笔记。只沿两侧印有实线的街缘标绘，路口须有对应的实线街角。 | [绘图提示](streetops/policy/trace.txt) · [调用流程](streetops/agent.py) |
-| 出图与复核 | OpenCV 在原分辨率贴线并扣除排除区。人查看成图，必要时单独发起付费复核。 | [渲染](streetops/render.py) · [复核](streetops/self_review.py) · [交付](streetops/artifacts.py) |
+| 勘察 | Sol medium 看总览，选出最多 4 个原尺寸局部，记录街道与障碍的证据。 | [取景](streetops/policy/survey.txt) · [笔记约束](streetops/sketch.py) |
+| 绘制 | 从全部基础切片和选定局部提出多边形。原图可以推翻勘察判断。 | [流程](streetops/agent.py) · [工具约束](streetops/contracts.py) |
+| 交付 | OpenCV 贴线和检查，人可修改、要求自我复核或签收。 | [渲染](streetops/render.py) · [复核](streetops/self_review.py) · [版本校验](streetops/artifacts.py) |
 
-[街道判定规则](streetops/policy/streets.txt)适用于新生成和复核。先确认两侧街缘的实线，再判断是否为街道。单边线、虚线、街名、门牌、邻段宽度和图框都不能补出另一侧。路中有管线虚线不影响已确认的街面。没有符合条件的街道时可以提交空掩码。存档和演示仍保留生成时的标注。
+普通 Initial 不超过 12 块，正常生成两次。大图和 MAX 分阶段读取。默认保留[双实线规则](streetops/policy/streets.txt)。与 GT v1 对齐的[证据规则](streetops/policy/evidence.txt)允许连接有充分依据的短缺口和高架桥面。两套规则可独立于记忆策略选择。没有城市专用修补。
 
-默认 Initial 在不超过 12 块的图上正常只需两次生成。无效工具参数有一次纠错机会。更大的图和 MAX 保留分阶段流程。SQLite 保存完成步骤和费用，同一作业可从检查点恢复。跨图只共用版本化标注规则。旧版的局部修正已移出运行包。
+## A07 · 哪些工作可以复用
 
-## A05 · 过去的人工修订能帮助新图吗
+- **首次处理**。轻量计数用同尺寸空白图代替计数请求里的真实街图，正式绘图输入保持不变。24 张适用图的固定视图离线编码量从 618.75 MB 降至 309.58 MB。节省比例只描述传输。
+- **同图重跑**。同一操作员、文件、流程和请求都匹配时，`lean` 可以复用已验证的勘察。Camden 真实首稿花费 $0.1821，其中勘察占 $0.0205。只验证到再次绘图的本地请求，未用离线结果代替新模型回执。
+- **质量检查**。25 份 Codex 辅助标注经项目负责人看图认可，作为 GT v1 开发基准。Camden 新首稿的容差 F1 为 99.663%，仍有两条小巷漏画。评估同时列出最大的差异区域和位置。
 
-[离线脚本](scripts/learn_review.py)比较 17 份历史修订前后的画布，按不同城市出现的改动选择两条检查，分别关注漏选与宽度、窄通道的用途。推理时只加载[通用文本](streetops/policy/review_checks.txt)。`STREETOPS_MEMORY=rules` 启用检查，`off` 只带图像及定位信息。默认 `sheet` 保留 A04 的本图笔记。
-
-从上次十张图里另取三张，学习集排除这三座城市。两组看到相同的基础切片和放大图，全部六份新首稿锁定后才打开测试审核稿。**Reports → Street checks** 按历史审核网格比较结果，四边各去 10%，容忍 15 个原图像素的偏移。
-
-三图平均漏画率从 1.461% 变为 1.469%，多画率从 0.938% 升到 1.875%。Nevada City 的部分旧错减少，另两处商铺新出现越线。平均首稿费用从 $0.1661 变为 $0.1679，时间从 103.0 秒变为 105.6 秒。规则保留为实验选项。
-
-![两组首稿与历史审核的图内差异、建筑抽查及费用。](docs/street-checks.png)
-
-[配对评估与局限](evaluation/review-memory.md) · [Archive 中的四版重评](evaluation/interior-review.md) · [A04 历史实验](evaluation/sol-memory.md)
+[详细结果与局限](evaluation/efficiency.md) · [开关和回退](docs/operations.md#用同图记忆做可回退的验证) · [A05 跨城规则](evaluation/review-memory.md) · [A04 本图笔记](evaluation/sol-memory.md)
 
 ## 本地核验
 

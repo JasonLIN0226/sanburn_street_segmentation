@@ -254,6 +254,9 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
         ...(memory ? [
           memory.mode === "rules" ? ["Review checks", memory.checks] :
             memory.mode === "off" ? ["Memory", "Off"] : ["Map notes", memory.landmarks],
+          ...(memory.mode === "lean"
+            ? [["Survey", m.survey_reused ? "Reused · same scan" : "Fresh"]]
+            : []),
           ["Native close-ups", memory.closeups],
         ] : []),
         ["API estimate", usd(job.spent_usd)],
@@ -269,9 +272,19 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
               ["Requested transport", job.transport === "websocket" ? "WebSocket" : "HTTP"],
               ["Outgoing JSON", (m.transport.attempted_json_bytes / 1e6).toFixed(2) + " MB"],
               ["Count requests", m.transport.count_requests],
+              ...(m.transport.shape_probes
+                ? [
+                    ["Source views sent", m.transport.source_views],
+                    ["Blank count probes", m.transport.shape_probes],
+                  ]
+                : []),
               ["Continuations / fallbacks", m.transport.continuations + " / " + m.transport.fallbacks],
             ]
           : []),
+        ...(job.street_policy
+          ? [["Street evidence", job.street_policy === "evidence" ? "Supported gaps" : "Solid edges"]]
+          : []),
+        ...(job.trim_overlap ? [["Tile overlap", "192 px"]] : []),
         ["Input / output tokens", num(m.input_tokens) + " / " + num(m.output_tokens)],
         ...(job.mode === "replay"
           ? []

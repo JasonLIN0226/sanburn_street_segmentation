@@ -14,7 +14,8 @@ from .masks import digest, fingerprint
 ROOT = Path(__file__).resolve().parent
 MODEL = "gpt-6.2-sol"
 EFFORT = "medium"
-MEMORY_MODES = ("sheet", "off", "rules", "review")
+MEMORY_MODES = ("sheet", "lean", "off", "rules", "review")
+STREET_POLICIES = ("solid", "evidence")
 USD = 1_000_000_000  # integer nanodollars, including sub-cent cache reads
 MAX_UPLOAD = 192 * 1024 * 1024
 MAX_INVENTORY = 2 * 1024 * 1024
@@ -82,10 +83,14 @@ class Settings:
     surface: bool = True
     transport: str = "http"
     memory: str = "sheet"
+    street_policy: str = "solid"
+    trim_overlap: bool = False
 
     def __post_init__(self):
         if self.memory not in MEMORY_MODES:
-            raise ValueError("STREETOPS_MEMORY must be sheet, off, rules or review")
+            raise ValueError("STREETOPS_MEMORY must be sheet, lean, off, rules or review")
+        if self.street_policy not in STREET_POLICIES:
+            raise ValueError("STREETOPS_STREET_POLICY must be solid or evidence")
         if self.transport not in ("http", "websocket"):
             raise ValueError("STREETOPS_TRANSPORT must be http or websocket")
 
@@ -100,6 +105,8 @@ class Settings:
             compact=os.getenv("STREETOPS_COMPACT", "1") == "1",
             transport=os.getenv("STREETOPS_TRANSPORT", "http"),
             memory=os.getenv("STREETOPS_MEMORY", "sheet"),
+            street_policy=os.getenv("STREETOPS_STREET_POLICY", "solid"),
+            trim_overlap=os.getenv("STREETOPS_TRIM_OVERLAP", "0") == "1",
             surface=os.getenv("STREETOPS_SURFACE", "1") == "1",
             budget=dollars(os.getenv("STREETOPS_BUDGET_USD", "50")),
             job_cap=dollars(os.getenv("STREETOPS_JOB_CAP_USD", "3")),

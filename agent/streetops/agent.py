@@ -9,7 +9,7 @@ from opentelemetry import trace
 from PIL import Image
 from pydantic import ValidationError
 
-from .config import MEMORY_MODES, ROOT
+from .config import MEMORY_MODES, ROOT, STREET_POLICIES
 from .contracts import (
     Batch,
     Details,
@@ -20,13 +20,14 @@ from .contracts import (
     exact_ids,
     function_tool,
     tiles,
+    trim_windows,
     validate_box,
 )
 from .masks import fingerprint
 from .provider import ProviderFailure, overview, pixels, text
 from .render import alert, overlay, render
 from .self_review import REVIEW_TOOLS
-from .sketch import JunctionStart, Sketch, Survey
+from .sketch import SKETCH_DESCRIPTION, InferredStart, JunctionStart, Sketch, Survey
 
 TOOLBOX = {
     "remember_map": (Survey, "Save street and obstacle evidence and choose native close-ups."),
@@ -64,18 +65,36 @@ def valid_issues(issues, size):
             validate_box(issue.box, size)
 
 
-def policy(name):
+def policy(name, street_policy="solid"):
+    if street_policy not in STREET_POLICIES:
+        raise ValueError("Unknown street policy")
+    shared = "evidence" if street_policy == "evidence" else "streets"
+    if name == "trace" and street_policy == "evidence":
+        name = "trace_evidence"
     if name in {"streets", "review_checks"}:
-        return (ROOT / "policy" / (name + ".txt")).read_text().strip()
-    parts = ("streets", name, "geometry") if name == "plan" else ("streets", name)
+        parts = (shared if name == "streets" else name,)
+    else:
+        parts = (shared, name, "geometry") if name == "plan" else (shared, name)
     return "\n\n".join((ROOT / "policy" / (n + ".txt")).read_text().strip() for n in parts)
 
 
 class VisionAgent:
-    def __init__(self, source, gateway, log, check, *, memory="sheet"):
+    def __init__(
+        self,
+        source,
+        gateway,
+        log,
+        check,
+        *,
+        memory="sheet",
+        street_policy="solid",
+        trim_overlap=False,
+    ):
         if memory not in MEMORY_MODES:
             raise ValueError("Unknown compact memory mode")
         self.memory = memory
+        self.street_policy = street_policy
+        self.trim_overlap = trim_overlap
         self.source = source
         self.gateway = gateway
         self.log = log
@@ -91,7 +110,9 @@ class VisionAgent:
         declared, allowed = names, None
         if role == "plan" and "view_source_details" not in names:
             declared, allowed = [*names, "view_source_details"], names
-        guide = policy(role)
+        guide = policy(role, self.street_policy)
+        if role == "trace" and self.street_policy == "evidence":
+            toolbox = {**toolbox, "trace_map": (Sketch[InferredStart], SKETCH_DESCRIPTION)}
         if role == "inspect_coverage" and self.memory == "review":
             guide += "\n\n" + policy("review_checks")
         return guide, declared, allowed, toolbox
@@ -342,19 +363,25 @@ class VisionAgent:
         """Look once at the whole sheet. Reopen only the selected regions at native scale."""
         size = self.source.size
         self.log("stage", {"route": "compact", "batch": 1, "total": 1}, "observe")
+        keep_notes = self.memory in {"sheet", "lean"}
         survey = self.call(
             "survey",
-            "survey" if self.memory == "sheet" else "select",
+            "survey" if keep_notes else "select",
             self.index,
             ["remember_map"],
             4096,
             lambda result: result.validate_for(size),
         )
         views = []
-        for tile in self.tiles:
+        windows = trim_windows(self.tiles) if self.trim_overlap else self.tiles
+        for tile, original in zip(windows, self.tiles, strict=True):
             self.check()
             crop = self.source.crop(tile["box"])
-            crop.thumbnail((1536, 1536), Image.Resampling.LANCZOS)
+            x, y, u, v = original["box"]
+            # Keep the old native-to-display scale. Cropping must not zoom the remaining pixels.
+            scale = min(1, 1536 / max(u - x, v - y))
+            target = tuple(max(1, round(d * scale)) for d in crop.size)
+            crop.thumbnail(target, Image.Resampling.LANCZOS)
             views.extend(pixels(crop, {"box": tile["box"], "display_wh": list(crop.size)}))
         if survey.regions:
             self.log(
@@ -370,11 +397,11 @@ class VisionAgent:
         # In the paired modes, only the view boxes survive the selection stage.
         # The frozen checks contain no examples, map locations or free-form review text.
         header = {"native_wh": list(size)}
-        if self.memory == "sheet":
+        if keep_notes:
             header["survey"] = survey.model_dump()
         elif self.memory == "rules":
             header["review_checks"] = policy("review_checks").splitlines()
-        notes = survey if self.memory == "sheet" else Survey(landmarks=[], regions=[])
+        notes = survey if keep_notes else Survey(landmarks=[], regions=[])
         view_id = fingerprint(views)
         self.log(
             "sheet_memory",
@@ -386,6 +413,7 @@ class VisionAgent:
                 "landmarks": len(notes.landmarks),
                 "closeups": len(survey.regions),
                 "views_sha256": view_id,
+                "windows": [t["box"] for t in windows],
             },
         )
         self.log("stage", {"route": "compact", "candidate": 1}, "plan")
@@ -395,7 +423,7 @@ class VisionAgent:
             # Register the actual supplied windows. No invented tile-level observations.
             if plan.aliases or plan.dismissed:
                 raise ValueError("Leave aliases and dismissed empty. Use unresolved for doubts.")
-            return check_plan(plan, notes.index(self.tiles, plan), size)
+            return check_plan(plan, notes.index(windows, plan), size)
 
         inventory = self.call("sheet.0", "trace", content, ["trace_map"], 14336, checked)
         self.log(

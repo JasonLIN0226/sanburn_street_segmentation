@@ -1,22 +1,36 @@
-# StreetOps 的技术栈与取舍
+# 一张地图怎样变成可签收的街道标注
 
-目标是交付能复核的街道掩码。单机上的正常首稿流程只有两次视觉判断。实验用过的出口、补线和换模型分支留在[版本记录](../CHANGELOG.md)。安装包不加载[旧的局部修正规则](../scripts/a03/)。
+正常首稿只需要两次视觉判断。重复处理同一文件时，命中经过校验的勘察记录可少做第一次。所有跨图判断都回到新图本身。开发数据只在评分端出现。
 
-| 职责 | 入口 | 需要它的原因 |
+```text
+原图 ──→ 勘察 ─────────────→ 绘制 ─────────→ 出图 ─────────→ 人工签收
+         总览与局部坐标       切片与放大图     原尺寸贴线       版本与导出
+           ↕                   │                │
+      同图勘察记录              └──调用与账单──────┘
+                                                ↓
+                           GT v1 ─────────→ 只读离线评分
+```
+
+| 职责 | 实现 | 要解决的问题 |
 |---|---|---|
-| 认路和取景 | [VisionAgent](../streetops/agent.py) · [Survey](../streetops/sketch.py) · [全图提示](../streetops/policy/survey.txt) | Sol medium 看总览，按图上位置保存街道与障碍线索，决定是否取原尺寸局部图。Pydantic 限制笔记、坐标和裁图数量。 |
-| 描边和出图 | [绘图提示](../streetops/policy/trace.txt) · [几何约束](../streetops/contracts.py) · [OpenCV 渲染](../streetops/render.py) | 模型给顶点和推断依据。原生分辨率上贴印线、合并街道、减去排除区。用最终掩码检查结果。 |
-| 作业和费用 | [Responses API](../streetops/provider.py) · [SQLite WAL](../streetops/store.py) · [worker](../streetops/worker.py) | HTTPX 计数，调用前预留，按实际 usage 分项结算。绘图可用 WebSocket 续接纠错。检查点和任务幂等防止对已确认的工作重复付费。 |
-| 人工交付 | [FastAPI](../streetops/api.py) · [Canvas](../streetops/web/workspace.js) · [交付校验](../streetops/artifacts.py) | 可选[视觉复核](../streetops/self_review.py)、人工画改和签收。版本绑定文件摘要，验证 LabelMe 和二值掩码一致。Rasterio 在原图存在地理参考时写 GeoTIFF。 |
-| 评估 | [历史审核对照](../scripts/review_interior.py) · [连通抽查](../scripts/check_interiors.py) · [记录](../streetops/metrics.py) · [CI](../../.github/workflows/streetops.yml) | 裁边后按原图尺度比较道路，另外抽查连通和建筑侵入，独立记录交稿时间与费用。pytest、Playwright 和打包检查在禁止付费调用的环境运行。 |
+| 接单 | [FastAPI](../streetops/api.py)、Pydantic、SQLite WAL | 校验输入、操作员与幂等键。相同提交返回原作业，更换输入却沿用同一键会被拒绝。 |
+| 勘察 | [Sol medium](../streetops/agent.py)、[结构化工具](../streetops/sketch.py) | 提取街道与障碍证据，按原图坐标选择至多 4 个局部。可纠正第一轮误判。 |
+| 绘制 | Responses API、[工具参数验证](../streetops/contracts.py)、[街道依据](../streetops/policy/evidence.txt) | 只让模型返回有依据的道路多边形。单次无效提交可纠错一次。大于 12 块和 MAX 走分阶段流程。 |
+| 出图 | Pillow、NumPy、[OpenCV](../streetops/render.py)、[边界检查](../streetops/surface.py) | 原图坐标贴线、扣除障碍，核验连通性。风险点供人看图，避免按城市写特殊处理。 |
+| 复核与交付 | [Canvas](../streetops/web/workspace.js)、[审签和导出](../streetops/artifacts.py)、Rasterio | 可选付费自我复核。人工修改新建版本，签收绑定具体版本。校验 PNG 与 LabelMe 一致，有地理参考时导出 GeoTIFF。 |
+| 运行保障 | [worker](../streetops/worker.py)、[事务账本](../streetops/store.py)、[HTTPX 与 WebSocket](../streetops/provider.py) | 任务租约、心跳、可恢复检查点、调用前预留与实际回执结算。计费不明时保留预留，停止自动重发。 |
+| 观测和发布 | [指标](../streetops/metrics.py)、OpenTelemetry、Prometheus 格式、[CI](../../.github/workflows/streetops.yml) | 记录费用、耗时、来源覆盖、参数错误和版本。Python 3.12、uv、Ruff、pytest、Playwright 和构建检查支撑单机交付。 |
 
-## 哪些信息会留下
+## 记忆只存下一步真的会用到的内容
 
-- **本图的工作记忆**由 `remember_map` 生成。每条记录有类别、原图坐标和短证据。最多四个局部问题绑定原图窗口。第二次请求读取这些线索和像素，可以推翻第一轮判断。正文只作为数据传递。
-- **任务外保留的证据**包括同一作业的工具回执、修订、费用和签收。恢复时要核对作业、步骤和请求指纹。保存结果便于审计，不把其他图幅的结果作为新图事实。
-- **跨图审核经验**由[离线脚本](../scripts/learn_review.py)比较修订前后的掩码。不同城市出现互补修改时，脚本选出预先写好的[检查语句](../streetops/policy/review_checks.txt)，审核后随版本发布。A05 的 `rules` 和 `off` 共用选图流程，都丢弃选图文字。线上没有检索和学习调用。
-- **缓存**可让重复前缀的计算便宜些。它不决定模型该看哪个局部、记住哪条路。A04 直接减少了所需内容。用实际输入、输出和价格衡量，不以缓存命中率选方案。
+| 场景 | 读取内容 | 省在哪里 |
+|---|---|---|
+| 同一次提交重试 | 同一操作员的幂等记录 | 不重复排队 |
+| 同一任务恢复 | 已结算的同一步骤和完整请求指纹 | 跳过已完成的调用与计数 |
+| 同图另开任务 | 可选 `lean`。最近 24 小时内的已验证勘察笔记和放大坐标，同一操作员、原图、工作流、请求一致 | 省一次总览判断。重新绘制，保留人审 |
+| 首次处理新图 | 只读本图像素。计数请求可用相同尺寸与细节级别的空白占位图 | 省传输。最终计费仍用模型实际 usage |
+| 新图经验 | 当前无自动跨图检索。历史检查语句仅作可选复核提示 | 暂不把相似地名、过去的多边形和参考掩码带进新图 |
 
-上表对应默认 Initial，最多 12 个切片。更大的图和 MAX 走分阶段读取。复核是另外发起、另行计费的操作。当前没有向量库、跨图检索、自动吸收用户修订或额外的记忆模型。
+服务端的前缀缓存另行计费。不能从命中率直接推断请求体变小、调用减少或质量提高。工作台的 **Details → Execution trace** 分开记录勘察复用、计数图、请求字节和计费 token。
 
-[跨城规则评估](../evaluation/review-memory.md) · [本图笔记评估](../evaluation/sol-memory.md) · [借鉴的工程做法](industry.md) · [历史缓存试验](../evaluation/continuation.md) · [操作手册](operations.md)
+[GT v1 和配对实验](../evaluation/efficiency.md) · [技术依据](industry.md) · [运行与回退](operations.md) · [历史 A04](../evaluation/sol-memory.md) · [历史 A05](../evaluation/review-memory.md)

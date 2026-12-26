@@ -21,7 +21,7 @@ from .contracts import (
     validate_box,
 )
 
-# Archived A03 tool description. New calls use the narrower trace_map contract.
+# Evidence-guided tracing uses the full set of supported link types.
 SKETCH_DESCRIPTION = (
     'Trace a printed bank with [x,y], a contextual link with {"infer_from":[x,y],'
     '"via":"junction"} (or "width", "frame"), a cap with {"fixed_from":[x,y]}.'
@@ -41,8 +41,7 @@ class JunctionStart(InferredStart):
     via: Literal["junction"]
 
 
-# Older recorded sketches can contain width and frame inferences. Keep those
-# readable without offering either option to a new trace or visual repair.
+# The stricter solid-only policy and visual repair accept junctions only.
 Link = TypeVar("Link", bound=InferredStart)
 
 

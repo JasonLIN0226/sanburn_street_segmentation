@@ -95,6 +95,8 @@ def trace_measures(job, events):
         "backoff_s": sum(e["data"]["seconds"] for e in events if e["kind"] == "backoff"),
         "render_s": round(sum(e["data"]["seconds"] for e in events if e["kind"] == "rendered"), 4),
         "checkpoints_used": kinds["checkpoint_reused"],
+        "survey_reused": bool(kinds["survey_reused"]),
+        "count_drift": kinds["count_drift"],
         "rejected_tool_arguments": kinds["tool_rejected"],
         "tool_argument_validity": ratio(kinds["tool_valid"], kinds["proposal"]),
         "billing_unknown_events": sum(x["status"] == "unknown" for x in model),
@@ -116,6 +118,9 @@ def trace_measures(job, events):
             "continuations": sum(x["continuation"] for x in transfers),
             "fallbacks": kinds["http_fallback"],
         }
+        if probes := sum(x.get("shape_probes", 0) for x in transfers):
+            result["transport"]["shape_probes"] = probes
+            result["transport"]["source_views"] = result["transport"]["image_occurrences"] - probes
     last_claim = max((i for i, e in enumerate(events) if e["kind"] == "claimed"), default=0)
     attempt = events[last_claim:]
 
@@ -297,6 +302,9 @@ def public_job(store, job):
     public["model"] = row["config"]["model"]
     public["effort"] = row["config"].get("effort")
     public["strategy"] = row["config"].get("strategy")
+    for key in ("memory", "street_policy", "trim_overlap"):
+        if key in row["config"]:
+            public[key] = row["config"][key]
     public["route"] = row["config"].get("route", "replay" if row["mode"] == "replay" else "staged")
     events = store.events(job)
     money = store.amounts(job)

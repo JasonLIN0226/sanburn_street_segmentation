@@ -48,6 +48,8 @@ CREATE TABLE IF NOT EXISTS calls(
  signature TEXT NOT NULL, reserved INTEGER NOT NULL, spent INTEGER, state TEXT NOT NULL,
  started REAL NOT NULL, ended REAL, usage TEXT, result TEXT);
 CREATE INDEX IF NOT EXISTS by_step ON calls(job,step,state);
+CREATE INDEX IF NOT EXISTS survey_lookup ON calls(signature,ended DESC)
+ WHERE step='survey.0' AND state='done';
 CREATE UNIQUE INDEX IF NOT EXISTS one_result ON calls(job,step) WHERE state='done';
 CREATE TABLE IF NOT EXISTS revisions(
  job TEXT NOT NULL REFERENCES jobs(id),rev INTEGER NOT NULL, folder TEXT NOT NULL,
@@ -306,6 +308,68 @@ class Store:
             if signature != row["signature"]:
                 raise Conflict("Checkpoint input changed")
             return json.loads(row["result"])
+
+    def reuse_survey(self, job, token, signature):
+        """Share one validated, immutable source survey. No label, edit or final trace lookup."""
+        with self.connection(True) as con:
+            item = self._owned(con, job, token)
+            cfg = item["config"]
+            if (item["mode"], cfg.get("route"), cfg.get("memory")) != (
+                "initial",
+                "compact",
+                "lean",
+            ):
+                return None
+            # Pin the digest on first use. A restarted trace must see the very same notes,
+            # even if another draft has since been created or the discovery window elapsed.
+            event = con.execute(
+                "SELECT data FROM events WHERE job=? AND kind='survey_reused' LIMIT 1", (job,)
+            ).fetchone()
+            pin = json.loads(event["data"]) if event else None
+            if pin and pin["signature"] != signature:
+                raise Conflict("Survey input changed")
+            row = con.execute(
+                """SELECT c.result, json_extract(e.data,'$.input_sha256') AS digest
+                   FROM calls c JOIN jobs j ON j.id=c.job JOIN events e ON e.job=c.job
+                   WHERE c.step='survey.0' AND c.state='done' AND c.signature=?
+                     AND j.actor=? AND j.source=? AND j.id<>? AND j.mode='initial'
+                     AND json_extract(j.config,'$.workflow')=?
+                     AND json_extract(j.config,'$.route')='compact'
+                     AND e.kind='tool_valid' AND json_extract(e.data,'$.step')='survey.0'
+                     AND json_extract(e.data,'$.tool')='remember_map'
+                     AND ((? IS NULL AND j.state IN ('review','approved') AND c.ended>=?)
+                          OR json_extract(e.data,'$.input_sha256')=?)
+                   ORDER BY c.ended DESC LIMIT 1""",
+                (
+                    signature,
+                    item["actor"],
+                    item["source"],
+                    job,
+                    cfg["workflow"],
+                    pin and pin["input_sha256"],
+                    time.time() - 86400,
+                    pin and pin["input_sha256"],
+                ),
+            ).fetchone()
+            if row is None:
+                if pin:
+                    raise Conflict("Pinned survey unavailable")
+                return None
+            result = json.loads(row["result"])
+            if (
+                result["name"] != "remember_map"
+                or fingerprint(result["arguments"]) != row["digest"]
+            ):
+                raise Conflict("Survey receipt mismatch")
+            if not pin:
+                self._event(
+                    con,
+                    job,
+                    "worker",
+                    "survey_reused",
+                    {"signature": signature, "input_sha256": row["digest"]},
+                )
+            return result
 
     def reserve(self, job, token, step, signature, amount):
         with self.connection(True) as con:

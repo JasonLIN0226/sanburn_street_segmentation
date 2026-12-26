@@ -176,8 +176,10 @@ def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=No
         }
         if mode != "replay":
             config["effort"] = EFFORT
+            config["street_policy"] = store.settings.street_policy
         if config["route"] == "compact":
             config["transport"] = store.settings.transport
+            config["trim_overlap"] = store.settings.trim_overlap
             config["memory"] = "off" if store.settings.memory == "review" else store.settings.memory
         if replay is not None:
             if len(replay) > MAX_INVENTORY:
@@ -221,6 +223,7 @@ def submit_self_review(store, parent, actor, idem, *, cap, confirm=False):
     config = dict(
         workflow=workflow_version(),
         route="self_review",
+        street_policy=old["config"].get("street_policy", "solid"),
         memory="review" if store.settings.memory == "review" else "off",
         model=MODEL,
         effort=EFFORT,
@@ -382,8 +385,9 @@ def build_revision(
             "boundary_info": surface,
             "has_ink_center": center is not None,
         }
-        if "memory" in item["config"]:
-            meta["memory"] = item["config"]["memory"]
+        for key in ("memory", "street_policy", "trim_overlap"):
+            if key in item["config"]:
+                meta[key] = item["config"][key]
         if item["mode"] == "self_review":
             meta["parent_job"] = item["config"]["parent"]
             meta["parent_mask_sha256"] = item["config"]["parent_mask"]

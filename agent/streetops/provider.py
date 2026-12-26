@@ -11,9 +11,11 @@ import io
 import json
 import math
 import time
+from functools import lru_cache
 
 import httpx
 from opentelemetry import trace
+from PIL import Image
 
 from .config import EFFORT, MODEL
 from .continuation import MissingParent, Parent, Refused, SheetSession, Unconfirmed, open_socket
@@ -84,6 +86,31 @@ def pixels(image, description):
     ]
 
 
+@lru_cache(maxsize=32)
+def blank_probe(size):
+    """Cache only generated, single-bit blanks, never source pixels or credentials."""
+    buf = io.BytesIO()
+    Image.new("1", size).save(buf, format="PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
+def count_views(parts):
+    """Substitute equal-sized blanks exclusively for our own high-detail JPEG views."""
+    probes = 0
+    prefix = "data:image/jpeg;base64,"
+    for p in parts:
+        if p.get("type") != "input_image" or p.get("detail") != "high":
+            continue
+        url = p.get("image_url", "")
+        if not url.startswith(prefix):
+            continue
+        with Image.open(io.BytesIO(base64.b64decode(url[len(prefix) :], validate=True))) as im:
+            if im.format == "JPEG" and max(im.size) <= 2304:
+                p["image_url"] = blank_probe(im.size)
+                probes += 1
+    return probes
+
+
 def overview(image, caption):
     reduced = image.copy()
     reduced.thumbnail((1600, 1800))
@@ -121,6 +148,12 @@ class Gateway:
         self.job = item["id"]
         self.token = item["lease"]
         self.sleep = sleep
+        self.lean = (
+            item["config"].get("memory") == "lean"
+            and item["config"].get("route") == "compact"
+            and item["mode"] == "initial"
+        )
+        self.probe_limits = {}
         self.client = httpx.Client(
             timeout=httpx.Timeout(480, connect=25, write=90, pool=15),
             transport=transport,
@@ -162,12 +195,12 @@ class Gateway:
         self.store.check(self.job, self.token)
         return True
 
-    def _count(self, payload):
+    def _count(self, payload, *, probes=0):
         for attempt in range(3):
             self.store.check(self.job, self.token)
             try:
                 data = json_bytes(payload)
-                self._transfer("count", "http", payload, size=len(data))
+                self._transfer("count", "http", payload, size=len(data), probes=probes)
                 reply = self.client.post(ENDPOINT + "/input_tokens", content=data)
                 if reply.status_code == 200:
                     return reply.json()["input_tokens"]
@@ -182,7 +215,7 @@ class Gateway:
             )
         raise ProviderFailure("Token count unavailable")
 
-    def _transfer(self, kind, channel, payload, *, size):
+    def _transfer(self, kind, channel, payload, *, size, probes=0):
         parts = [
             part for msg in payload["input"] for part in msg.get("content", msg.get("output", []))
         ]
@@ -195,17 +228,26 @@ class Gateway:
                 "transport": channel,
                 "images": sum(p["type"] == "input_image" for p in parts),
                 "json_bytes": size,
+                "shape_probes": probes,
                 "continuation": "previous_response_id" in payload,
             },
         )
 
     def _full_count(self, step, body, content, max_tokens):
-        # Count the exact independent prompt without placement metadata.
+        # Only the preflight copies may change. The generation prompt and signature stay exact.
         counted = [{k: v for k, v in p.items() if k != "prompt_cache_breakpoint"} for p in content]
         count_request = dict(body, input=[body["input"][0], {"role": "user", "content": counted}])
         start = time.monotonic()
-        n = self._count(count_request)
-        amount = preflight(n, max_tokens)
+        probes = count_views(counted) if self.lean else 0
+        n = self._count(count_request, probes=probes)
+        if type(n) is not int or n <= 0:
+            raise Limit("Invalid input token count")
+        # This is an estimate, not an API guarantee. Reserve extra headroom in addition to
+        # the normal high-price margin. Settle only against the actual usage receipt.
+        allowance = n + max(512, math.ceil(n * 0.10)) if probes else n
+        amount = preflight(allowance, max_tokens)
+        if probes:
+            self.probe_limits[step] = allowance
         self.store.trace(
             self.job,
             self.token,
@@ -213,6 +255,8 @@ class Gateway:
             {
                 "step": step,
                 "input_tokens": n,
+                "method": "shape_estimate" if probes else "exact",
+                "input_allowance": allowance,
                 "max_output_tokens": max_tokens,
                 "seconds": round(time.monotonic() - start, 4),
                 "explicit_breakpoints": sum("prompt_cache_breakpoint" in x for x in content),
@@ -332,6 +376,10 @@ class Gateway:
                 self.session.close()
             self.store.trace(self.job, self.token, "checkpoint_reused", {"step": step})
             return cached
+        if self.lean and step == "survey.0" and permitted == {"remember_map"}:
+            memo = self.store.reuse_survey(self.job, self.token, signature)
+            if memo is not None:
+                return memo  # VisionAgent validates the schema and native bounds again.
         session, extra, amount = self._prepare(step, body, content, max_tokens)
         request = dict(
             body,
@@ -419,6 +467,9 @@ class Gateway:
                     raise ProviderFailure(
                         "Charge exceeded preflight. Inference disabled for this ledger."
                     )
+                if step in self.probe_limits and usage["input_tokens"] > self.probe_limits[step]:
+                    self.store.trace(self.job, self.token, "count_drift", {"step": step})
+                    raise ProviderFailure("Input exceeded shape allowance. Usage recorded.")
                 self.store.check(self.job, self.token)
                 if session:
                     session.parent = Parent.capture(
