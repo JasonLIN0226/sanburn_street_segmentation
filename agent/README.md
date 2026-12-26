@@ -22,8 +22,10 @@ uv sync --frozen --python 3.12
 | 阶段 | 职责 | 需要调整时看这里 |
 |---|---|---|
 | 观察 | Sol 看总览，记录街道或障碍的位置和依据，挑选最多四处需要原图判断的局部。 | [观察提示](streetops/policy/survey.txt) · [笔记约束](streetops/sketch.py) |
-| 绘制 | Sol 看全部基础切片、所选局部和本图笔记。跟随可见街沿，局部缺线才按上下文推断。 | [绘图提示](streetops/policy/trace.txt) · [调用流程](streetops/agent.py) |
+| 绘制 | Sol 看全部基础切片、所选局部和本图笔记。只沿两侧印有实线的街缘标绘，路口须有对应的实线街角。 | [绘图提示](streetops/policy/trace.txt) · [调用流程](streetops/agent.py) |
 | 出图与复核 | OpenCV 在原分辨率贴线并扣除排除区。人查看成图，必要时单独发起付费复核。 | [渲染](streetops/render.py) · [复核](streetops/self_review.py) · [交付](streetops/artifacts.py) |
+
+[街道判定规则](streetops/policy/streets.txt)适用于新生成和复核。先确认两侧街缘的实线，再判断是否为街道。单边线、虚线、街名、门牌、邻段宽度和图框都不能补出另一侧。路中有管线虚线不影响已确认的街面。没有符合条件的街道时可以提交空掩码。存档和演示仍保留生成时的标注。
 
 默认 Initial 在不超过 12 块的图上正常只需两次生成。无效工具参数有一次纠错机会。更大的图和 MAX 保留分阶段流程。SQLite 保存完成步骤和费用，同一作业可从检查点恢复。跨图只共用版本化标注规则。旧版的局部修正已移出运行包。
 

@@ -19,7 +19,7 @@ from .contracts import load_inventory
 from .masks import digest
 from .provider import Gateway, ProviderFailure
 from .render import render
-from .self_review import review_omissions
+from .self_review import review_draft
 from .store import Conflict, LostLease, Store
 
 LOGGER = logging.getLogger("streetops")
@@ -99,7 +99,7 @@ def execute(store: Store, item, check, gateway_factory):
                         "mask": item["config"]["parent_mask"],
                     },
                 )
-                inventory, mask, alerts, roads, qa = review_omissions(
+                inventory, mask, alerts, roads, qa = review_draft(
                     agent, inv, parent, item["config"]["surface"]
                 )
                 qa["parent_manifest"] = item["config"]["parent_manifest"]

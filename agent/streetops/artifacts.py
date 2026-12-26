@@ -178,7 +178,7 @@ def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=No
             config["effort"] = EFFORT
         if config["route"] == "compact":
             config["transport"] = store.settings.transport
-            config["memory"] = store.settings.memory
+            config["memory"] = "off" if store.settings.memory == "review" else store.settings.memory
         if replay is not None:
             if len(replay) > MAX_INVENTORY:
                 raise ValueError("Replay inventory exceeds size limit")
@@ -221,6 +221,7 @@ def submit_self_review(store, parent, actor, idem, *, cap, confirm=False):
     config = dict(
         workflow=workflow_version(),
         route="self_review",
+        memory="review" if store.settings.memory == "review" else "off",
         model=MODEL,
         effort=EFFORT,
         transport="http",
@@ -392,6 +393,7 @@ def build_revision(
                     proposals=len(qa["patches"]),
                     accepted=sum(d["keep"] for d in qa["decisions"]),
                     added_px=qa["added_px"],
+                    removed_px=qa["removed_px"],
                 )
         (target / "inventory.json").write_bytes(json_bytes(inventory))
         (target / "review.json").write_bytes(

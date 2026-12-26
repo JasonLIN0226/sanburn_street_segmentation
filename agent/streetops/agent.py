@@ -26,11 +26,15 @@ from .masks import fingerprint
 from .provider import ProviderFailure, overview, pixels, text
 from .render import alert, overlay, render
 from .self_review import REVIEW_TOOLS
-from .sketch import SKETCH_DESCRIPTION, Sketch, Survey
+from .sketch import JunctionStart, Sketch, Survey
 
 TOOLBOX = {
     "remember_map": (Survey, "Save street and obstacle evidence and choose native close-ups."),
-    "trace_map": (Sketch, SKETCH_DESCRIPTION),
+    "trace_map": (
+        Sketch[JunctionStart],
+        "Trace both solid street edges with [x,y]. Use infer_from only between solid corners "
+        "of an actual junction, and fixed_from only to close the observed surface.",
+    ),
     "record_source_batch": (Batch, "Record one observation per supplied native source tile."),
     "view_source_details": (
         Details,
@@ -61,7 +65,7 @@ def valid_issues(issues, size):
 
 
 def policy(name):
-    if name in {"survey", "trace", "select", "review_checks"}:
+    if name in {"streets", "review_checks"}:
         return (ROOT / "policy" / (name + ".txt")).read_text().strip()
     parts = ("streets", name, "geometry") if name == "plan" else ("streets", name)
     return "\n\n".join((ROOT / "policy" / (n + ".txt")).read_text().strip() for n in parts)
@@ -87,7 +91,10 @@ class VisionAgent:
         declared, allowed = names, None
         if role == "plan" and "view_source_details" not in names:
             declared, allowed = [*names, "view_source_details"], names
-        return policy(role), declared, allowed, toolbox
+        guide = policy(role)
+        if role == "inspect_coverage" and self.memory == "review":
+            guide += "\n\n" + policy("review_checks")
+        return guide, declared, allowed, toolbox
 
     def call(self, step, role, content, names, max_tokens, validate):
         instructions, declared, allowed, toolbox = self.instructions(role, names)

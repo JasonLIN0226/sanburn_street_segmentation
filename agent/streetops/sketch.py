@@ -1,6 +1,6 @@
 """Large-sheet tool input. Bind each fixed segment to its actual starting vertex."""
 
-from typing import Literal
+from typing import Generic, Literal, TypeVar
 
 from pydantic import Field
 
@@ -21,6 +21,7 @@ from .contracts import (
     validate_box,
 )
 
+# Archived A03 tool description. New calls use the narrower trace_map contract.
 SKETCH_DESCRIPTION = (
     'Trace a printed bank with [x,y], a contextual link with {"infer_from":[x,y],'
     '"via":"junction"} (or "width", "frame"), a cap with {"fixed_from":[x,y]}.'
@@ -36,10 +37,19 @@ class InferredStart(Model):
     via: Basis
 
 
-class SketchRoad(Model):
+class JunctionStart(InferredStart):
+    via: Literal["junction"]
+
+
+# Older recorded sketches can contain width and frame inferences. Keep those
+# readable without offering either option to a new trace or visual repair.
+Link = TypeVar("Link", bound=InferredStart)
+
+
+class SketchRoad(Model, Generic[Link]):
     id: Id
     name: Text
-    polygon: list[Point | FixedStart | InferredStart] = Field(min_length=3, max_length=384)
+    polygon: list[Point | FixedStart | Link] = Field(min_length=3, max_length=384)
     evidence: Text
     continuation: Text
     obstacles: list[Text] = Field(max_length=100)
@@ -63,8 +73,8 @@ def _nonzero_starts(ring):
     return [v for i, v in enumerate(ring) if points[i] != points[(i + 1) % len(points)]]
 
 
-class Sketch(Model):
-    roads: list[SketchRoad] = Field(max_length=120)
+class Sketch(Model, Generic[Link]):
+    roads: list[SketchRoad[Link]] = Field(max_length=120)
     exclusions: list[Exclusion] = Field(max_length=128)
     unresolved: list[Issue] = Field(max_length=200)
     aliases: list[Alias] = Field(max_length=240)

@@ -137,46 +137,59 @@ def exit_alerts(roads, size):
     return result
 
 
+def _gray(image):
+    gray = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2GRAY)
+    cv2.GaussianBlur(gray, (3, 3), 0.6, dst=gray)
+    return gray
+
+
+def _fit(gray, item, weight, weak, trace_banks=False, trace_stats=None):
+    vertices = item["polygon"]
+    edges = []
+    fixed = set(item.get("fixed_edges", []))
+    for i, a in enumerate(vertices):
+        b = vertices[(i + 1) % len(vertices)]
+        if i in fixed:
+            edge = np.array([a, b], np.int32)
+        else:
+            edge, unsupported = snap(
+                gray,
+                a,
+                b,
+                item["radius"],
+                weight,
+                trace=trace_banks and "id" in item,
+                stats=trace_stats,
+            )
+            length = math.dist(a, b)
+            if "id" in item and length >= 200 and unsupported >= 0.6:
+                weak.append((length * unsupported, item["id"], a, b, unsupported))
+        edges.append(edge)
+    return np.concatenate(edges)
+
+
+def exclusion_mask(image, item):
+    """Render a single proposed cut using the same edge fit as the final inventory."""
+    mask = np.zeros(image.size[::-1], np.uint8)
+    cv2.fillPoly(mask, [_fit(_gray(image), item, 0.035, [])], 255)
+    return mask
+
+
 def render(
     image: Image.Image, inventory: dict, check=lambda: None, *, trace_banks=False, trace_stats=None
 ):
     """Return an 8-bit mask, review prompts and an inventory of road evidence."""
     check()
-    gray = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2GRAY)
-    cv2.GaussianBlur(gray, (3, 3), 0.6, dst=gray)
+    gray = _gray(image)
     mask = np.zeros(gray.shape, np.uint8)
     roads = []
     weak = []
     if trace_stats is not None:
         trace_stats.update(checked=0, changed=0)
 
-    def polygon(item, weight):
-        vertices = item["polygon"]
-        edges = []
-        fixed = set(item.get("fixed_edges", []))
-        for i, a in enumerate(vertices):
-            b = vertices[(i + 1) % len(vertices)]
-            if i in fixed:
-                edge = np.array([a, b], np.int32)
-            else:
-                edge, unsupported = snap(
-                    gray,
-                    a,
-                    b,
-                    item["radius"],
-                    weight,
-                    trace=trace_banks and "id" in item,
-                    stats=trace_stats,
-                )
-                length = math.dist(a, b)
-                if "id" in item and length >= 200 and unsupported >= 0.6:
-                    weak.append((length * unsupported, item["id"], a, b, unsupported))
-            edges.append(edge)
-        return np.concatenate(edges)
-
     for road in inventory["roads"]:
         check()
-        poly = polygon(road, 0.022)
+        poly = _fit(gray, road, 0.022, weak, trace_banks, trace_stats)
         cv2.fillPoly(mask, [poly], 255)
         roads.append(
             {key: road[key] for key in ("id", "name", "evidence", "continuation", "exits")}
@@ -195,7 +208,7 @@ def render(
     junctions = possible_junction_gaps(mask, gray, inventory["roads"], inventory["exclusions"])
     for item in inventory["exclusions"]:
         check()
-        cv2.fillPoly(mask, [polygon(item, 0.035)], 0)
+        cv2.fillPoly(mask, [_fit(gray, item, 0.035, weak)], 0)
     alerts = [
         alert(
             "junction",

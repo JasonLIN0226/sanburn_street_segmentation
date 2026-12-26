@@ -38,7 +38,9 @@ class Critic:
             tiles = [dict(tile_id="x0_y0", observation="Review short gap in north side")]
             if self.kind == "wrong_tile":
                 tiles[0]["tile_id"] = "other"
-            findings = [dict(id="gap", box=[60, 0, 125, 62], evidence="Solid returns")]
+            findings = [
+                dict(id="gap", action="add", box=[60, 0, 125, 62], evidence="Solid returns")
+            ]
             if self.kind == "clear":
                 findings = []
             value = dict(tiles=tiles, findings=findings, cautions=[])
@@ -63,9 +65,7 @@ class Critic:
             if self.kind == "abstain":
                 added = []
             value = dict(
-                decisions=[
-                    dict(finding_id="gap", observation="Check street mouth", additions=added)
-                ]
+                decisions=[dict(finding_id="gap", observation="Check street mouth", edits=added)]
             )
         else:
             assert tool == "check_repairs"
@@ -184,3 +184,137 @@ def test_long_strip_with_overlapping_context():
     assert len(regions) == 4
     assert regions[0][1] == 120 and regions[-1][-1] == 7701
     assert all(a[-1] > b[1] for a, b in zip(regions, regions[1:], strict=False))
+
+
+@pytest.mark.parametrize("cut", ["keep", "decline", "sever", "empty", "invalid", "repeat"])
+def test_review_only_memory_and_signed_delta(parent, cut):
+    from dataclasses import replace
+
+    from streetops.agent import policy
+
+    s, job = parent
+    base = verify(s, job, s.revision(job))
+    original = load_mask(base / "mask.png")
+    child = queue(Store(replace(s.settings, memory="review")), job)
+    assert s.job(child)["config"]["memory"] == "review"
+    # Dequeuing from a worker with different settings must use the pinned job config.
+    calls = []
+
+    class Review:
+        def close(self):
+            pass
+
+        def call(self, step, guide, content, tools, limit, *, allowed):
+            name = tools[0]["name"]
+            calls.append(name)
+            assert (policy("review_checks") in guide) == (name == "inspect_coverage")
+            assert "Parallel banks" not in str(content)
+            assert policy("review_checks").splitlines()[0] not in str(content)
+            if name == "inspect_coverage":
+                args = dict(
+                    tiles=[dict(tile_id="x0_y0", observation="Review source")],
+                    findings=[
+                        dict(
+                            id="front",
+                            action="remove",
+                            box=[60, 5, 125, 110],
+                            evidence="Possible wall",
+                        ),
+                        dict(
+                            id="new",
+                            action="add",
+                            box=[5, 0, 59, 70],
+                            evidence="Possible missed bank",
+                        ),
+                    ],
+                    cautions=[],
+                )
+            elif name == "propose_repairs":
+                end = 97 if cut == "sever" else 24 if cut == "empty" else 61
+                poly = [[77, 15], [90, 15], [90, end], [77, end]]
+                if cut == "invalid":
+                    poly[0] = dict(fixed_from=[77, 15])
+                crop = dict(
+                    name="trim", polygon=poly, evidence="Boundary inside the street", exits=[]
+                )
+                other = dict(
+                    name="patch",
+                    polygon=[dict(fixed_from=x) for x in [[15, 21], [28, 21], [28, 50], [15, 50]]],
+                    evidence="Branch visible",
+                    exits=[],
+                )
+                args = dict(
+                    decisions=[
+                        dict(
+                            finding_id="front",
+                            observation="No prior",
+                            edits=[crop] * (2 if cut == "repeat" else 1),
+                        ),
+                        dict(finding_id="new", observation="New side", edits=[other]),
+                    ]
+                )
+            else:
+                assert name == "check_repairs" and "Boundary inside the street" not in str(content)
+                ids = [
+                    json.loads(p["text"])
+                    for p in content
+                    if p["type"] == "input_text" and "patch_id" in p["text"]
+                ]
+                assert all(set(row) == {"patch_id", "action"} for row in ids)
+                args = dict(
+                    decisions=[
+                        dict(
+                            patch_id=r["patch_id"],
+                            keep=cut != "decline" or r["action"] == "add",
+                            evidence="Looked at footprint",
+                        )
+                        for r in ids
+                    ]
+                )
+            return dict(name=name, arguments=args)
+
+    state = run_one(s, child, gateway_factory=lambda *_: Review())
+    assert np.array_equal(original, load_mask(base / "mask.png"))
+    if cut == "invalid":
+        assert state == "failed" and s.job(child)["revision"] == 0
+        return
+    assert state == "review" and len(calls) == 3
+    folder = verify(s, child, s.revision(child))
+    qa = json.loads((folder / "review.json").read_bytes())["visual_qa"]
+    candidate = load_mask(folder / "mask.png")
+    stats = public_job(s, child)["candidate"]["self_review"]
+    assert np.array_equal(candidate, load_mask(folder / "labelme.json"))
+    assert int((original & ~candidate).sum()) == stats["removed_px"] == qa["removed_px"]
+    assert int((~original & candidate).sum()) == stats["added_px"] == qa["added_px"] > 0
+    kept = cut in ("keep", "repeat")
+    assert bool(qa["removed_px"]) == kept and bool(candidate[52, 83]) != kept
+    assert candidate[32, 19] and stats["accepted"] == 1 + int(kept)
+    assert len(json.loads((folder / "inventory.json").read_bytes())["exclusions"]) == int(kept)
+    if cut in ("sever", "repeat", "empty"):
+        assert any(not p["keep"] and p["by"] == "guard" for p in qa["decisions"])
+
+
+def test_review_mode_sends_no_notes_or_checks_to_first_draft(live, scan, inventory):
+    from dataclasses import replace
+    from io import BytesIO
+
+    from conftest import SyntheticPlanner
+
+    from streetops.agent import policy
+    from streetops.artifacts import submit
+
+    s = Store(replace(live.settings, compact=True, memory="review"))
+
+    class First(SyntheticPlanner):
+        def call(self, step, guide, content, *args, **kwargs):
+            assert policy("review_checks") not in guide
+            if step == "survey.0":
+                assert guide == policy("select")
+            else:
+                assert json.loads(content[0]["text"]) == dict(native_wh=[180, 120])
+            return super().call(step)
+
+    j = submit(s, BytesIO(scan), "original", "initial", "demo", "fresh", confirm=True)
+    assert s.job(j)["config"]["memory"] == "off"
+    assert run_one(s, j, gateway_factory=First(inventory)) == "review"
+    assert s.revision(j)["meta"]["memory"] == "off"

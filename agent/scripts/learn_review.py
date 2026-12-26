@@ -18,7 +18,7 @@ MIN_AREA = (2 * DEFAULT_REVIEW_PX) ** 2
 CHECKS = {
     "coverage": (
         "Audit missing surfaces in two ways. Sweep for detached, faint or unnamed routes "
-        "whose paired edges or successive frontages show a real corridor. Then check for "
+        "with solid street lines on both sides. Then check for "
         "missed width along an existing street. Follow the facing boundary through setbacks "
         "and turns, placing another vertex when a chord would leave the ink beyond snap range. "
         "Stop at the actual building outline, including projections."

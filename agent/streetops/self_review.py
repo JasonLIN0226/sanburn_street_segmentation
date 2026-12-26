@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import time
 from math import ceil
+from typing import Literal
 
 import cv2
 import numpy as np
@@ -13,6 +14,7 @@ from pydantic import Field
 
 from .contracts import (
     Box,
+    Exclusion,
     Exit,
     Id,
     Model,
@@ -25,8 +27,8 @@ from .contracts import (
 )
 from .masks import fingerprint
 from .provider import overview, pixels, text
-from .render import _simple_change, alert, overlay, render
-from .sketch import FixedStart, InferredStart, Sketch, SketchRoad
+from .render import _simple_change, alert, exclusion_mask, overlay, render
+from .sketch import FixedStart, JunctionStart, Sketch, SketchRoad
 from .surface import inner_surface
 
 
@@ -37,6 +39,7 @@ class TileCheck(Model):
 
 class Finding(Model):
     id: Id
+    action: Literal["add", "remove"]
     evidence: Text
     box: Box
 
@@ -47,9 +50,9 @@ class Inspection(Model):
     cautions: list[Text] = Field(max_length=8)
 
 
-class Addition(Model):
+class Edit(Model):
     name: Id
-    polygon: list[Point | FixedStart | InferredStart] = Field(min_length=3, max_length=64)
+    polygon: list[Point | FixedStart | JunctionStart] = Field(min_length=3, max_length=64)
     evidence: Text
     exits: list[Exit] = Field(max_length=4)
 
@@ -57,7 +60,7 @@ class Addition(Model):
 class Proposal(Model):
     finding_id: Id
     observation: Text
-    additions: list[Addition] = Field(max_length=3)
+    edits: list[Edit] = Field(max_length=2)
 
 
 class Repairs(Model):
@@ -77,13 +80,13 @@ class Checks(Model):
 REVIEW_TOOLS = {
     "inspect_coverage": (
         Inspection,
-        "Compare each image pair and locate possible omissions on the native scan.",
+        "Compare each image pair and locate missing or extra street surfaces.",
     ),
     "propose_repairs": (
         Repairs,
-        "Add only missing areas supported by close inspection or decline the finding.",
+        "Propose local edits in the requested direction, or decline the finding.",
     ),
-    "check_repairs": (Checks, "Keep or withhold each addition based on its rendered footprint."),
+    "check_repairs": (Checks, "Keep or withhold each edit based on its rendered footprint."),
 }
 
 
@@ -133,27 +136,40 @@ def _inspect(agent, tinted):
                     "Narrow the shorter side of each inspection region to at most 3072 native pixels"
                 )
 
+    agent.log(
+        "review_memory",
+        dict(
+            mode=agent.memory,
+            checks=agent.memory == "review",
+            guide_sha256=hashlib.sha256(
+                agent.instructions("inspect_coverage", ["inspect_coverage"])[0].encode()
+            ).hexdigest(),
+            views_sha256=fingerprint(content),
+        ),
+    )
     result = _request(agent, "inspect_coverage", 0, content, validate)
     agent.log("reviewed", dict(ids=ids, candidate=1, regions=[f.box for f in result.findings]))
     return result
 
 
 def _roads(draft, repairs, findings):
-    """Convert local proposals into uniquely identified additive layers. Never edit a parent road."""
+    """Convert local proposals into signed layers. Original inventory entries remain immutable."""
     exact_ids([q.finding_id for q in repairs.decisions], findings)
     taken = {r.id for r in draft.roads}
     entries = []
     for decision in repairs.decisions:
         finding = findings[decision.finding_id]
         x, y, u, v = finding.box
-        for obj in decision.additions:
-            name = next(
-                f"addition-{i}" for i in range(len(taken) + 1) if f"addition-{i}" not in taken
-            )
+        cutting = finding.action == "remove"
+        stem = "removal" if cutting else "addition"
+        for obj in decision.edits:
+            if cutting and (obj.exits or any(not isinstance(p, list) for p in obj.polygon)):
+                raise ValueError("Cuts require only [x,y] vertices and an empty exits array")
+            name = next(f"{stem}-{i}" for i in range(len(taken) + 1) if f"{stem}-{i}" not in taken)
             taken.add(name)
             road = SketchRoad(
                 id=name,
-                radius=8,
+                radius=5 if cutting else 8,
                 obstacles=[],
                 continuation=decision.observation,
                 **obj.model_dump(),
@@ -179,7 +195,15 @@ def _roads(draft, repairs, findings):
 
 def _combine(inventory, entries, size):
     plan, notes = inventory_plan(inventory)
-    plan.roads.extend(r for _, r in entries)
+    for finding, patch in entries:
+        if finding.action == "remove":
+            plan.exclusions.append(
+                Exclusion(polygon=patch.polygon, radius=patch.radius, evidence=patch.evidence)
+            )
+        else:
+            plan.roads.append(patch)
+    if len(plan.roads) > 120 or len(plan.exclusions) > 128:
+        raise ValueError("Too many patches for the draft inventory")
     return check_plan(plan, notes, size)
 
 
@@ -218,15 +242,19 @@ def _propose(agent, inventory, tinted, inspection):
 
 def _footprint(agent, inventory, finding, road, parent, surface):
     layer = _combine(inventory, [(finding, road)], agent.source.size)
-    layer["roads"] = layer["roads"][-1:]
-    mask, _, _ = render(agent.source, layer, agent.check, trace_banks=True)
-    if surface:
-        mask, _ = inner_surface(agent.source, mask, layer, agent.check)
-    mask[parent > 0] = 0
+    if finding.action == "remove":
+        mask = exclusion_mask(agent.source, layer["exclusions"][-1])
+        cv2.bitwise_and(mask, parent, dst=mask)
+    else:
+        layer["roads"] = layer["roads"][-1:]
+        mask, _, _ = render(agent.source, layer, agent.check, trace_banks=True)
+        if surface:
+            mask, _ = inner_surface(agent.source, mask, layer, agent.check)
+        mask[parent > 0] = 0
     x, y, u, v = finding.box
     count = cv2.countNonZero(mask)
     if not count:
-        return None, "No previously uncovered pixels."
+        return None, "No change to the first draft."
     if count != cv2.countNonZero(mask[y:v, x:u]):
         return None, "Ink fitting moved outside the inspected window."
     if count > parent.size * 0.08:
@@ -234,18 +262,33 @@ def _footprint(agent, inventory, finding, road, parent, surface):
     return mask, None
 
 
+def _severs(before, after):
+    """Reject a cut that breaks a path between surviving ends crossing the review window."""
+
+    def rim(mask):
+        _, labels = cv2.connectedComponents(mask, connectivity=8)
+        return np.concatenate([labels[0], labels[-1], labels[1:-1, 0], labels[1:-1, -1]])
+
+    old, new = rim(before), rim(after)
+    keep = (old != 0) & (new != 0)
+    return len(np.unique(np.column_stack([old[keep], new[keep]]), axis=0)) > len(
+        np.unique(old[keep])
+    )
+
+
 def _verify(agent, inventory, entries, parent, tinted, surface):
     """The final critic sees the actual delta for every proposal, including overlaps."""
     accepted = []
     decisions = []
     total = np.zeros_like(parent)
+    retained = cv2.countNonZero(parent)
     for start in range(0, len(entries), 4):
         layers = {}
         content = [
             text(
                 dict(
                     native_wh=list(agent.source.size),
-                    key="Blue is unchanged street, orange is the individual proposed addition.",
+                    key="Blue is unchanged street. Orange marks proposed additions and magenta marks proposed removals.",
                 )
             ),
             *agent.index,
@@ -258,14 +301,14 @@ def _verify(agent, inventory, entries, parent, tinted, surface):
                 continue
             x, y, u, v = finding.box
             layers[road.id] = (finding, road, mask[y:v, x:u].copy())
-            content.append(
-                text(dict(patch_id=road.id, street=road.name, claimed_evidence=road.evidence))
-            )
+            content.append(text(dict(patch_id=road.id, action=finding.action)))
             for box in _windows(finding.box):
                 a, b, c, d = box
                 local = np.array(tinted.crop(box))
-                extra = mask[b:d, a:c] > 0
-                local[extra] = 0.34 * local[extra] + 0.66 * np.array([255, 102, 0])
+                changed = mask[b:d, a:c] > 0
+                color = [255, 102, 0] if finding.action == "add" else [226, 10, 128]
+                original = np.asarray(agent.source.crop(box))
+                local[changed] = 0.34 * original[changed] + 0.66 * np.array(color)
                 for im, view in [
                     (agent.source.crop(box), "source"),
                     (Image.fromarray(local), "proposed"),
@@ -304,6 +347,18 @@ def _verify(agent, inventory, entries, parent, tinted, surface):
                 item.update(
                     keep=False, by="guard", evidence="Aggregate edit needs a whole-sheet review."
                 )
+            if item["keep"] and finding.action == "remove":
+                before = cv2.bitwise_xor(parent[y:v, x:u], local)
+                after = cv2.subtract(before, delta)
+                n = cv2.countNonZero(before) - cv2.countNonZero(after)
+                if n >= retained or _severs(before, after):
+                    item.update(
+                        keep=False,
+                        by="guard",
+                        evidence="Cut would empty the draft or sever a through connection.",
+                    )
+                else:
+                    retained -= n
             if item["keep"]:
                 np.maximum(local, delta, out=local)
                 accepted.append((finding, road))
@@ -311,7 +366,7 @@ def _verify(agent, inventory, entries, parent, tinted, surface):
     return accepted, decisions, total
 
 
-def review_omissions(agent, inventory, parent, surface):
+def review_draft(agent, inventory, parent, surface):
     """Bounded scan → focused inspection → proposed edits → rendered visual check."""
     agent.check()
     if (
@@ -329,27 +384,27 @@ def review_omissions(agent, inventory, parent, surface):
     del tinted
     started = time.monotonic()
     final = _combine(inventory, accepted, agent.source.size)
-    mask = cv2.bitwise_or(parent, delta)
+    # The guard intersects cuts with the original mask and additions with its complement.
+    # The union can therefore toggle each accepted pixel exactly once.
+    mask = cv2.bitwise_xor(parent, delta)
     agent.log("inventory", dict(candidate=1, roads=len(final["roads"]), sha256=fingerprint(final)))
     _, alerts, roads = render(agent.source, final, agent.check, trace_banks=True)
     for f in inspection.findings:
         applied = [r.id for finding, r in accepted if finding.id == f.id]
-        msg = (
-            "Check added street surface"
-            if applied
-            else "Check possible omission. No addition retained"
-        )
+        change = "addition" if f.action == "add" else "removal"
+        msg = f"Check proposed {change}" if applied else f"Check finding. No {change} retained"
         alerts.append(alert("review", msg + ". " + f.evidence, f.box, label=f.id))
     alerts.extend(alert("review", reason, None) for reason in inspection.cautions)
     count = cv2.countNonZero(delta)
+    removed = cv2.countNonZero(cv2.bitwise_and(parent, delta))
     qa = dict(
         parent_pixels_sha256=hashlib.sha256(parent.tobytes()).hexdigest(),
         inspection=inspection.model_dump(),
         proposals=[q.model_dump() for q in proposals],
-        patches=[dict(id=r.id, finding=f.id) for f, r in entries],
+        patches=[dict(id=r.id, finding=f.id, action=f.action) for f, r in entries],
         decisions=decisions,
-        added_px=count,
-        removed_px=0,
+        added_px=count - removed,
+        removed_px=removed,
     )
     agent.log(
         "rendered",
@@ -357,7 +412,8 @@ def review_omissions(agent, inventory, parent, surface):
             candidate=1,
             street_pixels=cv2.countNonZero(mask),
             seconds=round(time.monotonic() - started, 4),
-            added_px=count,
+            added_px=count - removed,
+            removed_px=removed,
         ),
     )
     agent.log(
