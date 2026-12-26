@@ -83,6 +83,33 @@ def interior_summary():
     }
 
 
+def rule_summary():
+    """Show both versions with the same selection cost and the same image payload."""
+    trial = load("trials/sol-a05.json")
+    report = load("reports/sol-a05.json")
+    if (
+        report["trial"] != trial
+        or len(report["sheets"]) != 3
+        or (trial["edge_pct"], trial["tolerance_px"]) != (10, 15)
+        or any(
+            row["arms"]["off"]["views_sha256"] != row["arms"]["rules"]["views_sha256"]
+            for row in report["sheets"]
+        )
+    ):
+        raise ValueError("Unmatched rule memory trial")
+    return {
+        arm: dict(
+            miss=row["miss_rate"],
+            extra=row["extra_rate"],
+            hits=row["sites"]["core"]["any_overlap"],
+            sites=row["sites"]["core"]["sites"],
+            usd=row["standalone_usd"],
+            seconds=row["standalone_seconds"],
+        )
+        for arm, row in report["total"].items()
+    }
+
+
 def scorecard():
     pilot = load("reports/pilot.json")
     definitions = list(csv.DictReader((EVAL / "matrix.csv").read_text().splitlines()))
@@ -180,6 +207,7 @@ def scorecard():
         arms=arms,
         metrics=table,
         interior=interior_summary(),
+        rules=rule_summary(),
     )
 
 

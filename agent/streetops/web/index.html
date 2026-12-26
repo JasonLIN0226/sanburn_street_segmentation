@@ -321,6 +321,7 @@
           <option value="interior">Street checks</option>
           <option value="usage">Workspace</option>
           <optgroup label="Archive">
+            <option value="notes">Survey notes · A04</option>
             <option value="pilot">NY2 pilot</option>
             <option value="library">Metric library</option>
           </optgroup>
@@ -328,11 +329,25 @@
         <button data-close data-icon="close" class="icon" aria-label="Close reports"></button>
       </div>
       <section class="ev-body" id="interior" data-panel="interior">
+        <small>SOL · A05 · THREE DEVELOPMENT SCANS</small>
+        <h3>Do past reviews help on new sheets?</h3>
+        <p class="review-note">Nevada City, Shippensburg and Swarthmore. Each pair saw identical images.
+          Two checks came from earlier reviews in other cities.</p>
+        <div class="street-results" id="street-results"></div>
+        <p class="review-note">In Nevada City the rules reduced repeated overdraw in previously edited areas.
+          The draft also crossed two shop fronts outside the sampled interiors. The rules remain opt-in.</p>
+        <p class="review-note">Missing and extra use reviewed and predicted street area respectively.
+          We exclude 10% per side and ignore offsets within 15 source pixels.
+          The building column counts sampled interiors with any overlap.</p>
+        <p class="review-note">Sheet averages include the same view selection in both rows.
+          Historical reviews are approximate. Test labels stayed closed until all six drafts were fixed.</p>
+      </section>
+      <section class="ev-body" id="notes" data-panel="notes">
         <small>SOL · THREE DEVELOPMENT SCANS</small>
         <h3>Where the drafts differ from review</h3>
         <p class="review-note">Camden, Madison and Nevada City · Approximate human reviews of earlier drafts.
           Each side is cropped by 10%. Differences within 15 source pixels are ignored.</p>
-        <div id="street-results"></div>
+        <div class="street-results" id="prior-results"></div>
         <p class="review-note">Missing uses reviewed street area. Extra uses predicted street area.
           Rates give each sheet equal weight. Cost and time are per draft.</p>
         <p class="review-note">All four avoided 127 sampled building interiors and 37 frontage samples.

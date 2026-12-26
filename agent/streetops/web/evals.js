@@ -145,26 +145,34 @@ function reviewSummary(data, locate) {
   radius.onchange = update
   update()
 }
-export function showEvaluation(data, locate) {
-  const labels = {
-    old: "A03.8.1",
-    tiles: "Tiles only",
-    blind: "Same views, no notes",
-    memo: "A04 with notes",
-  }
+function streetTable(rows, labels, hits) {
   const percent = (v) => fixed(v * 100, 3) + "%"
-  $("#street-results").innerHTML =
+  return (
     '<table aria-label="Sol interior checks"><thead><tr><th>Draft</th>' +
-    '<th>Missing</th><th>Extra</th><th>At risk</th><th>API</th><th>Time</th>' +
+    '<th>Missing</th><th>Extra</th><th>' + hits + '</th><th>API</th><th>Time</th>' +
     '</tr></thead><tbody>' +
     Object.entries(labels).map(([key, name]) => {
-      const r = data.interior[key]
+      const r = rows[key]
       const values = [
         name, percent(r.miss), percent(r.extra), r.hits + " / " + r.sites,
         usd(r.usd), fixed(r.seconds, 1) + " s",
       ]
       return "<tr>" + values.map((v) => "<td>" + esc(v) + "</td>").join("") + "</tr>"
     }).join("") + "</tbody></table>"
+  )
+}
+
+export function showEvaluation(data, locate) {
+  $("#street-results").innerHTML = streetTable(
+    data.rules, {off: "No memory", rules: "Review rules"}, "Buildings"
+  )
+  const labels = {
+    old: "A03.8.1",
+    tiles: "Tiles only",
+    blind: "Same views, no notes",
+    memo: "A04 with notes",
+  }
+  $("#prior-results").innerHTML = streetTable(data.interior, labels, "At risk")
   reviewSummary(data, locate)
   const rows = data.metrics
   const dates = $("#ev-date")

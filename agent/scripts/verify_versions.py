@@ -21,7 +21,7 @@ def verify(snapshot, previous):
     commit = snapshot["commit"]
     trial = snapshot["trial"]
     if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(
-        r"(?:sol-a04|camden-a03(?:9|10)|ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73|8|81))",
+        r"(?:sol-a0[45]|camden-a03(?:9|10)|ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73|8|81))",
         trial,
     ):
         raise ValueError("Invalid snapshot reference")
@@ -42,7 +42,18 @@ def verify(snapshot, previous):
     spec = evidence("trials")
     report = evidence("reports")["trial"]
     # Recompute the actual text sections for each historical route without importing old code.
-    if trial == "sol-a04":
+    if trial == "sol-a05":
+        routes = {name: (name,) for name in ("select", "trace", "review_checks")}
+        expected = spec["prompts"]
+        if (
+            report != spec
+            or hashlib.sha256(blob("scripts/learn_review.py")).hexdigest()
+            != spec["development"]["fitter_sha256"]
+            or hashlib.sha256(blob("scripts/review_interior.py")).hexdigest()
+            != spec["evaluator_sha256"]
+        ):
+            raise ValueError("Rule memory study, fit or evaluator mismatch")
+    elif trial == "sol-a04":
         control_path = "evaluation/reports/sol-a04-control.json"
         control = blob(control_path)
         additional = json.loads(control)["trial"]

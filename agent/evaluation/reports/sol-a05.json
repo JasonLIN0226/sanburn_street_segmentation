@@ -1,0 +1,2105 @@
+{
+  "trial": {
+    "id": "sol-a05",
+    "name": "A05",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "workflow": "ff3eda4b30b53e42c8a703d675115ccc7c31840d7162d3fe7ef8809813e999ac",
+    "previous_commit": "abb13e0e87daac291d8019cb65ce71ad1a58934c",
+    "prompts": {
+      "select": "393fdd7f4ca3372e2cdf26af6ddb281be887246145d77c86863bb0f39bb3a353",
+      "trace": "71823496e1157fd49776efa4c0058e46e01d01b87902a33e2a6a87d7ea365d46",
+      "review_checks": "8d1ef97d0860ec9eeaf4abe24c1636b9f190d0c5a94569202becb9c31ae68079"
+    },
+    "sample": [
+      "CA_NEVADA_CITY_1912_03_0008",
+      "PA_SHIPPENSBURG_1899_07_0007",
+      "PA_SWARTHMORE_1909_01_0008"
+    ],
+    "cases": [
+      {
+        "group": "ca_nevada_city",
+        "source_sha256": "180bae510d46c543e82069b2252371b22849abaccd82ef2c7d9c0d384c80bb14",
+        "sites_sha256": "b4b755a71a082759a4bb74aa3693ac6fbca6853f0d688ed2b0aaa1233db3c8a8",
+        "building_samples": 16,
+        "street_samples": 10
+      },
+      {
+        "group": "pa_shippensburg",
+        "source_sha256": "459d8f72725d2e3f526a5b13275711f46a23b2eb119961fcac7a2afbc5939d13",
+        "sites_sha256": "a193974aa9672989de60e04ca662a989c899ed78dd260557bb5eb1694249eb4a",
+        "building_samples": 16,
+        "street_samples": 10
+      },
+      {
+        "group": "pa_swarthmore",
+        "source_sha256": "00d6d59f1acafce100bbbfb628e62d88605b3cbdc52dc95d55466b9775c6d8a0",
+        "sites_sha256": "24affbc19a920423f070f882f0b0e203edb5f38e189a3abd1b8be285fa460397",
+        "building_samples": 16,
+        "street_samples": 10
+      }
+    ],
+    "order": [
+      [
+        "off",
+        "rules"
+      ],
+      [
+        "rules",
+        "off"
+      ],
+      [
+        "off",
+        "rules"
+      ]
+    ],
+    "split_sha256": "3f81ef6d2527012750e5162ddc0d6aa1f077fc74de587c65ee822427ba3207e0",
+    "sampling": "From the original shuffled ten, skip the first three used in A04, exclude Boston from testing due to prior workflow tuning and take the first remaining sheet per city. Exclude those cities in full from rule derivation. Previously studied development scans, no independent validation claim.",
+    "development": {
+      "manifest_sha256": "3bfc22c0d1e3bef15b92798a595f71b6115de8c8f602fe1b65dee9b00dc4eec0",
+      "fitter_sha256": "d90125bd19810bec6a19ec06e88ebdf26936c5da93eb7f54311bb76e27fcc169",
+      "reviewed": 17,
+      "edited": 12,
+      "checks": [
+        "coverage",
+        "access"
+      ],
+      "evidence": [
+        {
+          "group": "ak_juneau",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "ak_juneau",
+          "cells": {
+            "detached": 14882,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "ga_atlanta",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "ma_boston",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "ma_boston",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "ma_boston",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "ma_boston",
+          "cells": {
+            "detached": 0,
+            "extension": 737,
+            "removed": 0
+          }
+        },
+        {
+          "group": "ma_boston",
+          "cells": {
+            "detached": 0,
+            "extension": 346,
+            "removed": 0
+          }
+        },
+        {
+          "group": "nj_camden",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 292
+          }
+        },
+        {
+          "group": "nj_camden",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "nj_camden",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "nj_camden",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "nj_camden",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "nj_camden",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "ny_brooklyn",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "wi_madison",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        },
+        {
+          "group": "wi_madison",
+          "cells": {
+            "detached": 0,
+            "extension": 0,
+            "removed": 0
+          }
+        }
+      ]
+    },
+    "learning": "Compare verified historical before and after masks on their review grids. Ignore the outer 10% per side and offsets within 15 source pixels. Require at least 900 source pixels of connected residual area. A fixed check needs complementary edit types across different cities. Only the approved check text goes to the treatment.",
+    "global_budget_usd": 50,
+    "starting_usd": 16.3619112,
+    "cap_usd": 2.5,
+    "job_cap_usd": 0.8,
+    "test": "One fresh image-only selector per sheet. Two fresh compact traces in alternating order, independent contexts and identical ordered image bytes. Share only the crop boxes. No selector text, old traces, labels, evaluation sites or per-sheet rules. In rules mode add the frozen review checks. Keep the same renderer, surface pass and one allowed schema correction. No self-review or best-of. Freeze all six first revisions before opening test references.",
+    "billing": "Record provider usage at configured rates and wall seconds to draft. Charge each selector once. Compare both as standalone runs by including the same selector usage and measured gateway duration on each arm, replacing the shared lookup. Also report the actual spend and observed job durations. No paired restart on a quality result.",
+    "reference": "Approximate historic human review grids reconstructed from archived records. Building and street boxes were placed on source scans by the coding assistant before inference. They are spot checks only.",
+    "evaluator_sha256": "40315ce5a5ecf34a21bc089d6b7974cebd3c98d0cb5dc2be581ede3305d913e8",
+    "edge_pct": 10,
+    "tolerance_px": 15,
+    "alternative_edge_pct": [
+      5,
+      15
+    ],
+    "alternative_tolerance_px": [
+      0,
+      10,
+      20
+    ],
+    "metrics": "Compare missed / reviewed and extra / predicted street cells within the interior at the fixed tolerance, macro over sheets. Report historic additions missed and deletions redrawn separately. Inspect common residual regions on source. Count building boxes with any and at least 10% overlap, and road boxes below 90% coverage. Repeat at alternative settings without selecting a winner from them.",
+    "decision": "A new missed street, a new unsupported street or a new confirmed building intrusion blocks promotion. Look for lower macro missed and extra rates without new failures. A tie does not establish a quality benefit. Report both cost and latency, including order effects. This is exploratory evidence only."
+  },
+  "freeze_sha256": "05235bda9f172825e1b4b0eeddc10113fc804012bb69f76a630506a3323fb216",
+  "actual_usd": 0.97049,
+  "actual_job_seconds": 593.57,
+  "spent_to_date_usd": 17.3324012,
+  "available_usd": 32.6675988,
+  "sheets": [
+    {
+      "city": "Nevada City",
+      "status": "REVIEWED_EDITED",
+      "match": "overlay_bytes",
+      "native": [
+        6450,
+        7650
+      ],
+      "grid_wh": [
+        1200,
+        1423
+      ],
+      "reference_sha256": "75a091ec250a28ce21b8ab934bd40378806d1a527cfc75d7561a71d678d49576",
+      "before_sha256": "2f779271fda87b19144179793e315531216b6970ecc0357f66099bd33d2089c8",
+      "arms": {
+        "off": {
+          "grade": {
+            "reviewed": 165290,
+            "predicted": 166132,
+            "missed": 3054,
+            "extra": 4611,
+            "miss_rate": 0.018476616855224153,
+            "extra_rate": 0.02775503816242506,
+            "raw_missed": 6941,
+            "raw_extra": 7783,
+            "iou": 0.9149260716576242,
+            "review_edits": {
+              "added": 375,
+              "added_kept": 307,
+              "deleted": 811,
+              "deleted_repainted": 395,
+              "added_missed_beyond": 9,
+              "deleted_repainted_beyond": 170
+            },
+            "site_checks": {
+              "core": {
+                "sites": 16,
+                "any_overlap": 0,
+                "hits": 0,
+                "overlap_px": 0
+              },
+              "street": {
+                "sites": 10,
+                "any_overlap": 9,
+                "hits": 9,
+                "below_90": 1
+              }
+            }
+          },
+          "first": true,
+          "views_sha256": "96cf93c7f67f8e666a1e78fe85d5b5f4ac2b0d7fbf4437210aa99ed650e6f254",
+          "closeups": 4,
+          "signatures": {
+            "survey.0": "0da4078fbe4603b6344dc698ab90cdd4a167dc55b097a9f972a3eb31f10cf646",
+            "sheet.0.0": "0679d0efcb42a53d437a2bffa9cd88e71632c81b99e42e936d9282442d289a79"
+          },
+          "mask_sha256": "928a5af79b403c4329ecd56a8dfba54d811863f4549590c472f26e3d5dfbdb8e",
+          "usage": {
+            "input_tokens": 50741,
+            "output_tokens": 9481,
+            "regular": 50741,
+            "read": 0,
+            "write_30m": 0,
+            "write_12h": 0,
+            "reasoning_tokens": 4069,
+            "calls": 2,
+            "usd": 0.196292,
+            "input_usd": 0.101482,
+            "output_usd": 0.09481,
+            "seconds": 135.779,
+            "api_seconds": 115.4971,
+            "failed_seconds": null,
+            "rejected_arguments": 0,
+            "detail_rounds": 1,
+            "detail_crops": 4,
+            "initial_cached_tokens": 0,
+            "steps": [
+              {
+                "step": "survey.0",
+                "tool": "remember_map",
+                "state": "done",
+                "seconds": 8.9071,
+                "nanodollars": 10888000,
+                "input_tokens": 3504,
+                "regular": 3504,
+                "read": 0,
+                "write_30m": 0,
+                "write_12h": 0,
+                "output_tokens": 388,
+                "reasoning_tokens": 196,
+                "input_nanodollars": 7008000
+              },
+              {
+                "step": "sheet.0.0",
+                "tool": "trace_map",
+                "state": "done",
+                "seconds": 106.59,
+                "nanodollars": 185404000,
+                "input_tokens": 47237,
+                "regular": 47237,
+                "read": 0,
+                "write_30m": 0,
+                "write_12h": 0,
+                "output_tokens": 9093,
+                "reasoning_tokens": 3873,
+                "input_nanodollars": 94474000
+              }
+            ]
+          },
+          "selector_usd": 0.010888,
+          "selector_seconds": 14.126621,
+          "lookup_seconds": 0.0,
+          "trace_usd": 0.185404,
+          "from_selection_s": 121.652379,
+          "standalone_usd": 0.196292,
+          "standalone_seconds": 135.779
+        },
+        "rules": {
+          "grade": {
+            "reviewed": 165290,
+            "predicted": 171393,
+            "missed": 3189,
+            "extra": 9570,
+            "miss_rate": 0.01929336317986569,
+            "extra_rate": 0.05583658609161401,
+            "raw_missed": 6969,
+            "raw_extra": 13072,
+            "iou": 0.8876386225765578,
+            "review_edits": {
+              "added": 375,
+              "added_kept": 334,
+              "deleted": 811,
+              "deleted_repainted": 334,
+              "added_missed_beyond": 8,
+              "deleted_repainted_beyond": 88
+            },
+            "site_checks": {
+              "core": {
+                "sites": 16,
+                "any_overlap": 0,
+                "hits": 0,
+                "overlap_px": 0
+              },
+              "street": {
+                "sites": 10,
+                "any_overlap": 9,
+                "hits": 9,
+                "below_90": 1
+              }
+            }
+          },
+          "first": false,
+          "views_sha256": "96cf93c7f67f8e666a1e78fe85d5b5f4ac2b0d7fbf4437210aa99ed650e6f254",
+          "closeups": 4,
+          "signatures": {
+            "sheet.0.0": "e28a29713e8fa8d13866572b681e8d5b3d820cae4c4276baf53ae18ca8b1e904"
+          },
+          "mask_sha256": "64d97ff7ac1128b032a5da94cda07ec7b626468926e1ca683a88b296428071cc",
+          "usage": {
+            "input_tokens": 47371,
+            "output_tokens": 9438,
+            "regular": 47371,
+            "read": 0,
+            "write_30m": 0,
+            "write_12h": 0,
+            "reasoning_tokens": 3300,
+            "calls": 1,
+            "usd": 0.189122,
+            "input_usd": 0.094742,
+            "output_usd": 0.09438,
+            "seconds": 129.201,
+            "api_seconds": 111.415,
+            "failed_seconds": null,
+            "rejected_arguments": 0,
+            "detail_rounds": 1,
+            "detail_crops": 4,
+            "initial_cached_tokens": 0,
+            "steps": [
+              {
+                "step": "sheet.0.0",
+                "tool": "trace_map",
+                "state": "done",
+                "seconds": 111.415,
+                "nanodollars": 189122000,
+                "input_tokens": 47371,
+                "regular": 47371,
+                "read": 0,
+                "write_30m": 0,
+                "write_12h": 0,
+                "output_tokens": 9438,
+                "reasoning_tokens": 3300,
+                "input_nanodollars": 94742000
+              }
+            ]
+          },
+          "selector_usd": 0.010888,
+          "selector_seconds": 14.126621,
+          "lookup_seconds": 3e-06,
+          "trace_usd": 0.189122,
+          "from_selection_s": 129.200997,
+          "standalone_usd": 0.20001,
+          "standalone_seconds": 143.327618
+        }
+      },
+      "missed_partition": {
+        "common": 2373,
+        "off_only": 681,
+        "rules_only": 816
+      },
+      "extra_partition": {
+        "common": 3891,
+        "off_only": 720,
+        "rules_only": 5679
+      },
+      "regions": [
+        {
+          "off": [
+            324,
+            540
+          ],
+          "rules": [
+            0,
+            2671
+          ]
+        },
+        {
+          "off": [
+            0,
+            2317
+          ],
+          "rules": [
+            0,
+            2526
+          ]
+        },
+        {
+          "off": [
+            0,
+            1183
+          ],
+          "rules": [
+            0,
+            2334
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            0,
+            1684
+          ]
+        },
+        {
+          "off": [
+            624,
+            0
+          ],
+          "rules": [
+            1078,
+            0
+          ]
+        },
+        {
+          "off": [
+            643,
+            0
+          ],
+          "rules": [
+            760,
+            0
+          ]
+        },
+        {
+          "off": [
+            487,
+            0
+          ],
+          "rules": [
+            527,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            284
+          ],
+          "rules": [
+            0,
+            27
+          ]
+        },
+        {
+          "off": [
+            234,
+            0
+          ],
+          "rules": [
+            241,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            236
+          ],
+          "rules": [
+            0,
+            0
+          ]
+        },
+        {
+          "off": [
+            193,
+            0
+          ],
+          "rules": [
+            23,
+            0
+          ]
+        },
+        {
+          "off": [
+            127,
+            0
+          ],
+          "rules": [
+            63,
+            56
+          ]
+        },
+        {
+          "off": [
+            32,
+            0
+          ],
+          "rules": [
+            0,
+            139
+          ]
+        },
+        {
+          "off": [
+            163,
+            0
+          ],
+          "rules": [
+            157,
+            0
+          ]
+        },
+        {
+          "off": [
+            122,
+            0
+          ],
+          "rules": [
+            111,
+            0
+          ]
+        },
+        {
+          "off": [
+            101,
+            0
+          ],
+          "rules": [
+            104,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            19
+          ],
+          "rules": [
+            72,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            0,
+            63
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            40,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            1
+          ],
+          "rules": [
+            0,
+            33
+          ]
+        },
+        {
+          "off": [
+            0,
+            22
+          ],
+          "rules": [
+            0,
+            12
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            0,
+            12
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            9,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            5
+          ],
+          "rules": [
+            0,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            0,
+            5
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            0,
+            5
+          ]
+        },
+        {
+          "off": [
+            2,
+            0
+          ],
+          "rules": [
+            4,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            3
+          ],
+          "rules": [
+            0,
+            0
+          ]
+        },
+        {
+          "off": [
+            2,
+            0
+          ],
+          "rules": [
+            0,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            0,
+            1
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            0,
+            1
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            0,
+            1
+          ]
+        },
+        {
+          "off": [
+            0,
+            1
+          ],
+          "rules": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "city": "Shippensburg",
+      "status": "REVIEWED_EDITED",
+      "match": "overlay_bytes",
+      "native": [
+        6450,
+        7650
+      ],
+      "grid_wh": [
+        1200,
+        1423
+      ],
+      "reference_sha256": "321986d2d6f20df4ed8b837bc90434ac0737b6938fedd58611943c3678692bc5",
+      "before_sha256": "c6567a3bb2bbe3270de5016f68311b70274ff5544455a6cf4612ca45c55de7a4",
+      "arms": {
+        "off": {
+          "grade": {
+            "reviewed": 154174,
+            "predicted": 154362,
+            "missed": 3805,
+            "extra": 0,
+            "miss_rate": 0.024679907117931686,
+            "extra_rate": 0.0,
+            "raw_missed": 6376,
+            "raw_extra": 6564,
+            "iou": 0.9194963232091976,
+            "review_edits": {
+              "added": 0,
+              "added_kept": 0,
+              "deleted": 0,
+              "deleted_repainted": 0,
+              "added_missed_beyond": 0,
+              "deleted_repainted_beyond": 0
+            },
+            "site_checks": {
+              "core": {
+                "sites": 16,
+                "any_overlap": 0,
+                "hits": 0,
+                "overlap_px": 0
+              },
+              "street": {
+                "sites": 10,
+                "any_overlap": 10,
+                "hits": 10,
+                "below_90": 0
+              }
+            }
+          },
+          "first": false,
+          "views_sha256": "48517ad31ef3111bd0db676387bf7748c886e60a31c82022e61a23d3f4c6cbf3",
+          "closeups": 4,
+          "signatures": {
+            "sheet.0.0": "632ce06eef267dd87eb436981760406e1480cbd448a969237a5860316cc726e8"
+          },
+          "mask_sha256": "670506e7fa46007f8e2999be576d96a322ce1d95fd875d46e1551b71fd092a87",
+          "usage": {
+            "input_tokens": 45308,
+            "output_tokens": 6224,
+            "regular": 45308,
+            "read": 0,
+            "write_30m": 0,
+            "write_12h": 0,
+            "reasoning_tokens": 2215,
+            "calls": 1,
+            "usd": 0.152856,
+            "input_usd": 0.090616,
+            "output_usd": 0.06224,
+            "seconds": 87.678,
+            "api_seconds": 72.9507,
+            "failed_seconds": null,
+            "rejected_arguments": 0,
+            "detail_rounds": 1,
+            "detail_crops": 4,
+            "initial_cached_tokens": 0,
+            "steps": [
+              {
+                "step": "sheet.0.0",
+                "tool": "trace_map",
+                "state": "done",
+                "seconds": 72.9507,
+                "nanodollars": 152856000,
+                "input_tokens": 45308,
+                "regular": 45308,
+                "read": 0,
+                "write_30m": 0,
+                "write_12h": 0,
+                "output_tokens": 6224,
+                "reasoning_tokens": 2215,
+                "input_nanodollars": 90616000
+              }
+            ]
+          },
+          "selector_usd": 0.010488,
+          "selector_seconds": 9.315059,
+          "lookup_seconds": 3e-06,
+          "trace_usd": 0.152856,
+          "from_selection_s": 87.677997,
+          "standalone_usd": 0.163344,
+          "standalone_seconds": 96.993056
+        },
+        "rules": {
+          "grade": {
+            "reviewed": 154174,
+            "predicted": 154283,
+            "missed": 3807,
+            "extra": 0,
+            "miss_rate": 0.024692879473841245,
+            "extra_rate": 0.0,
+            "raw_missed": 6500,
+            "raw_extra": 6609,
+            "iou": 0.9184677484559934,
+            "review_edits": {
+              "added": 0,
+              "added_kept": 0,
+              "deleted": 0,
+              "deleted_repainted": 0,
+              "added_missed_beyond": 0,
+              "deleted_repainted_beyond": 0
+            },
+            "site_checks": {
+              "core": {
+                "sites": 16,
+                "any_overlap": 0,
+                "hits": 0,
+                "overlap_px": 0
+              },
+              "street": {
+                "sites": 10,
+                "any_overlap": 10,
+                "hits": 10,
+                "below_90": 0
+              }
+            }
+          },
+          "first": true,
+          "views_sha256": "48517ad31ef3111bd0db676387bf7748c886e60a31c82022e61a23d3f4c6cbf3",
+          "closeups": 4,
+          "signatures": {
+            "survey.0": "584845278032512fb82a832e490c4d54698a096c963393ea00a73e9c475aa75a",
+            "sheet.0.0": "68731b8fb7f2d2f7b0f3a704d9b2b95d5cd1d72a0ecc40ceccfbff2ade3227f3"
+          },
+          "mask_sha256": "b3ddd693e3f4d7fddde5448c864702e9ed0ddbb8994ac12b519767a7775bfc33",
+          "usage": {
+            "input_tokens": 48946,
+            "output_tokens": 6836,
+            "regular": 48946,
+            "read": 0,
+            "write_30m": 0,
+            "write_12h": 0,
+            "reasoning_tokens": 2381,
+            "calls": 2,
+            "usd": 0.166252,
+            "input_usd": 0.097892,
+            "output_usd": 0.06836,
+            "seconds": 99.65,
+            "api_seconds": 83.3579,
+            "failed_seconds": null,
+            "rejected_arguments": 0,
+            "detail_rounds": 1,
+            "detail_crops": 4,
+            "initial_cached_tokens": 0,
+            "steps": [
+              {
+                "step": "survey.0",
+                "tool": "remember_map",
+                "state": "done",
+                "seconds": 5.954,
+                "nanodollars": 10488000,
+                "input_tokens": 3504,
+                "regular": 3504,
+                "read": 0,
+                "write_30m": 0,
+                "write_12h": 0,
+                "output_tokens": 348,
+                "reasoning_tokens": 161,
+                "input_nanodollars": 7008000
+              },
+              {
+                "step": "sheet.0.0",
+                "tool": "trace_map",
+                "state": "done",
+                "seconds": 77.4039,
+                "nanodollars": 155764000,
+                "input_tokens": 45442,
+                "regular": 45442,
+                "read": 0,
+                "write_30m": 0,
+                "write_12h": 0,
+                "output_tokens": 6488,
+                "reasoning_tokens": 2220,
+                "input_nanodollars": 90884000
+              }
+            ]
+          },
+          "selector_usd": 0.010488,
+          "selector_seconds": 9.315059,
+          "lookup_seconds": 0.0,
+          "trace_usd": 0.155764,
+          "from_selection_s": 90.334941,
+          "standalone_usd": 0.166252,
+          "standalone_seconds": 99.65
+        }
+      },
+      "missed_partition": {
+        "common": 3802,
+        "off_only": 3,
+        "rules_only": 5
+      },
+      "extra_partition": {
+        "common": 0,
+        "off_only": 0,
+        "rules_only": 0
+      },
+      "regions": [
+        {
+          "off": [
+            3779,
+            0
+          ],
+          "rules": [
+            3779,
+            0
+          ]
+        },
+        {
+          "off": [
+            26,
+            0
+          ],
+          "rules": [
+            28,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "city": "Swarthmore",
+      "status": "REVIEWED_EDITED",
+      "match": "overlay_bytes",
+      "native": [
+        6450,
+        7650
+      ],
+      "grid_wh": [
+        1200,
+        1423
+      ],
+      "reference_sha256": "9b549cf942d5f8af0ae403345f83fb96e80b87c1bdebd8cda7b00b83dacd5db8",
+      "before_sha256": "0793243a6d2351958588428fb249957f939c05a809cc71235de82450317f1bdb",
+      "arms": {
+        "off": {
+          "grade": {
+            "reviewed": 92975,
+            "predicted": 93890,
+            "missed": 62,
+            "extra": 37,
+            "miss_rate": 0.0006668459263242807,
+            "extra_rate": 0.00039407817658962613,
+            "raw_missed": 1529,
+            "raw_extra": 2444,
+            "iou": 0.9583625902598015,
+            "review_edits": {
+              "added": 0,
+              "added_kept": 0,
+              "deleted": 0,
+              "deleted_repainted": 0,
+              "added_missed_beyond": 0,
+              "deleted_repainted_beyond": 0
+            },
+            "site_checks": {
+              "core": {
+                "sites": 16,
+                "any_overlap": 0,
+                "hits": 0,
+                "overlap_px": 0
+              },
+              "street": {
+                "sites": 10,
+                "any_overlap": 10,
+                "hits": 10,
+                "below_90": 0
+              }
+            }
+          },
+          "first": true,
+          "views_sha256": "7cdee64e66c12897c32d63d2c0b06c587f601e46eebd41ea48958aa9963a13fd",
+          "closeups": 3,
+          "signatures": {
+            "survey.0": "48cb5a47b72745c7776bae1e6d1d2277d96bdeacb7012f067798efa28b3e664b",
+            "sheet.0.0": "352a5d4bf1fe592108c72557e951c5b3155eabf5f3d4948db47c6e6ed03ec02a"
+          },
+          "mask_sha256": "b2efd5ca68a000a1d59e8e0908b950368c2bf026087b28e71e5f54bfd2d38f0a",
+          "usage": {
+            "input_tokens": 46637,
+            "output_tokens": 4538,
+            "regular": 46637,
+            "read": 0,
+            "write_30m": 0,
+            "write_12h": 0,
+            "reasoning_tokens": 2491,
+            "calls": 2,
+            "usd": 0.138654,
+            "input_usd": 0.093274,
+            "output_usd": 0.04538,
+            "seconds": 76.165,
+            "api_seconds": 56.5838,
+            "failed_seconds": null,
+            "rejected_arguments": 0,
+            "detail_rounds": 1,
+            "detail_crops": 3,
+            "initial_cached_tokens": 0,
+            "steps": [
+              {
+                "step": "survey.0",
+                "tool": "remember_map",
+                "state": "done",
+                "seconds": 5.1267,
+                "nanodollars": 10088000,
+                "input_tokens": 3504,
+                "regular": 3504,
+                "read": 0,
+                "write_30m": 0,
+                "write_12h": 0,
+                "output_tokens": 308,
+                "reasoning_tokens": 145,
+                "input_nanodollars": 7008000
+              },
+              {
+                "step": "sheet.0.0",
+                "tool": "trace_map",
+                "state": "done",
+                "seconds": 51.4571,
+                "nanodollars": 128566000,
+                "input_tokens": 43133,
+                "regular": 43133,
+                "read": 0,
+                "write_30m": 0,
+                "write_12h": 0,
+                "output_tokens": 4230,
+                "reasoning_tokens": 2346,
+                "input_nanodollars": 86266000
+              }
+            ]
+          },
+          "selector_usd": 0.010088,
+          "selector_seconds": 8.746989,
+          "lookup_seconds": 0.0,
+          "trace_usd": 0.128566,
+          "from_selection_s": 67.418011,
+          "standalone_usd": 0.138654,
+          "standalone_seconds": 76.165
+        },
+        "rules": {
+          "grade": {
+            "reviewed": 92975,
+            "predicted": 93944,
+            "missed": 7,
+            "extra": 38,
+            "miss_rate": 7.528905619790266e-05,
+            "extra_rate": 0.00040449629566550283,
+            "raw_missed": 1368,
+            "raw_extra": 2337,
+            "iou": 0.9611276649320127,
+            "review_edits": {
+              "added": 0,
+              "added_kept": 0,
+              "deleted": 0,
+              "deleted_repainted": 0,
+              "added_missed_beyond": 0,
+              "deleted_repainted_beyond": 0
+            },
+            "site_checks": {
+              "core": {
+                "sites": 16,
+                "any_overlap": 0,
+                "hits": 0,
+                "overlap_px": 0
+              },
+              "street": {
+                "sites": 10,
+                "any_overlap": 10,
+                "hits": 10,
+                "below_90": 0
+              }
+            }
+          },
+          "first": false,
+          "views_sha256": "7cdee64e66c12897c32d63d2c0b06c587f601e46eebd41ea48958aa9963a13fd",
+          "closeups": 3,
+          "signatures": {
+            "sheet.0.0": "0d8003a6e3d79774a9977f6448971bb20b3ae29f221c8007de86ebfb127781df"
+          },
+          "mask_sha256": "6edcfb6b5becb698358cbf1089e9f876f57687ba168ee505a9e1c22cdeae0f2a",
+          "usage": {
+            "input_tokens": 43267,
+            "output_tokens": 4078,
+            "regular": 43267,
+            "read": 0,
+            "write_30m": 0,
+            "write_12h": 0,
+            "reasoning_tokens": 2135,
+            "calls": 1,
+            "usd": 0.127314,
+            "input_usd": 0.086534,
+            "output_usd": 0.04078,
+            "seconds": 65.097,
+            "api_seconds": 49.7924,
+            "failed_seconds": null,
+            "rejected_arguments": 0,
+            "detail_rounds": 1,
+            "detail_crops": 3,
+            "initial_cached_tokens": 0,
+            "steps": [
+              {
+                "step": "sheet.0.0",
+                "tool": "trace_map",
+                "state": "done",
+                "seconds": 49.7924,
+                "nanodollars": 127314000,
+                "input_tokens": 43267,
+                "regular": 43267,
+                "read": 0,
+                "write_30m": 0,
+                "write_12h": 0,
+                "output_tokens": 4078,
+                "reasoning_tokens": 2135,
+                "input_nanodollars": 86534000
+              }
+            ]
+          },
+          "selector_usd": 0.010088,
+          "selector_seconds": 8.746989,
+          "lookup_seconds": 3e-06,
+          "trace_usd": 0.127314,
+          "from_selection_s": 65.096997,
+          "standalone_usd": 0.137402,
+          "standalone_seconds": 73.843986
+        }
+      },
+      "missed_partition": {
+        "common": 4,
+        "off_only": 58,
+        "rules_only": 3
+      },
+      "extra_partition": {
+        "common": 36,
+        "off_only": 1,
+        "rules_only": 2
+      },
+      "regions": [
+        {
+          "off": [
+            55,
+            0
+          ],
+          "rules": [
+            0,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            26
+          ],
+          "rules": [
+            0,
+            28
+          ]
+        },
+        {
+          "off": [
+            0,
+            10
+          ],
+          "rules": [
+            0,
+            10
+          ]
+        },
+        {
+          "off": [
+            6,
+            0
+          ],
+          "rules": [
+            3,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            0
+          ],
+          "rules": [
+            3,
+            0
+          ]
+        },
+        {
+          "off": [
+            1,
+            0
+          ],
+          "rules": [
+            1,
+            0
+          ]
+        },
+        {
+          "off": [
+            0,
+            1
+          ],
+          "rules": [
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "total": {
+    "off": {
+      "standalone_usd": 0.166096667,
+      "standalone_seconds": 102.979018667,
+      "trace_usd": 0.155608667,
+      "from_selection_s": 92.249462333,
+      "selector_usd": 0.010488,
+      "selector_seconds": 10.729556333,
+      "miss_rate": 0.014607789966493373,
+      "extra_rate": 0.009383038779671561,
+      "iou": 0.9309283283755411,
+      "missed": 6921,
+      "extra": 4648,
+      "reviewed": 412439,
+      "predicted": 414384,
+      "edits": {
+        "added": 375,
+        "added_kept": 307,
+        "deleted": 811,
+        "deleted_repainted": 395,
+        "added_missed_beyond": 9,
+        "deleted_repainted_beyond": 170
+      },
+      "sites": {
+        "core": {
+          "sites": 48,
+          "any_overlap": 0,
+          "hits": 0,
+          "overlap_px": 0
+        },
+        "street": {
+          "sites": 30,
+          "any_overlap": 29,
+          "hits": 29,
+          "below_90": 1
+        }
+      }
+    },
+    "rules": {
+      "standalone_usd": 0.167888,
+      "standalone_seconds": 105.607201333,
+      "trace_usd": 0.1574,
+      "from_selection_s": 94.877645,
+      "selector_usd": 0.010488,
+      "selector_seconds": 10.729556333,
+      "miss_rate": 0.014687177236634945,
+      "extra_rate": 0.018747027462426503,
+      "iou": 0.9224113453215214,
+      "missed": 7003,
+      "extra": 9608,
+      "reviewed": 412439,
+      "predicted": 419620,
+      "edits": {
+        "added": 375,
+        "added_kept": 334,
+        "deleted": 811,
+        "deleted_repainted": 334,
+        "added_missed_beyond": 8,
+        "deleted_repainted_beyond": 88
+      },
+      "sites": {
+        "core": {
+          "sites": 48,
+          "any_overlap": 0,
+          "hits": 0,
+          "overlap_px": 0
+        },
+        "street": {
+          "sites": 30,
+          "any_overlap": 29,
+          "hits": 29,
+          "below_90": 1
+        }
+      }
+    }
+  },
+  "sensitivity": [
+    {
+      "edge_pct": 5,
+      "tolerance_px": 0,
+      "off": {
+        "miss_rate": 0.030296402683957165,
+        "extra_rate": 0.032169362041819985
+      },
+      "rules": {
+        "miss_rate": 0.033604942145000094,
+        "extra_rate": 0.041061301994037167
+      }
+    },
+    {
+      "edge_pct": 5,
+      "tolerance_px": 10,
+      "off": {
+        "miss_rate": 0.015190023359566433,
+        "extra_rate": 0.012761265165381308
+      },
+      "rules": {
+        "miss_rate": 0.01850325091194123,
+        "extra_rate": 0.02197865288125806
+      }
+    },
+    {
+      "edge_pct": 5,
+      "tolerance_px": 15,
+      "off": {
+        "miss_rate": 0.012501438446328375,
+        "extra_rate": 0.00864827760948311
+      },
+      "rules": {
+        "miss_rate": 0.01565831493610953,
+        "extra_rate": 0.017873652144456992
+      }
+    },
+    {
+      "edge_pct": 5,
+      "tolerance_px": 20,
+      "off": {
+        "miss_rate": 0.010727138652896553,
+        "extra_rate": 0.007556813864788371
+      },
+      "rules": {
+        "miss_rate": 0.013843531102777388,
+        "extra_rate": 0.016668525349157078
+      }
+    },
+    {
+      "edge_pct": 10,
+      "tolerance_px": 0,
+      "off": {
+        "miss_rate": 0.033264670887101846,
+        "extra_rate": 0.03846738982208679
+      },
+      "rules": {
+        "miss_rate": 0.033012016557616576,
+        "extra_rate": 0.04799418202997084
+      }
+    },
+    {
+      "edge_pct": 10,
+      "tolerance_px": 10,
+      "off": {
+        "miss_rate": 0.01718979972838123,
+        "extra_rate": 0.01439520821213915
+      },
+      "rules": {
+        "miss_rate": 0.017147468031496062,
+        "extra_rate": 0.02408616869020848
+      }
+    },
+    {
+      "edge_pct": 10,
+      "tolerance_px": 15,
+      "off": {
+        "miss_rate": 0.014607789966493373,
+        "extra_rate": 0.009383038779671561
+      },
+      "rules": {
+        "miss_rate": 0.014687177236634945,
+        "extra_rate": 0.018747027462426503
+      }
+    },
+    {
+      "edge_pct": 10,
+      "tolerance_px": 20,
+      "off": {
+        "miss_rate": 0.012789378692208983,
+        "extra_rate": 0.00805075433081027
+      },
+      "rules": {
+        "miss_rate": 0.013109197639214141,
+        "extra_rate": 0.01709729215586672
+      }
+    },
+    {
+      "edge_pct": 15,
+      "tolerance_px": 0,
+      "off": {
+        "miss_rate": 0.03138734142276038,
+        "extra_rate": 0.035383090563590666
+      },
+      "rules": {
+        "miss_rate": 0.03277911423706,
+        "extra_rate": 0.04078075761494857
+      }
+    },
+    {
+      "edge_pct": 15,
+      "tolerance_px": 10,
+      "off": {
+        "miss_rate": 0.015771765466277787,
+        "extra_rate": 0.012705790674598457
+      },
+      "rules": {
+        "miss_rate": 0.016935859119468384,
+        "extra_rate": 0.018398034932625484
+      }
+    },
+    {
+      "edge_pct": 15,
+      "tolerance_px": 15,
+      "off": {
+        "miss_rate": 0.013751907955875796,
+        "extra_rate": 0.008266118041808365
+      },
+      "rules": {
+        "miss_rate": 0.014670341792143623,
+        "extra_rate": 0.013574473708232117
+      }
+    },
+    {
+      "edge_pct": 15,
+      "tolerance_px": 20,
+      "off": {
+        "miss_rate": 0.012242532442208316,
+        "extra_rate": 0.0067973991577619675
+      },
+      "rules": {
+        "miss_rate": 0.013070952428599304,
+        "extra_rate": 0.011746262637638984
+      }
+    }
+  ],
+  "training_diagnostics": {
+    "without_city": {
+      "ak_juneau": [],
+      "ga_atlanta": [
+        "coverage",
+        "access"
+      ],
+      "ma_boston": [
+        "access"
+      ],
+      "nj_camden": [
+        "coverage"
+      ],
+      "ny_brooklyn": [
+        "coverage",
+        "access"
+      ],
+      "wi_madison": [
+        "coverage",
+        "access"
+      ]
+    },
+    "sensitivity": [
+      {
+        "edge_pct": 5,
+        "tolerance_px": 10,
+        "checks": [
+          "coverage",
+          "access"
+        ],
+        "groups": {
+          "detached": [
+            "ak_juneau"
+          ],
+          "extension": [
+            "ak_juneau",
+            "ma_boston",
+            "nj_camden"
+          ],
+          "removed": [
+            "ma_boston",
+            "nj_camden",
+            "ny_brooklyn"
+          ]
+        }
+      },
+      {
+        "edge_pct": 5,
+        "tolerance_px": 15,
+        "checks": [
+          "coverage",
+          "access"
+        ],
+        "groups": {
+          "detached": [
+            "ak_juneau"
+          ],
+          "extension": [
+            "ma_boston",
+            "nj_camden"
+          ],
+          "removed": [
+            "ma_boston",
+            "nj_camden"
+          ]
+        }
+      },
+      {
+        "edge_pct": 5,
+        "tolerance_px": 20,
+        "checks": [
+          "coverage",
+          "access"
+        ],
+        "groups": {
+          "detached": [
+            "ak_juneau"
+          ],
+          "extension": [
+            "ma_boston"
+          ],
+          "removed": [
+            "ma_boston",
+            "nj_camden"
+          ]
+        }
+      },
+      {
+        "edge_pct": 10,
+        "tolerance_px": 10,
+        "checks": [
+          "coverage",
+          "access"
+        ],
+        "groups": {
+          "detached": [
+            "ak_juneau"
+          ],
+          "extension": [
+            "ak_juneau",
+            "ma_boston"
+          ],
+          "removed": [
+            "nj_camden"
+          ]
+        }
+      },
+      {
+        "edge_pct": 10,
+        "tolerance_px": 15,
+        "checks": [
+          "coverage",
+          "access"
+        ],
+        "groups": {
+          "detached": [
+            "ak_juneau"
+          ],
+          "extension": [
+            "ma_boston"
+          ],
+          "removed": [
+            "nj_camden"
+          ]
+        }
+      },
+      {
+        "edge_pct": 10,
+        "tolerance_px": 20,
+        "checks": [
+          "coverage",
+          "access"
+        ],
+        "groups": {
+          "detached": [
+            "ak_juneau"
+          ],
+          "extension": [
+            "ma_boston"
+          ],
+          "removed": [
+            "nj_camden"
+          ]
+        }
+      },
+      {
+        "edge_pct": 15,
+        "tolerance_px": 10,
+        "checks": [
+          "coverage",
+          "access"
+        ],
+        "groups": {
+          "detached": [
+            "ak_juneau"
+          ],
+          "extension": [
+            "ak_juneau",
+            "ma_boston"
+          ],
+          "removed": [
+            "nj_camden"
+          ]
+        }
+      },
+      {
+        "edge_pct": 15,
+        "tolerance_px": 15,
+        "checks": [
+          "coverage",
+          "access"
+        ],
+        "groups": {
+          "detached": [
+            "ak_juneau"
+          ],
+          "extension": [
+            "ma_boston"
+          ],
+          "removed": [
+            "nj_camden"
+          ]
+        }
+      },
+      {
+        "edge_pct": 15,
+        "tolerance_px": 20,
+        "checks": [
+          "access"
+        ],
+        "groups": {
+          "detached": [
+            "ak_juneau"
+          ],
+          "extension": [],
+          "removed": [
+            "nj_camden"
+          ]
+        }
+      }
+    ]
+  },
+  "observations": {
+    "recommendation": "Keep review checks opt-in. Costs and misses were similar. Extra area rose in all 12 sensitivity settings, driven by one sheet.",
+    "limitations": "Three reused development scans, one draw per condition. Reconstructed assisted reviews and sampled building interiors. No human footprint census.",
+    "spot_check": "One preselected street box beyond the end of Spring also had zero reference coverage. Preserve original counts. Both arms passed all 29 supported locations.",
+    "frontages": "The 48 preselected building cores missed post hoc frontage conflicts in both directions. Compare selected solid lines on the source. Counts are not a building rate.",
+    "private_access": "Both drafts explicitly avoided a passage marked PRIVATE, accounting for 3779 missed cells in each on the Shippensburg sheet."
+  },
+  "diagnostics": {
+    "source_commit": "8583638dc8f0be0cd3fed25dafdbe3b9546b9222",
+    "edit_counts_in_first_sheet": [
+      {
+        "change": [
+          296,
+          107
+        ],
+        "off": [
+          0,
+          0
+        ],
+        "rules": [
+          0,
+          0
+        ]
+      },
+      {
+        "change": [
+          0,
+          369
+        ],
+        "off": [
+          0,
+          170
+        ],
+        "rules": [
+          0,
+          27
+        ]
+      },
+      {
+        "change": [
+          0,
+          335
+        ],
+        "off": [
+          0,
+          0
+        ],
+        "rules": [
+          0,
+          61
+        ]
+      },
+      {
+        "change": [
+          72,
+          0
+        ],
+        "off": [
+          2,
+          0
+        ],
+        "rules": [
+          1,
+          0
+        ]
+      },
+      {
+        "change": [
+          7,
+          0
+        ],
+        "off": [
+          7,
+          0
+        ],
+        "rules": [
+          7,
+          0
+        ]
+      }
+    ],
+    "counts_order": [
+      "added_missed",
+      "deleted_redrawn"
+    ],
+    "observed_stages": {
+      "Nevada City": {
+        "off": {
+          "grade": {
+            "polygon": [
+              3066,
+              4617
+            ],
+            "snap": [
+              3023,
+              4646
+            ],
+            "surface": [
+              3054,
+              4611
+            ]
+          },
+          "roads": 14,
+          "vertices": 414,
+          "exclusions": 0
+        },
+        "rules": {
+          "grade": {
+            "polygon": [
+              3223,
+              9465
+            ],
+            "snap": [
+              3173,
+              9611
+            ],
+            "surface": [
+              3189,
+              9570
+            ]
+          },
+          "roads": 14,
+          "vertices": 567,
+          "exclusions": 0
+        }
+      },
+      "Shippensburg": {
+        "off": {
+          "grade": {
+            "polygon": [
+              3797,
+              0
+            ],
+            "snap": [
+              3804,
+              0
+            ],
+            "surface": [
+              3805,
+              0
+            ]
+          },
+          "roads": 11,
+          "vertices": 269,
+          "exclusions": 1
+        },
+        "rules": {
+          "grade": {
+            "polygon": [
+              3807,
+              0
+            ],
+            "snap": [
+              3806,
+              0
+            ],
+            "surface": [
+              3807,
+              0
+            ]
+          },
+          "roads": 11,
+          "vertices": 314,
+          "exclusions": 0
+        }
+      },
+      "Swarthmore": {
+        "off": {
+          "grade": {
+            "polygon": [
+              92,
+              28
+            ],
+            "snap": [
+              62,
+              37
+            ],
+            "surface": [
+              62,
+              37
+            ]
+          },
+          "roads": 5,
+          "vertices": 155,
+          "exclusions": 0
+        },
+        "rules": {
+          "grade": {
+            "polygon": [
+              41,
+              38
+            ],
+            "snap": [
+              5,
+              38
+            ],
+            "surface": [
+              7,
+              38
+            ]
+          },
+          "roads": 5,
+          "vertices": 145,
+          "exclusions": 0
+        }
+      }
+    },
+    "stages_order": [
+      "missed",
+      "extra"
+    ],
+    "screening": {
+      "note": "Post hoc diagnostic. Follow sampled printed frontages vertically into the buildings. Median depth in source pixels. Band counts include offsets 16 through 25 only. Colors located candidates for visual checking and do not define truth.",
+      "samples": [
+        {
+          "columns": 151,
+          "ink_fraction": 1.0,
+          "bands": {
+            "review": {
+              "total": 1510,
+              "covered": 0
+            },
+            "off": {
+              "total": 1510,
+              "covered": 0
+            },
+            "off_proposal": {
+              "total": 1510,
+              "covered": 0
+            },
+            "off_snapped": {
+              "total": 1510,
+              "covered": 0
+            },
+            "rules": {
+              "total": 1510,
+              "covered": 1510
+            },
+            "rules_proposal": {
+              "total": 1510,
+              "covered": 1510
+            },
+            "rules_snapped": {
+              "total": 1510,
+              "covered": 1510
+            }
+          },
+          "median_column_depth": {
+            "review": 0.0,
+            "off": 0.0,
+            "off_proposal": 0.0,
+            "off_snapped": 0.0,
+            "rules": 73.0,
+            "rules_proposal": 73.0,
+            "rules_snapped": 73.0
+          },
+          "beyond_15": {
+            "review": 0,
+            "off": 0,
+            "off_proposal": 0,
+            "off_snapped": 0,
+            "rules": 151,
+            "rules_proposal": 151,
+            "rules_snapped": 151
+          }
+        },
+        {
+          "columns": 76,
+          "ink_fraction": 1.0,
+          "bands": {
+            "review": {
+              "total": 760,
+              "covered": 0
+            },
+            "off": {
+              "total": 760,
+              "covered": 0
+            },
+            "off_proposal": {
+              "total": 760,
+              "covered": 0
+            },
+            "off_snapped": {
+              "total": 760,
+              "covered": 0
+            },
+            "rules": {
+              "total": 760,
+              "covered": 760
+            },
+            "rules_proposal": {
+              "total": 760,
+              "covered": 760
+            },
+            "rules_snapped": {
+              "total": 760,
+              "covered": 760
+            }
+          },
+          "median_column_depth": {
+            "review": 0.0,
+            "off": 0.0,
+            "off_proposal": 0.0,
+            "off_snapped": 0.0,
+            "rules": 32.0,
+            "rules_proposal": 32.0,
+            "rules_snapped": 32.0
+          },
+          "beyond_15": {
+            "review": 0,
+            "off": 0,
+            "off_proposal": 0,
+            "off_snapped": 0,
+            "rules": 76,
+            "rules_proposal": 76,
+            "rules_snapped": 76
+          }
+        },
+        {
+          "columns": 86,
+          "ink_fraction": 1.0,
+          "bands": {
+            "review": {
+              "total": 860,
+              "covered": 0
+            },
+            "off": {
+              "total": 860,
+              "covered": 836
+            },
+            "off_proposal": {
+              "total": 860,
+              "covered": 837
+            },
+            "off_snapped": {
+              "total": 860,
+              "covered": 836
+            },
+            "rules": {
+              "total": 860,
+              "covered": 0
+            },
+            "rules_proposal": {
+              "total": 860,
+              "covered": 0
+            },
+            "rules_snapped": {
+              "total": 860,
+              "covered": 0
+            }
+          },
+          "median_column_depth": {
+            "review": 3.0,
+            "off": 28.5,
+            "off_proposal": 25.0,
+            "off_snapped": 28.5,
+            "rules": 0.0,
+            "rules_proposal": 0.0,
+            "rules_snapped": 0.0
+          },
+          "beyond_15": {
+            "review": 0,
+            "off": 86,
+            "off_proposal": 86,
+            "off_snapped": 86,
+            "rules": 0,
+            "rules_proposal": 0,
+            "rules_snapped": 0
+          }
+        }
+      ],
+      "regions_checked": 42
+    }
+  }
+}

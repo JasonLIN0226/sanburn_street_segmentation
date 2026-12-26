@@ -2,7 +2,7 @@
 
 把一张历史地图做成可以审核、修改和交付的街道掩码。工作台首先回答三件事。街道有没有选对，应该相通的路口有没有断开，掩码有没有盖到房屋或院子里。
 
-[启动与运行](docs/operations.md) · [四版重评](evaluation/interior-review.md) · [技术栈](docs/tech-stack.md) · [工程依据](docs/industry.md) · [版本记录](CHANGELOG.md)
+[启动与运行](docs/operations.md) · [跨城规则实测](evaluation/review-memory.md) · [技术栈](docs/tech-stack.md) · [工程依据](docs/industry.md) · [版本记录](CHANGELOG.md)
 
 ![在公开示例 Camden 第 16 图上检查路口和街道边界。](docs/workspace.png)
 
@@ -17,7 +17,7 @@ uv sync --frozen --python 3.12
 
 打开[本机工作台](http://127.0.0.1:18977)。选 **Camden, NJ · Sheet 16**，点 **Locate** 看路口，按住空格对照原图。**Edit mask** 可以修订。签收绑定具体版本，导出时校验掩码、LabelMe 和交付清单。原图具有地理参考时可写出 GeoTIFF。按 Control+C 停止服务。
 
-## A04 如何画一张图
+## 默认流程怎样画一张图
 
 | 阶段 | 职责 | 需要调整时看这里 |
 |---|---|---|
@@ -27,13 +27,17 @@ uv sync --frozen --python 3.12
 
 默认 Initial 在不超过 12 块的图上正常只需两次生成。无效工具参数有一次纠错机会。更大的图和 MAX 保留分阶段流程。SQLite 保存完成步骤和费用，同一作业可从检查点恢复。跨图只共用版本化标注规则。旧版的局部修正已移出运行包。
 
-## 现在怎样评估
+## A05 · 过去的人工修订能帮助新图吗
 
-工作台的 **Reports → Street checks** 直接对照四版首稿与近似历史人工审核稿。四边各排除 10%，容忍原图 15 像素的偏差。分别看漏画、多画和疑似建筑侵入。**Archive** 保留原始纽约试点和指标库。
+[离线脚本](scripts/learn_review.py)比较 17 份历史修订前后的画布，按不同城市出现的改动选择两条检查，分别关注漏选与宽度、窄通道的用途。推理时只加载[通用文本](streetops/policy/review_checks.txt)。`STREETOPS_MEMORY=rules` 启用检查，`off` 只带图像及定位信息。默认 `sheet` 保留 A04 的本图笔记。
 
-三张开发图上，A04 的平均首稿费用从旧版 $0.2452 降至 $0.1536，耗时从 121.0 秒降至 95.9 秒。相同取景下，加笔记后漏画率从 0.024% 降到 0.020%，多画率从 0.054% 升到 0.114%。带笔记版避开了一个额外的疑似沿街结构，两组都重新画入了审核时删去的横巷。没有独立的逐栋标注，现有证据无法证明记忆稳定改善选路。[逐图重评](evaluation/interior-review.md) · [原始对照与固定抽查](evaluation/sol-memory.md)
+从上次十张图里另取三张，学习集排除这三座城市。两组看到相同的基础切片和放大图，全部六份新首稿锁定后才打开测试审核稿。**Reports → Street checks** 按历史审核网格比较结果，四边各去 10%，容忍 15 个原图像素的偏移。
 
-![四版首稿与历史审核的图内差异、建筑风险及成本。](docs/street-checks.png)
+三图平均漏画率从 1.461% 变为 1.469%，多画率从 0.938% 升到 1.875%。Nevada City 的部分旧错减少，另两处商铺新出现越线。平均首稿费用从 $0.1661 变为 $0.1679，时间从 103.0 秒变为 105.6 秒。规则保留为实验选项。
+
+![两组首稿与历史审核的图内差异、建筑抽查及费用。](docs/street-checks.png)
+
+[配对评估与局限](evaluation/review-memory.md) · [Archive 中的四版重评](evaluation/interior-review.md) · [A04 历史实验](evaluation/sol-memory.md)
 
 ## 本地核验
 

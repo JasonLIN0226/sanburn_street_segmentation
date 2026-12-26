@@ -140,3 +140,102 @@ def test_mode_is_bound_at_submission(live, scan, inventory, monkeypatch):
     worker = Store(replace(settings, memory="off"))
     assert run_one(worker, job, gateway_factory=SyntheticPlanner(inventory)) == "review"
     assert worker.revision(job)["meta"]["memory"] == "rules"
+
+
+def test_matching_disjointness_and_charges():
+    """Reproduce rates and two independent bills from redacted first-revision receipts."""
+    from statistics import mean
+
+    from scripts.build_scorecard import load
+    from streetops.config import USD
+    from streetops.provider import cost
+
+    trial = load("trials/sol-a05.json")
+    report = load("reports/sol-a05.json")
+    assert trial == report["trial"]
+    dev = trial["development"]
+    old = load("trials/sol-a04.json")["sample"]
+    assert len(dev["evidence"]) == dev["reviewed"] == 17
+    assert select(dev["evidence"]) == dev["checks"]
+    assert set(trial["sample"]).isdisjoint(old)
+    groups = {v["group"] for v in trial["cases"]}
+    assert len(groups) == 3 and groups.isdisjoint(v["group"] for v in dev["evidence"])
+    assert len({v["source_sha256"] for v in trial["cases"]}) == 3
+    arms = ["off", "rules"]
+    charges = 0
+    total_by_arm = {key: [] for key in arms}
+    for sheet, order, case in zip(report["sheets"], trial["order"], trial["cases"], strict=True):
+        assert sorted(order) == arms
+        first, second = [sheet["arms"][arm] for arm in order]
+        assert first["first"] and not second["first"]
+        assert first["views_sha256"] == second["views_sha256"]
+        assert first["signatures"]["sheet.0.0"] != second["signatures"]["sheet.0.0"]
+        assert "survey.0" in first["signatures"] and "survey.0" not in second["signatures"]
+        selection = 0
+        for arm in order:
+            entry = sheet["arms"][arm]
+            g = entry["grade"]
+            total_by_arm[arm].append(entry)
+            assert g["site_checks"]["core"]["sites"] == case["building_samples"]
+            assert g["site_checks"]["street"]["sites"] == case["street_samples"]
+            for channel, (kind, denom) in enumerate(
+                [("missed", "reviewed"), ("extra", "predicted")]
+            ):
+                assert sum(r[arm][channel] for r in sheet["regions"]) == g[kind]
+                assert g[("miss_rate", "extra_rate")[channel]] == pytest.approx(g[kind] / g[denom])
+                part = sheet[kind + "_partition"]
+                assert part["common"] + part[arm + "_only"] == g[kind]
+            receipt = entry["usage"]
+            billed = 0
+            for step in receipt["steps"]:
+                if step["state"] == "refused":
+                    assert not step["nanodollars"]
+                    continue
+                assert step["state"] == "done"
+                nanodollars = cost(
+                    dict(
+                        input_tokens=step["input_tokens"],
+                        output_tokens=step["output_tokens"],
+                        input_tokens_details=dict(
+                            cached_tokens=step["read"],
+                            cache_write_tokens=step["write_30m"] + step["write_12h"],
+                            cache_write_tokens_details=dict(
+                                ttl_30m_tokens=step["write_30m"], ttl_12h_tokens=step["write_12h"]
+                            ),
+                        ),
+                    )
+                )
+                assert nanodollars == step["nanodollars"]
+                billed += nanodollars
+                if step["step"].startswith("survey."):
+                    assert entry["first"]
+                    selection += nanodollars
+            assert billed / USD == receipt["usd"] <= trial["job_cap_usd"]
+            charges += billed
+            assert entry["selector_usd"] == selection / USD > 0
+            assert entry["standalone_usd"] == (billed + (0 if entry["first"] else selection)) / USD
+            sec = receipt["seconds"] + (
+                0 if entry["first"] else first["selector_seconds"] - entry["lookup_seconds"]
+            )
+            assert entry["standalone_seconds"] == pytest.approx(sec, abs=0.00001)
+    assert charges / USD == report["actual_usd"] <= trial["cap_usd"]
+    assert report["spent_to_date_usd"] == pytest.approx(trial["starting_usd"] + charges / USD)
+    assert report["spent_to_date_usd"] + report["available_usd"] == pytest.approx(
+        trial["global_budget_usd"]
+    )
+    for arm, entries in total_by_arm.items():
+        total = report["total"][arm]
+        for field in ("standalone_usd", "standalone_seconds", "miss_rate", "extra_rate", "iou"):
+            assert total[field] == pytest.approx(
+                mean((e if field in e else e["grade"])[field] for e in entries)
+            )
+        for kind in ("missed", "extra", "predicted", "reviewed"):
+            assert total[kind] == sum(e["grade"][kind] for e in entries)
+        for name, num in total["edits"].items():
+            assert num == sum(e["grade"]["review_edits"][name] for e in entries)
+        for cat, counts in total["sites"].items():
+            for name, num in counts.items():
+                assert num == sum(e["grade"]["site_checks"][cat][name] for e in entries)
+    assert {(r["edge_pct"], r["tolerance_px"]) for r in report["sensitivity"]} == {
+        (edge, tol) for edge in [5, 10, 15] for tol in [0, 10, 15, 20]
+    }

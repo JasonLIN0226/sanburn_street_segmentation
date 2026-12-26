@@ -2,7 +2,7 @@
 
 A visual agent turns a historical map scan into an editable street mask. It reads overlapping tiles, asks for close-ups when a junction is unclear and proposes street geometry. A local renderer fits the geometry to the printed edges. A reviewer checks the draft and signs off on the exact revision before export.
 
-[Run the agent](agent/README.md) · [Version history](agent/CHANGELOG.md) · [Memory study](agent/evaluation/sol-memory.md) · [Engineering choices](agent/docs/tech-stack.md) · [Original workflow on main](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/main)
+[Run the agent](agent/README.md) · [Version history](agent/CHANGELOG.md) · [Memory study](agent/evaluation/review-memory.md) · [Engineering choices](agent/docs/tech-stack.md) · [Original workflow on main](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/main)
 
 ![The offline review workspace with the Camden map and a junction flagged for inspection](agent/docs/workspace.png)
 
@@ -17,9 +17,29 @@ uv sync --frozen --python 3.12
 uv run --frozen python -m streetops.cli serve --demo
 ```
 
-Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports → Street checks** shows the interior audit. The New York pilot is under Archive. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
+Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports → Street checks** shows A05. Archive keeps the earlier note comparison and the New York pilot. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## A04 · Street evidence on the current sheet
+## A05 · Can past reviews help on another map?
+
+The [offline fit](agent/scripts/learn_review.py) compares each historic review with the canvas the reviewer opened. It activates two developer-written checks when different cities supply complementary edits. A worker can use these checks without loading examples, historic text or a new service.
+
+We excluded all three target cities from the 17 development pairs. Sol medium generated six new drafts. Each pair used identical tiles and close-ups, with no map notes in either arm. The test references stayed closed until all six drafts were frozen.
+
+| Three other development sheets | No memory | Review rules |
+|---|---:|---:|
+| Missed area / reviewed street | 1.461% | 1.469% |
+| Extra area / predicted street | 0.938% | 1.875% |
+| Mean API estimate per draft | $0.1661 | $0.1679 |
+| Mean time to draft | 103.0 s | 105.6 s |
+
+The rules remain opt-in. On Nevada City, they reduced the repeated errors at old edit sites and introduced new overdraw at two shop fronts. The three sheets were previously used in development. Reference masks are approximate and the building checks are samples. The [paired evaluation](agent/evaluation/review-memory.md) separates these limits from the measured costs.
+
+[Protocol](agent/evaluation/trials/sol-a05.json) · [Redacted receipts](agent/evaluation/reports/sol-a05.json) · [Run modes](agent/docs/operations.md)
+
+<details>
+<summary>A04 · Current default and earlier results on three different sheets</summary>
+
+### Street evidence on the current sheet
 
 1. **Survey.** Sol medium reads the overview and records locations of streets, obstacles and up to four questions to resolve from the original scan.
 2. **Trace.** A fresh request receives the working notes, every overlapping base tile and only the selected full-resolution close-ups. Printed lines guide the shape. Context bridges gaps at junctions.
@@ -40,6 +60,8 @@ All four configurations passed the 60 original street checks. [A second evaluati
 The draft with notes avoided one more possible building projection. The references are reconstructed assisted reviews. Neither the three sheets nor the limited building samples establish a general quality gain from notes.
 
 [Matched controls and limitations](agent/evaluation/sol-memory.md) · [Frozen trial](agent/evaluation/trials/sol-a04.json) · [Offline grader](agent/scripts/review_interior.py) · [Earlier pilots](agent/evaluation/README.md)
+
+</details>
 
 ## Inside the agent
 

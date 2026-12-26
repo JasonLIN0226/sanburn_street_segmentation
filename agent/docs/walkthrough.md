@@ -1,6 +1,6 @@
 # StreetOps · Review walkthrough
 
-[Working prototype](../README.md) · [Measurements](../evaluation/sol-memory.md) · [Stack and evidence](tech-stack.md) · [Architecture references](industry.md)
+[Working prototype](../README.md) · [Measurements](../evaluation/review-memory.md) · [Stack and evidence](tech-stack.md) · [Architecture references](industry.md)
 
 Start with the final mask. Check whether real streets connect and whether the mask enters a building. Then open the execution trace to explain one decision.
 
@@ -10,8 +10,8 @@ Start with the final mask. Check whether real streets connect and whether the ma
 |---|---|---|
 | 0:00–0:35 | 用离线工作台打开 Camden，定位 Market 和 Federal 路口。 | 大面积匹配仍可能掩盖一个错误连接。通过定位疑点让审核员先查风险。 |
 | 0:35–1:10 | 按住空格对照，画一笔，保存有理由的新版本，比较 v1。 | 几何提案与最终栅格分开，签收只绑定当前版本。演示用独立副本。 |
-| 1:10–1:55 | 打开 **Reports → Street checks**。 | 比较取景相同的两行，指出文字笔记对漏画、多画与疑似建筑侵入的不同影响。说明审核稿来自近似重建。 |
-| 1:55–2:30 | 打开 **Details → Execution trace**，有真实 A04 草稿时展示笔记和放大数量。 | 原图证据决定局部边界。图块交付不等于模型检查过每个像素。 |
+| 1:10–1:55 | 打开 **Reports → Street checks**。 | 比较相同图像加不加历史审核规则的两行。分别看漏画、多画与抽查建筑，说明审核稿来自近似重建。 |
+| 1:55–2:30 | 打开 **Details → Execution trace**，有真实草稿时展示记忆模式与放大数量。 | 原图证据决定局部边界。图块交付不等于模型检查过每个像素。 |
 | 2:30–3:00 | 切换到 **Workspace**，需要时从 Archive 打开原始指标。 | 分开交稿成本、复核成本和实际人工时间。没有盲测与完整建筑标注时，不把抽查结果叫准确率。 |
 
 干净环境有 Camden 示例、试点摘要和矩阵。带纽约原图的逐步记录只在原工作站查看。没有访问资格时，可从 [A02 日志摘要](../evaluation/reports/ny2-a02.json)、[回放结果](../evaluation/reports/offline-fixes.json) 和 [A03 费用构成](../evaluation/reports/costs.json) 复述。

@@ -16,7 +16,7 @@ uv run --frozen streetops serve --demo
 
 | 操作 | 验收方法 |
 |---|---|
-| Reports → Street checks | 默认查看四版的[图内漏画、多画与疑似建筑侵入](../evaluation/interior-review.md)，以及每图估价和耗时。实际队列的运行费用另见 Workspace。 |
+| Reports → Street checks | 默认比较[跨城审核规则](../evaluation/review-memory.md)与无记忆的图内漏画、多画、建筑触碰、每图费用和耗时。四版[本图笔记](../evaluation/interior-review.md)试验在 Archive → Survey notes 下。 |
 | Reports → Archive → NY2 pilot | 默认显示 A03.1，并可展开四版对照。若正查看匹配的 A03 首稿，摘要跟随该稿。调整 5 / 10 / 15 / 20 px 只改变复核口径。只有展示匹配原图和掩码的 A03 首稿时才可点 Area 1–3，定位三个窗口。 |
 | Reports → Archive → Metric library | 筛选 45 项原始定义，展开中文判读和证据。 |
 | Reports → Workspace | 当前工作区的队列、计费和审批状态。启用付费功能时顶栏保留实时用量入口。 |
@@ -24,13 +24,13 @@ uv run --frozen streetops serve --demo
 | Review → Locate | 每次展开一项。优先核对断路、误画的通路和沿街建筑。无定位框时根据证据查找。每次勾选 Reviewed 后定位下一项，仍可撤回勾选。 |
 | Overlay | 按 1–4 切换叠加、原稿、掩码和分屏。按住空格查看原图，F 适配。可比较时选 Compare ink center，退回时选 Return to inner bank。 |
 | Edit mask | V 平移，B 涂抹，E 擦除，⌘/Ctrl+Z 撤回。Done 收起工具但不保存。保存须有理由。提交前加载原始分辨率，以服务端生成的掩码为准。 |
-| Details | Road inventory 显示原始道路几何。Execution trace 显示首稿耗时、请求、图内笔记与放大数量和费用。展开可追溯用量、参数拒绝与工作流指纹。 |
+| Details | Road inventory 显示原始道路几何。Execution trace 显示首稿耗时、请求、记忆模式、放大数量和费用。展开可追溯用量、参数拒绝与工作流指纹。 |
 | 签收或退回 | 全部确认后显示签收区，可提前点 Add a note or reject。正式决定会关闭作业。改图或采纳备用边界均产生新版本，复核需要从头开始。 |
 | Export | 仅当前批准版本生成可验收 ZIP。所有认证读者均可预览草稿像素，所以预览权限本身就是敏感权限。 |
 
 ### 普通图幅的两次调用
 
-保持 Sol medium。普通 Initial 最多 12 个切片时先用 HTTP 读取全图预览，记下街道、障碍和 0–4 个待看原图的窗口。绘图请求独立开始，只带本图笔记、长边最多 1536 px 的所有切片和所选原尺寸裁图。WebSocket 用于绘图及可能的同轮纠错。两次均需单独做输入计数和费用预留。单步最多纠错一次。超过 12 块、大图分阶段选项和 MAX 仍使用分阶段路径。
+保持 Sol medium。默认配置下，普通 Initial 最多 12 个切片时先用 HTTP 读取全图预览，记下街道、障碍和 0–4 个待看原图的窗口。绘图请求独立开始，只带本图笔记、长边最多 1536 px 的所有切片和所选原尺寸裁图。WebSocket 用于绘图及可能的同轮纠错。两次均需单独做输入计数和费用预留。单步最多纠错一次。超过 12 块、大图分阶段选项和 MAX 仍使用分阶段路径。
 
 从原图生成时，历史标注、其他任务的推理结果和评分位置不可见。检查点只对同一作业、相同步骤及匹配的请求指纹生效。查看本图清单时，窗口的道路 ID 依据草稿外接框建立索引。图块覆盖率反映已提供给模型的图块，不能证明模型注意到了里面所有的东西。
 
@@ -175,6 +175,7 @@ uv run --frozen python scripts/snapshot.py "$HOME/StreetOps-snapshot"
 | `STREETOPS_LIVE` | 默认为关闭。只有启用并确认计费，才能提交新的模型任务。常规演示不需要开启。 |
 | `STREETOPS_KEY_FILE` | 由执行进程读取的现有 OpenAI 配置路径，也支持进程级环境变量。密钥不进作业、浏览器或 Git。 |
 | `STREETOPS_BUDGET_USD` 和 `STREETOPS_JOB_CAP_USD` | 本地默认总额 50、任务上限 3。数据库预算只会下调。试验文件可进一步降低单次额度。计量不覆盖其他项目或不同数据库里的调用。 |
+| `STREETOPS_MEMORY` | 仅适用于最多 12 个切片的 Initial。`sheet` 为 A04 默认本图笔记，`off` 只传图片及定位信息，`rules` 在相同流程加入审核提炼的通用检查。提交时固化选项，恢复时沿用。见[配对评估](../evaluation/review-memory.md)。 |
 | `STREETOPS_COMPACT` 和 `STREETOPS_SURFACE` | 分别控制最多 12 块的读图与绘制流程和 Initial 内缘候选，提交时写入配置。存档回放不执行这两项变化。 |
 | `STREETOPS_OTLP` | 默认关闭。独立 worker 可接入配置好的 OTLP HTTP 接收器，部署前需确认数据治理和传输策略。 |
 

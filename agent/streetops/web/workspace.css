@@ -1490,13 +1490,13 @@ th:first-child {
 }
 #interior small, .trace-extra summary {color: var(--green)}
 #interior h3 {font-size: 20px; margin: 6px 0}
-#street-results {margin: 18px 0}
-#street-results table {width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums}
-#street-results th:first-child, #street-results td:first-child {width: 28%; text-align: left; white-space: normal}
-#street-results td, #street-results th {text-align: right; padding: 10px 6px; white-space: normal}
-#street-results tbody tr:nth-child(n+3) {background: #f3f9f6}
-#street-results td:is(:nth-child(2), :nth-child(3)) {font-weight: 600}
-#interior .review-note + .review-note {margin-top: 10px}
+.street-results {margin: 18px 0}
+.street-results table {width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums}
+.street-results th:first-child, .street-results td:first-child {width: 28%; text-align: left; white-space: normal}
+.street-results td, .street-results th {text-align: right; padding: 10px 6px; white-space: normal}
+.street-results tbody tr:nth-child(n+3) {background: #f3f9f6}
+.street-results td:is(:nth-child(2), :nth-child(3)) {font-weight: 600}
+:is(#interior, #notes) .review-note + .review-note {margin-top: 10px}
 .trace-extra summary {cursor: pointer; margin: 10px 0; font-size: 13px}
 .radius-control {
   display: flex;
@@ -1715,9 +1715,19 @@ th:first-child {
   }
 }
 @media (max-width: 620px) {
-  #street-results td, #street-results th {font-size: 12px; padding: 8px 3px}
-  #street-results th:first-child, #street-results td:first-child {width: 31%}
-  #street-results :is(th, td):nth-child(n+5) {display: none}
+  .street-results td, .street-results th {font-size: 12px; padding: 8px 3px}
+  .street-results th:first-child, .street-results td:first-child {width: 31%}
+  #prior-results :is(th, td):nth-child(n+5) {display: none}
+  #street-results tr {display: grid; grid-template-columns: repeat(3, 1fr)}
+  #street-results thead {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)}
+  #street-results td {text-align: left; border: 0}
+  #street-results td:first-child {grid-column: span 3; width: 100%; font-weight: 600; background: #f3f9f6}
+  #street-results td:not(:first-child)::before {display:block; font-size:11px; color:#536965; font-weight:400}
+  #street-results td:nth-child(2)::before {content:"Missing"}
+  #street-results td:nth-child(3)::before {content:"Extra"}
+  #street-results td:nth-child(4)::before {content:"Buildings"}
+  #street-results td:nth-child(5)::before {content:"API"}
+  #street-results td:nth-child(6)::before {content:"Time"}
   #report-view {max-width: 46%}
   #evals .panel-title {
     padding: 12px 14px 4px;
