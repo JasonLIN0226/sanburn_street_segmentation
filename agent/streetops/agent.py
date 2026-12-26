@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from .alignment import align_tips
 from .banks import trace_banks
 from .config import ROOT
+from .context import finish_context
 from .contracts import (
     Batch,
     Details,
@@ -572,6 +573,10 @@ class VisionAgent:
             if held:
                 self.log("extensions_held", {"count": held})
             inv = self.traced_inventory(plan)
+            if grouped:
+                inv, context_counts = finish_context(self.source, inv, self.check)
+                if any(context_counts.values()):
+                    self.log("context_verified", context_counts)
             self.log(
                 "inventory",
                 {

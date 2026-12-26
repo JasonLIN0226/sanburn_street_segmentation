@@ -19,15 +19,17 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports** shows the New York development results. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## Current workflow · A03.8
+## Current workflow · A03.8.1
 
 The agent reads four tiles at a time and can request up to five rounds of close-ups. It traces both printed banks independently. When a line vanishes, the agent checks for a facing intersection, a surviving frontage or a mapped exit. The large-sheet tool marks inferred spans separately. A reviewer can inspect them as dashed lines in the road inventory. A true dead end still closes at the measured tips.
 
 [Stroke tracing](agent/streetops/banks.py) follows ink between supported corners. The [exit check](agent/streetops/exits.py) tests a proposed continuation against local width, heading, the paper edge and obstructions. A [terminal check](agent/streetops/terminals.py) protects unequal free ends. The renderer unions the streets and subtracts exclusions.
 
-On three [Boston development scans](agent/evaluation/context-links.md), A03.8 connected 6 of 7 selected junctions, up from 3 in A03.7.3. All 7 spill checks passed. Five selected exits still fell short and two incomplete outlines on 13R lost part of a street. Mean IoU against a reconstructed assisted review moved from 89.28% to 89.45%. These selected development checks cannot establish independent accuracy.
+On three [Boston development scans](agent/evaluation/context-links.md), A03.8 connected 6 of 7 selected junctions, up from 3 in A03.7.3. Five selected exits still fell short. Two street outlines on 13R lacked a return bank.
 
-[Measured drafts](agent/evaluation/reports/boston-a038.json) · [Earlier stroke tests](agent/evaluation/printed-banks.md) · [Version history](agent/CHANGELOG.md)
+A03.8.1 adds a [local geometry check](agent/streetops/context.py). It uses the same scans and drafts to recover two missing street boundaries and suggest eight exits for review. All 14 selected connections and 7 open-space checks passed. Mean IoU against a reconstructed assisted review rose from 89.45% to 92.00%. The change required no new model calls. Some exits may extend too far. These development scans informed the rules and the reference can favor the earlier workflow.
+
+[Paired evaluation](agent/evaluation/context-finish.md) · [Online drafts](agent/evaluation/reports/boston-a038.json) · [Local changes](agent/evaluation/reports/boston-a0381.json) · [Version history](agent/CHANGELOG.md)
 
 ## New York pilot · one map, four workflow versions
 

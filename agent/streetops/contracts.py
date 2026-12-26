@@ -367,7 +367,8 @@ def check_plan(plan: Plan, notes: list[Observation], size: tuple[int, int]) -> d
     return inventory
 
 
-def load_inventory(data, size):
+def inventory_plan(data):
+    """Parse an inventory. Validate against its scan with check_plan before processing."""
     if set(data) != {"tiles", "roads", "exclusions", "unresolved"}:
         raise ValueError("Expected a native street inventory with coverage notes")
     values = data["tiles"]
@@ -396,6 +397,11 @@ def load_inventory(data, size):
             dismissed=[],
         )
     )
+    return plan, notes
+
+
+def load_inventory(data, size):
+    plan, notes = inventory_plan(data)
     return check_plan(plan, notes, size)
 
 

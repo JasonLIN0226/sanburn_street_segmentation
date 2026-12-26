@@ -1,0 +1,617 @@
+{
+  "trial": {
+    "id": "boston-a0381",
+    "name": "A03.8.1",
+    "previous": "132230d977b43ac5d2255fc260c4f83dfbecbf37d27e6249b7d08d72dd63f089",
+    "workflow": "68434264bdd49553708124febf4a0546c7fc95f5b7705a39b7e0b65174e154b4",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "mode": "local_geometry",
+    "sample": [
+      "13L",
+      "13R",
+      "14R"
+    ],
+    "live_sample": [],
+    "parents": {
+      "13L": "boston-a038",
+      "13R": "boston-a038",
+      "14R": "boston-a038"
+    },
+    "new_model_calls": 0,
+    "scope": "Apply the same final geometry pass to all three A03.8 initial inventories. Preserve those online masks and all costs. No new prompts, model calls, old transcripts or reference labels enter the pass. This is a post hoc development comparison.",
+    "goal": "Retain bank evidence. Inspect long implied crossings for missing opposing banks, and measure outward approaches against an independently visible frame and neighboring openings. Preserve original vertices and flag every extension for review.",
+    "timing": "Local pass timed separately from the online job. Geometry time excludes output rendering, file writes and reproduction of the original mask. Local total includes re-render, file checks and export after preflight.",
+    "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+    "prompt_sha256": "85df32a5257d9a2664281d32c48a52269aed502380b967c0ae71255ed816a5ab",
+    "small_sheet_prompt_sha256": "07252c8f1e285cdb79c4768cded029fffbf0d1d377a7168d8cff8992adecd01c",
+    "line_audit": {
+      "samples_per_stroke": 101,
+      "strokes_per_sheet": 4,
+      "normal_offset_native_px": 15,
+      "rule": "Street on the marked side of the visible stroke, no street on the opposite side. Micro samples within each stroke. Macro average over strokes. Six low-ink regions beyond tips or in an open junction measured separately as occupancy only. Locations selected on inspected development sheets before this trial, not independent ground truth.",
+      "probes_sha256": "0c0e262b3db6457c8801e894d7825aed32f5620f80d19cd5699bc4775a8e5566",
+      "windows_sha256": "eb89194e6520956076b688d59e96c5331cdd8220b487950ba1ef15d56521ed35"
+    },
+    "tip_audit": {
+      "sha256": "7b87adac82801ebe07f39f453db85359807fd3d449bcd2bf39d826270796c20d",
+      "counts": [
+        6,
+        6,
+        4
+      ],
+      "along_native_px": 15,
+      "inward_native_px": [
+        4,
+        6,
+        8
+      ],
+      "rule": "At 15 native pixels before and beyond each marked free tip, check the majority of three mask samples taken 4, 6 and 8 px inwards. Require street before, and no street beyond. Keep missed and overshot ends. Selected after A03.7.2 and frozen before A03.7.3. Development checks only.",
+      "interpretation": "Retain all 16 historic stops for comparability. Also separate 10 presumed free tips from six approach tips on proposed sheet exits (last four on 13L and first two on 14R). A stop is descriptive for these six."
+    },
+    "link_audit": {
+      "sha256": "d19681eda91f73379c9bc79f0ac97e7d15025c072c2b705740cac8d4ebea1c17",
+      "counts": [
+        6,
+        4,
+        4
+      ],
+      "controls": [
+        2,
+        3,
+        2
+      ],
+      "radius_native_px": 15,
+      "erosion_radius_native_px": 8,
+      "rule": "Within the designated box, require a majority in each of two 31x31 windows on the same 8-connected component after erosion by a radius-8 ellipse. Each spill control allows at most 10 percent raw coverage. Locations picked after inspecting previous results and fixed before A03.8. Development checks only."
+    }
+  },
+  "summary": {
+    "iou": 0.9200015538159735,
+    "bf10": 0.8474643395121014,
+    "bf15": 0.9107006841540628,
+    "bf20": 0.9329017222752438,
+    "precision": 0.9667496874719619,
+    "recall": 0.9500037978135246,
+    "large_px": 59238,
+    "miss_patch_px": 38816,
+    "extra_patch_px": 20422,
+    "geometry_s": 0.318392,
+    "local_total_s": 6.530666,
+    "probes_correct": 1212,
+    "connected": 14,
+    "clear": 7,
+    "all_stops": 9,
+    "free_stops": 9,
+    "new_model_calls": 0,
+    "added_model_usd": 0,
+    "banks": 2,
+    "outlets": 8,
+    "held": 0,
+    "junction": [
+      7,
+      7
+    ],
+    "frame": [
+      5,
+      5
+    ],
+    "width": [
+      2,
+      2
+    ]
+  },
+  "sheets": {
+    "13L": {
+      "tp": 499223,
+      "fp": 22832,
+      "fn": 23882,
+      "iou": 0.9144333503682659,
+      "bf15": 0.8892548996671618,
+      "bf10": 0.8414886019283049,
+      "bf20": 0.9099453355871232,
+      "precision": 0.9562651444771145,
+      "recall": 0.954345685856568,
+      "miss_patch_px": 12317,
+      "extra_patch_px": 16460,
+      "large_px": 28777,
+      "probes_correct": [
+        101,
+        101,
+        101,
+        101
+      ],
+      "tip_stops": [
+        true,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "kinds": [
+        "junction",
+        "junction",
+        "frame",
+        "frame",
+        "frame",
+        "frame"
+      ],
+      "links": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "control_coverage": [
+        0.0,
+        0.0
+      ],
+      "controls": [
+        true,
+        true
+      ],
+      "work": {
+        "banks": 0,
+        "outlets": 6,
+        "held": 0
+      },
+      "original_unchanged": true,
+      "reproduced_parent": true,
+      "verified_labelme": true,
+      "delta_native": {
+        "added": 694246,
+        "removed": 99
+      },
+      "sensitivity_4_8_12_16": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "geometry_s": 0.12852,
+      "local_total_s": 2.195927,
+      "surface_fallback": false
+    },
+    "13R": {
+      "tp": 386397,
+      "fp": 9445,
+      "fn": 12241,
+      "iou": 0.9468588497928118,
+      "bf15": 0.9451836181881587,
+      "bf10": 0.8700112583221611,
+      "bf20": 0.9709976002461361,
+      "precision": 0.9761394697884509,
+      "recall": 0.9692929424691074,
+      "miss_patch_px": 2766,
+      "extra_patch_px": 621,
+      "large_px": 3387,
+      "probes_correct": [
+        101,
+        101,
+        101,
+        101
+      ],
+      "tip_stops": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "kinds": [
+        "width",
+        "junction",
+        "junction",
+        "junction"
+      ],
+      "links": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "control_coverage": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "controls": [
+        true,
+        true,
+        true
+      ],
+      "work": {
+        "banks": 2,
+        "outlets": 0,
+        "held": 0
+      },
+      "original_unchanged": true,
+      "reproduced_parent": true,
+      "verified_labelme": true,
+      "delta_native": {
+        "added": 393934,
+        "removed": 414
+      },
+      "sensitivity_4_8_12_16": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "geometry_s": 0.081952,
+      "local_total_s": 1.973474,
+      "surface_fallback": false
+    },
+    "14R": {
+      "tp": 516526,
+      "fp": 17161,
+      "fn": 41053,
+      "iou": 0.8987124612868428,
+      "bf15": 0.897663534606868,
+      "bf10": 0.8308931582858382,
+      "bf20": 0.9177622309924722,
+      "precision": 0.9678444481503203,
+      "recall": 0.9263727651148985,
+      "miss_patch_px": 23733,
+      "extra_patch_px": 3341,
+      "large_px": 27074,
+      "probes_correct": [
+        101,
+        101,
+        101,
+        101
+      ],
+      "tip_stops": [
+        false,
+        false,
+        false,
+        true
+      ],
+      "kinds": [
+        "junction",
+        "junction",
+        "width",
+        "frame"
+      ],
+      "links": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "control_coverage": [
+        0.0,
+        0.0
+      ],
+      "controls": [
+        true,
+        true
+      ],
+      "work": {
+        "banks": 0,
+        "outlets": 2,
+        "held": 0
+      },
+      "original_unchanged": true,
+      "reproduced_parent": true,
+      "verified_labelme": true,
+      "delta_native": {
+        "added": 173433,
+        "removed": 21
+      },
+      "sensitivity_4_8_12_16": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "geometry_s": 0.10792,
+      "local_total_s": 2.361265,
+      "surface_fallback": false
+    }
+  },
+  "source": "All three new A03.8 online drafts, before human edits. Parent model usage is charged once. Geometry takes only native scans and the validated inventories. All three original masks reproduced bit for bit before the pass.",
+  "limitations": [
+    "A03.8.1 was developed after viewing A03.8. It is a local paired intervention on the same three scans, without a new end-to-end timing or independent validation.",
+    "The 1200-wide reference is a reconstruction of historical assisted review and can favor the archive.",
+    "Passing selected links and spill checks does not rule out over-extension or missing streets elsewhere. Stop counts on six frame-facing tips remain descriptive.",
+    "The eight inferred outlets and two replaced return banks require human inspection."
+  ],
+  "parent_summary": {
+    "Archive": {
+      "usd": 1.0836382,
+      "seconds": 993.451222917,
+      "calls": 34,
+      "crops": 55,
+      "large_px": 20545,
+      "extra_patch_px": 11949,
+      "miss_patch_px": 8596,
+      "iou": 0.9490385038351868,
+      "bf15": 0.9856032188407438,
+      "precision": 0.9657015769812846,
+      "recall": 0.9821521093640281,
+      "probes_correct": 1112,
+      "ink_near": 0.942021799023453,
+      "beyond_100": 2814,
+      "free_stops": 8,
+      "all_stops": 8,
+      "connected": 14,
+      "clear": 7,
+      "width": [
+        2,
+        2
+      ],
+      "junction": [
+        7,
+        7
+      ],
+      "frame": [
+        5,
+        5
+      ]
+    },
+    "A03.6.1": {
+      "usd": 1.0525097,
+      "seconds": 602.884,
+      "calls": 23,
+      "crops": 33,
+      "large_px": 46080,
+      "extra_patch_px": 28765,
+      "miss_patch_px": 17315,
+      "iou": 0.9271177526245689,
+      "bf15": 0.9099715703349007,
+      "precision": 0.9607089754185707,
+      "recall": 0.9636257028628188,
+      "probes_correct": 808,
+      "ink_near": 0.957682016881348,
+      "beyond_100": 1832,
+      "free_stops": 6,
+      "all_stops": 6,
+      "connected": 11,
+      "clear": 6,
+      "width": [
+        2,
+        2
+      ],
+      "junction": [
+        5,
+        7
+      ],
+      "frame": [
+        4,
+        5
+      ]
+    },
+    "A03.7.3": {
+      "usd": 0.9624321,
+      "seconds": 534.028,
+      "calls": 27,
+      "crops": 60,
+      "large_px": 105067,
+      "extra_patch_px": 12590,
+      "miss_patch_px": 92477,
+      "iou": 0.8927682224143272,
+      "bf15": 0.8801441707460047,
+      "precision": 0.9726084348964009,
+      "recall": 0.9156381381074983,
+      "probes_correct": 1212,
+      "ink_near": 0.9605100068627832,
+      "beyond_100": 265,
+      "free_stops": 9,
+      "all_stops": 15,
+      "connected": 4,
+      "clear": 7,
+      "width": [
+        1,
+        2
+      ],
+      "junction": [
+        3,
+        7
+      ],
+      "frame": [
+        0,
+        5
+      ]
+    },
+    "A03.8": {
+      "usd": 1.1017528,
+      "seconds": 650.661,
+      "calls": 26,
+      "crops": 52,
+      "large_px": 95838,
+      "extra_patch_px": 11016,
+      "miss_patch_px": 84822,
+      "iou": 0.8945097589796702,
+      "bf15": 0.8909570556300717,
+      "precision": 0.9722680276304245,
+      "recall": 0.9179060295914716,
+      "probes_correct": 1212,
+      "ink_near": 0.9527638356530431,
+      "beyond_100": 854,
+      "free_stops": 9,
+      "all_stops": 15,
+      "connected": 7,
+      "clear": 7,
+      "width": [
+        1,
+        2
+      ],
+      "junction": [
+        6,
+        7
+      ],
+      "frame": [
+        0,
+        5
+      ]
+    }
+  },
+  "change_audit": {
+    "scope": "Post hoc comparison. Native masks sampled by nearest neighbor onto the reconstructed review grid. Each changed pixel belongs to exactly one box, the shared bucket or the outside bucket. Box names refer to the current draft. Archive and assisted review overlap are descriptive, not independent ground truth.",
+    "sheets": {
+      "13L": {
+        "size": [
+          1200,
+          1716
+        ],
+        "total": {
+          "added": 30654,
+          "added_in_reference": 20751,
+          "removed": 7,
+          "removed_in_reference": 2
+        },
+        "by_box": {
+          "context-check-0": {
+            "road": "portland",
+            "added": 3153,
+            "added_in_reference": 1460,
+            "removed": 1,
+            "removed_in_reference": 1,
+            "added_in_archive": 3106
+          },
+          "context-check-1": {
+            "road": "bowker",
+            "added": 13240,
+            "added_in_reference": 13193,
+            "removed": 1,
+            "removed_in_reference": 0,
+            "added_in_archive": 13236
+          },
+          "context-check-2": {
+            "road": "hawkins",
+            "added": 1867,
+            "added_in_reference": 1824,
+            "removed": 1,
+            "removed_in_reference": 0,
+            "added_in_archive": 1867
+          },
+          "context-check-3": {
+            "road": "chardon",
+            "added": 4666,
+            "added_in_reference": 2677,
+            "removed": 0,
+            "removed_in_reference": 0,
+            "added_in_archive": 2668
+          },
+          "context-check-4": {
+            "road": "greene",
+            "added": 4921,
+            "added_in_reference": 1266,
+            "removed": 3,
+            "removed_in_reference": 0,
+            "added_in_archive": 3934
+          },
+          "context-check-5": {
+            "road": "south_bulfinch_arm",
+            "added": 2807,
+            "added_in_reference": 331,
+            "removed": 1,
+            "removed_in_reference": 1,
+            "added_in_archive": 2804
+          }
+        },
+        "shared": {
+          "added": 0,
+          "added_in_reference": 0,
+          "removed": 0,
+          "removed_in_reference": 0
+        },
+        "outside": {
+          "added": 0,
+          "added_in_reference": 0,
+          "removed": 0,
+          "removed_in_reference": 0
+        }
+      },
+      "13R": {
+        "size": [
+          1200,
+          1711
+        ],
+        "total": {
+          "added": 17372,
+          "added_in_reference": 17284,
+          "removed": 20,
+          "removed_in_reference": 4
+        },
+        "by_box": {
+          "context-check-0": {
+            "road": "court",
+            "added": 12444,
+            "added_in_reference": 12370,
+            "removed": 12,
+            "removed_in_reference": 4,
+            "added_in_archive": 12433
+          },
+          "context-check-1": {
+            "road": "school",
+            "added": 4928,
+            "added_in_reference": 4914,
+            "removed": 8,
+            "removed_in_reference": 0,
+            "added_in_archive": 4909
+          }
+        },
+        "shared": {
+          "added": 0,
+          "added_in_reference": 0,
+          "removed": 0,
+          "removed_in_reference": 0
+        },
+        "outside": {
+          "added": 0,
+          "added_in_reference": 0,
+          "removed": 0,
+          "removed_in_reference": 0
+        }
+      },
+      "14R": {
+        "size": [
+          1200,
+          1711
+        ],
+        "total": {
+          "added": 7675,
+          "added_in_reference": 7405,
+          "removed": 0,
+          "removed_in_reference": 0
+        },
+        "by_box": {
+          "context-check-0": {
+            "road": "haymarket-charlestown",
+            "added": 6111,
+            "added_in_reference": 5915,
+            "removed": 0,
+            "removed_in_reference": 0,
+            "added_in_archive": 5975
+          },
+          "context-check-1": {
+            "road": "bottom-street",
+            "added": 1564,
+            "added_in_reference": 1490,
+            "removed": 0,
+            "removed_in_reference": 0,
+            "added_in_archive": 1412
+          }
+        },
+        "shared": {
+          "added": 0,
+          "added_in_reference": 0,
+          "removed": 0,
+          "removed_in_reference": 0
+        },
+        "outside": {
+          "added": 0,
+          "added_in_reference": 0,
+          "removed": 0,
+          "removed_in_reference": 0
+        }
+      }
+    }
+  }
+}

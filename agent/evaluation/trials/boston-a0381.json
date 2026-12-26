@@ -1,0 +1,67 @@
+{
+  "id": "boston-a0381",
+  "name": "A03.8.1",
+  "previous": "132230d977b43ac5d2255fc260c4f83dfbecbf37d27e6249b7d08d72dd63f089",
+  "workflow": "68434264bdd49553708124febf4a0546c7fc95f5b7705a39b7e0b65174e154b4",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "mode": "local_geometry",
+  "sample": [
+    "13L",
+    "13R",
+    "14R"
+  ],
+  "live_sample": [],
+  "parents": {
+    "13L": "boston-a038",
+    "13R": "boston-a038",
+    "14R": "boston-a038"
+  },
+  "new_model_calls": 0,
+  "scope": "Apply the same final geometry pass to all three A03.8 initial inventories. Preserve those online masks and all costs. No new prompts, model calls, old transcripts or reference labels enter the pass. This is a post hoc development comparison.",
+  "goal": "Retain bank evidence. Inspect long implied crossings for missing opposing banks, and measure outward approaches against an independently visible frame and neighboring openings. Preserve original vertices and flag every extension for review.",
+  "timing": "Local pass timed separately from the online job. Geometry time excludes output rendering, file writes and reproduction of the original mask. Local total includes re-render, file checks and export after preflight.",
+  "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+  "prompt_sha256": "85df32a5257d9a2664281d32c48a52269aed502380b967c0ae71255ed816a5ab",
+  "small_sheet_prompt_sha256": "07252c8f1e285cdb79c4768cded029fffbf0d1d377a7168d8cff8992adecd01c",
+  "line_audit": {
+    "samples_per_stroke": 101,
+    "strokes_per_sheet": 4,
+    "normal_offset_native_px": 15,
+    "rule": "Street on the marked side of the visible stroke, no street on the opposite side. Micro samples within each stroke. Macro average over strokes. Six low-ink regions beyond tips or in an open junction measured separately as occupancy only. Locations selected on inspected development sheets before this trial, not independent ground truth.",
+    "probes_sha256": "0c0e262b3db6457c8801e894d7825aed32f5620f80d19cd5699bc4775a8e5566",
+    "windows_sha256": "eb89194e6520956076b688d59e96c5331cdd8220b487950ba1ef15d56521ed35"
+  },
+  "tip_audit": {
+    "sha256": "7b87adac82801ebe07f39f453db85359807fd3d449bcd2bf39d826270796c20d",
+    "counts": [
+      6,
+      6,
+      4
+    ],
+    "along_native_px": 15,
+    "inward_native_px": [
+      4,
+      6,
+      8
+    ],
+    "rule": "At 15 native pixels before and beyond each marked free tip, check the majority of three mask samples taken 4, 6 and 8 px inwards. Require street before, and no street beyond. Keep missed and overshot ends. Selected after A03.7.2 and frozen before A03.7.3. Development checks only.",
+    "interpretation": "Retain all 16 historic stops for comparability. Also separate 10 presumed free tips from six approach tips on proposed sheet exits (last four on 13L and first two on 14R). A stop is descriptive for these six."
+  },
+  "link_audit": {
+    "sha256": "d19681eda91f73379c9bc79f0ac97e7d15025c072c2b705740cac8d4ebea1c17",
+    "counts": [
+      6,
+      4,
+      4
+    ],
+    "controls": [
+      2,
+      3,
+      2
+    ],
+    "radius_native_px": 15,
+    "erosion_radius_native_px": 8,
+    "rule": "Within the designated box, require a majority in each of two 31x31 windows on the same 8-connected component after erosion by a radius-8 ellipse. Each spill control allows at most 10 percent raw coverage. Locations picked after inspecting previous results and fixed before A03.8. Development checks only."
+  }
+}

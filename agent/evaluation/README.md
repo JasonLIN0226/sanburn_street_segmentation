@@ -4,6 +4,8 @@
 
 [A03.1 续接试验](continuation.md)单独登记为 `ny2-a03-ws`。原来的三版证据、费用和矩阵保持冻结。各版顺序见[版本索引](versions.json)。
 
+[Boston 补边与出口复核](context-finish.md)记录 A03.8.1 在本次三张在线首稿上增加的本地几何检查，按新增区域分析接通和画过头的风险。[本地方案](trials/boston-a0381.json) · [配对结果](reports/boston-a0381.json)
+
 [Boston 路口与缺线](context-links.md)比较 A03.8 的三张在线首稿与存档、A03.6.1、A03.7.3。单列 14 处连接、7 处留白和原有线头检查。可核对[事先登记的定位文件摘要](trials/boston-a038.json)及[各阶段检查和模型用量](reports/boston-a038.json)。
 
 [Boston 原图追线实验](printed-banks.md)比较真实取景、首稿、费用和逐侧贴线情况。保留 [A03.7 单图试跑](reports/boston-a037.json)、[A03.7.1 三张在线首稿](reports/boston-a0371.json)、[A03.7.2 三张在线首稿](reports/boston-a0372.json) 和 [A03.7.3 线头检查与三张新首稿](reports/boston-a0373.json)。12 段沿线抽查和 6 个低墨迹区在 A03.7 前锁定，16 个终点则在 A03.7.3 前锁定，均用于开发。它们独立于矩阵的放行标准。

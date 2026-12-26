@@ -107,7 +107,7 @@ def _sheet_edge(view, positions, offsets, depth):
     return False
 
 
-def _supported_exit(gray, points, side, road, plan):
+def _supported_exit(gray, points, side, road, plan, *, brackets=False, anchors=None):
     """Verify a proposed corridor against its ink, an unobstructed gap and a local sheet cut."""
     a, b, c, d, e, f = points
     legs = np.array([b - a, e - f])
@@ -128,6 +128,8 @@ def _supported_exit(gray, points, side, road, plan):
     # At a corner the opposite bank may only have a short solid return.
     # Only the longer approach can support a gap of that size.
     short_return = max(gaps) <= 1.6 * width and max(lengths) >= width
+    if anchors is not None and min(lengths) >= 0.1 * width and max(lengths) >= 1.5 * width:
+        short_return |= max(gaps) <= 2 * width
     if max(gaps) > 5 * width or (not short_return and np.any(gaps > 3 * lengths)):
         return False
     axis = 0 if side in ("west", "east") else 1
@@ -141,7 +143,7 @@ def _supported_exit(gray, points, side, road, plan):
     depth = min(abs(b[axis] - border), abs(e[axis] - border))
     off = np.abs(points[2:4, axis] - border)
     frame = _frame(view, c[1 - axis], d[1 - axis], depth)
-    flanked = _flanked(plan.roads, road.id, side, axis, points[2:4], width)
+    flanked = brackets or _flanked(plan.roads, road.id, side, axis, points[2:4], width)
     if max(gaps) > 2.5 * width and not flanked:
         return False
     near_edge = _sheet_edge(view, points[2:4, 1 - axis], off, depth)
@@ -157,7 +159,8 @@ def _supported_exit(gray, points, side, road, plan):
             if min(off) < frame - 12 or max(off) > frame + min(64, max(20, 0.23 * width)):
                 return False
     radius = min(12, max(3, road.radius))
-    if min(ink_support(gray, a, b, radius, 145), ink_support(gray, e, f, radius, 145)) < 0.75:
+    p, q, r, s = (a, b, e, f) if anchors is None else anchors
+    if min(ink_support(gray, p, q, radius, 145), ink_support(gray, r, s, radius, 145)) < 0.75:
         return False
     if ink_support(gray, b, e, 3, 145) > 0.35:
         return False  # A transverse line across the mouth can mark a stop.
