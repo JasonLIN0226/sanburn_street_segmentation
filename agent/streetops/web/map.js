@@ -65,6 +65,7 @@ export class MapView {
     this.loading = false
     this.failed = false
     this.focused = null
+    this.showInferences = false
     this.job = null
     this.strokes = []
     this.pointer = null
@@ -351,7 +352,26 @@ export class MapView {
     }
     ctx.restore()
     this.markers = []
-    if (this.pins && mode === "overlay" && this.tool === "move" && this.rev === this.job.revision) {
+    const inspect = mode === "overlay" && this.tool === "move" && this.rev === this.job.revision
+    if (inspect && this.showInferences && this.rev === 1 && !this.comparing && !this.strokes.length) {
+      // Review annotation on the display only. Keep the mask layer and all exports unchanged.
+      ctx.save()
+      ctx.beginPath()
+      for (const road of this.job.candidate.roads) {
+        for (const span of road.inferences || []) {
+          ctx.moveTo(...this.screen(...span.from))
+          ctx.lineTo(...this.screen(...span.to))
+        }
+      }
+      ctx.setLineDash([7, 5])
+      ctx.lineWidth = 4
+      ctx.strokeStyle = "#ffffff"
+      ctx.stroke()
+      ctx.lineWidth = 2
+      ctx.strokeStyle = "#be185d"
+      ctx.stroke()
+      ctx.restore()
+    } else if (inspect && this.pins) {
       this.job.candidate.alerts.forEach((a, i) => {
         if (!a.box) return
         const [a0, a1, a2, a3] = a.box

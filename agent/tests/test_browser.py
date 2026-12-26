@@ -31,6 +31,30 @@ def local_web(tmp_path, request, scan, inventory, make_alternative):
         from streetops.store import Store
 
         job = make_alternative(Store(Settings(cfg.data, live=True)), scan, inventory)
+    elif getattr(request, "param", None) == "context":
+        import hashlib
+        import json
+        from io import BytesIO
+
+        from streetops.artifacts import submit
+
+        road = inventory["roads"][0]
+        road["polygon"][1:1] = [[60, 40], [120, 40]]
+        road["fixed_edges"] = [1, 3, 5]
+        road["inferred_edges"] = [dict(index=1, via="junction")]
+        replay = json.dumps(
+            dict(source_sha256=hashlib.sha256(scan).hexdigest(), inventory=inventory)
+        ).encode()
+        job = submit(
+            app.state.store,
+            BytesIO(scan),
+            "Synthetic crossing",
+            "replay",
+            "fixture",
+            "ui-2",
+            replay=replay,
+        )
+        assert run_one(app.state.store, job) == "review"
     else:
         job = example(app.state.store, "fixture", "ui-1")
         assert run_one(app.state.store, job) == "review"
@@ -262,3 +286,48 @@ def test_boundary_comparison_is_explicit(local_web):
             assert not errors and store.ledger()["requests"] == 0
         finally:
             browser.close()
+
+
+@pytest.mark.parametrize("local_web", ["context"], indirect=True)
+def test_show_inferred_spans_only_in_draft_overlay(local_web):
+    from playwright.sync_api import expect, sync_playwright
+
+    url, store, job = local_web
+    before = store.revision(job)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(
+            channel=os.getenv("STREETOPS_BROWSER_CHANNEL", "chrome"), headless=True
+        )
+        try:
+            page = browser.new_page(viewport=dict(width=1280, height=880))
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(url)
+            ui = page.locator
+            expect(ui("#nroads")).to_have_text("1")
+            expect(ui("#mapState")).to_have_text("Preview")
+            ui("#sheet-details > summary").click()
+            ui('[data-tab="roads"]').click()
+            expect(ui(".road")).to_contain_text("Inferred · junction")
+            expect(ui("#inferred")).not_to_be_checked()
+            magenta = """() => {
+                const c=document.querySelector('#map')
+                const p=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+                for(let i=0;i<p.length;i+=4)
+                    if(p[i]===190 && p[i+1]===24 && p[i+2]===93) return true
+                return false
+            }"""
+            assert not page.evaluate(magenta)
+            ui("#inferred").check()
+            page.wait_for_function(magenta, timeout=3000)
+            ui("#inferred").blur()
+            page.keyboard.down("Space")
+            page.wait_for_function("() => !(" + magenta + ")()", timeout=3000)
+            page.keyboard.up("Space")
+            page.wait_for_function(magenta, timeout=3000)
+            ui("#back-checks").click()
+            page.wait_for_function("() => !(" + magenta + ")()", timeout=3000)
+            assert not errors
+        finally:
+            browser.close()
+    assert before == store.revision(job)

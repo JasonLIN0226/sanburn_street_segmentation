@@ -1,0 +1,79 @@
+{
+  "id": "boston-a038",
+  "name": "A03.8",
+  "workflow": "132230d977b43ac5d2255fc260c4f83dfbecbf37d27e6249b7d08d72dd63f089",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "mode": "initial",
+  "route": "compact",
+  "transport": "websocket",
+  "surface": true,
+  "prompt_sha256": "85df32a5257d9a2664281d32c48a52269aed502380b967c0ae71255ed816a5ab",
+  "sample": [
+    "13L",
+    "13R",
+    "14R"
+  ],
+  "scope": "Three fresh initial drafts. Retain the same assisted reference, printed-bank probes, endpoint probes and low-ink windows. No prompts, replies, labels or measurements from prior runs supplied to inference.",
+  "baseline": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+  "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+  "goal": "Follow printed banks first and infer the missing spans of supported junctions, single-sided frontages and mapped sheet exits. Check local connectivity and spill separately from bank adherence and free ends.",
+  "cap_usd_per_sheet": 1.4,
+  "max_rounds": 5,
+  "max_crops_per_round": 4,
+  "small_sheet_prompt_sha256": "07252c8f1e285cdb79c4768cded029fffbf0d1d377a7168d8cff8992adecd01c",
+  "previous": "a08c95b0269af781e6556e2dc6c7345e4884b55ff547803eeae638575e135c11",
+  "strategy": "New job for every input. Native source only. No previous replies or human references supplied to the model.",
+  "expansion": "One fresh job per sheet, sequentially. Check spend and export after each. Stop on an incomplete job or unsettled charge. Report every submission.",
+  "live_sample": [
+    "13L",
+    "13R",
+    "14R"
+  ],
+  "parents": {},
+  "order": [
+    "14R",
+    "13R",
+    "13L"
+  ],
+  "line_audit": {
+    "samples_per_stroke": 101,
+    "strokes_per_sheet": 4,
+    "normal_offset_native_px": 15,
+    "rule": "Street on the marked side of the visible stroke, no street on the opposite side. Micro samples within each stroke. Macro average over strokes. Six low-ink regions beyond tips or in an open junction measured separately as occupancy only. Locations selected on inspected development sheets before this trial, not independent ground truth.",
+    "probes_sha256": "0c0e262b3db6457c8801e894d7825aed32f5620f80d19cd5699bc4775a8e5566",
+    "windows_sha256": "eb89194e6520956076b688d59e96c5331cdd8220b487950ba1ef15d56521ed35"
+  },
+  "tip_audit": {
+    "sha256": "7b87adac82801ebe07f39f453db85359807fd3d449bcd2bf39d826270796c20d",
+    "counts": [
+      6,
+      6,
+      4
+    ],
+    "along_native_px": 15,
+    "inward_native_px": [
+      4,
+      6,
+      8
+    ],
+    "rule": "At 15 native pixels before and beyond each marked free tip, check the majority of three mask samples taken 4, 6 and 8 px inwards. Require street before, and no street beyond. Keep missed and overshot ends. Selected after A03.7.2 and frozen before A03.7.3. Development checks only.",
+    "interpretation": "Retain all 16 historic stops for comparability. Also separate 10 presumed free tips from six approach tips on proposed sheet exits (last four on 13L and first two on 14R). A stop is descriptive for these six."
+  },
+  "link_audit": {
+    "sha256": "d19681eda91f73379c9bc79f0ac97e7d15025c072c2b705740cac8d4ebea1c17",
+    "counts": [
+      6,
+      4,
+      4
+    ],
+    "controls": [
+      2,
+      3,
+      2
+    ],
+    "radius_native_px": 15,
+    "erosion_radius_native_px": 8,
+    "rule": "Within the designated box, require a majority in each of two 31x31 windows on the same 8-connected component after erosion by a radius-8 ellipse. Each spill control allows at most 10 percent raw coverage. Locations picked after inspecting previous results and fixed before A03.8. Development checks only."
+  }
+}

@@ -109,7 +109,7 @@ def _rays(gray, banks, road, others):
     return side, endpoints
 
 
-def _clear(gray, quad, others, *, inspect_cap=False):
+def _clear(gray, quad, others, *, inspect_cap=False, local_paper=False):
     """Exclude any mapped overlap or substantial print across the open margin."""
     # Reject contact with a different street or exclusion in the projected area.
     # Inset the interior ink test to avoid the tip strokes and the frame.
@@ -129,7 +129,12 @@ def _clear(gray, quad, others, *, inspect_cap=False):
     roi = np.zeros((h, w), np.uint8)
     cv2.fillConvexPoly(roi, q - offset, 1)
     pixels = patch[roi != 0]
-    if pixels.size == 0 or np.std(pixels) > 15 or np.mean(pixels < 145) > 0.01:
+    if pixels.size == 0 or np.std(pixels) > 15:
+        return False
+    # Dark paper near a binding can put many background pixels below an
+    # absolute cutoff. Check contrast to that paper as well as thin barriers.
+    cutoff = min(145, float(np.median(pixels)) - 30) if local_paper else 145
+    if np.mean(pixels < cutoff) > 0.01:
         return False
     # A thin transverse fence or line can cover very little total area.
     ink = np.uint8(patch < min(145, float(np.median(pixels)) - 30)) & roi

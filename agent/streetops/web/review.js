@@ -87,6 +87,10 @@ export function selectCheck(index, scroll = false) {
   })
 }
 export function renderInspector(job, tab, view, acks, canReview, changed) {
+  if (view.showInferences) {
+    view.showInferences = false
+    view.draw()
+  }
   const c = job.candidate
   const out = $("#contents")
   const frozen = job.state !== "review" || !canReview
@@ -181,6 +185,8 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
     )
     $$("[data-focus]").forEach((el) => (el.onclick = () => view.onFocus(c.alerts[el.dataset.focus])))
   } else if (tab === "roads" && c) {
+    const canInspect = job.revision === 1 && c.roads.some((r) => r.inferences?.length)
+    const names = { junction: "junction", width: "missing side", frame: "sheet exit" }
     out.innerHTML =
       '<div class="intro"><h3>Road inventory</h3><span>' +
       c.roads.length +
@@ -189,6 +195,9 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
         ? "Original evidence. The saved brush changes are in the mask."
         : "Select a road to inspect the source geometry, exits and continuity.") +
       "</p>" +
+      (canInspect
+        ? '<label class="ack inferred"><input type="checkbox" id="inferred">Show inferred spans in overlay</label>'
+        : "") +
       c.roads
         .map(
           (r, i) =>
@@ -202,12 +211,25 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
             "</p><p>" +
             esc(r.continuation) +
             "</p>" +
+            (r.inferences?.length
+              ? "<p>Inferred · " + [...new Set(r.inferences.map((s) => names[s.via]))].join(", ") + "</p>"
+              : "") +
             (r.exits.length
               ? "<ul>" + r.exits.map((x) => "<li>" + esc(x.evidence) + "</li>").join("") + "</ul>"
               : "") +
             "</div>",
         )
         .join("")
+    if (canInspect) {
+      $("#inferred").onchange = (event) => {
+        view.showInferences = event.target.checked
+        if (view.showInferences) {
+          view.setTool("move")
+          view.setMode("overlay")
+        }
+        view.draw()
+      }
+    }
     $$("[data-road]").forEach(
       (b) =>
         (b.onclick = () => {

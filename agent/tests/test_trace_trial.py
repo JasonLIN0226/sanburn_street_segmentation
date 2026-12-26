@@ -44,7 +44,8 @@ def test_printed_banks_pilot_keeps_the_regression_and_excludes_unrun_sheets():
 
 
 @pytest.mark.parametrize(
-    ("trial", "previous"), [("a0371", "a037"), ("a0372", "a0371"), ("a0373", "a0372")]
+    ("trial", "previous"),
+    [("a0371", "a037"), ("a0372", "a0371"), ("a0373", "a0372"), ("a038", "a0373")],
 )
 def test_fresh_three_sheet_probes_are_separate_from_reference_agreement(trial, previous):
     from statistics import mean

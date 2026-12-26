@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, StringConstraints, model_validator
 
 from .masks import validate_size
 
@@ -41,6 +42,14 @@ class Exit(Model):
     endpoints: Annotated[list[Point], Field(min_length=2, max_length=2)] | None
 
 
+Basis = Literal["junction", "width", "frame"]
+
+
+class InferredEdge(Model):
+    index: int = Field(ge=0, le=383)
+    via: Basis
+
+
 class Road(Model):
     id: Id
     name: Text
@@ -51,6 +60,40 @@ class Road(Model):
     exits: list[Exit] = Field(max_length=48)
     radius: Radius
     fixed_edges: list[int] = Field(max_length=384)
+    # Keep this off the legacy model tool schema. Key by directed coordinates
+    # so splicing printed points or rotating a ring cannot relabel its edges.
+    _inferred: dict[tuple, Basis] = PrivateAttr(default_factory=dict)
+
+    def edge(self, i):
+        return tuple(self.polygon[i]), tuple(self.polygon[(i + 1) % len(self.polygon)])
+
+    def attach_inferences(self, edges):
+        if not isinstance(edges, list) or len(edges) > len(self.fixed_edges):
+            raise ValueError("Invalid inferred edges")
+        if not edges:
+            return
+        fixed = set(self.fixed_edges)
+        counts = Counter(self.edge(i) for i in fixed if 0 <= i < len(self.polygon))
+        for item in edges:
+            tag = InferredEdge.model_validate(item)
+            i = tag.index
+            if (
+                i not in fixed
+                or i >= len(self.polygon)
+                or counts[self.edge(i)] != 1
+                or self.edge(i) in self._inferred
+            ):
+                raise ValueError("An inferred edge needs a distinct fixed start")
+            self._inferred[self.edge(i)] = tag.via
+
+    def inferences(self):
+        if not self._inferred:
+            return {}
+        return {
+            i: self._inferred[self.edge(i)]
+            for i in sorted(self.fixed_edges)
+            if self.edge(i) in self._inferred
+        }
 
 
 class Exclusion(Model):
@@ -310,6 +353,9 @@ def check_plan(plan: Plan, notes: list[Observation], size: tuple[int, int]) -> d
         if issue.box:
             validate_box(issue.box, size)
     inventory = plan.model_dump(exclude={"aliases", "dismissed"})
+    for road, item in zip(plan.roads, inventory["roads"], strict=True):
+        if spans := road.inferences():
+            item["inferred_edges"] = [dict(index=i, via=via) for i, via in spans.items()]
     inventory["unresolved"].extend(i.model_dump() for i in plan.dismissed)
     inventory["tiles"] = {
         n.tile_id: dict(
@@ -334,10 +380,13 @@ def load_inventory(data, size):
         if "id" not in issue and "road_id" in issue and "type" in issue:
             issue["id"] = f"{issue.pop('road_id')}-{issue.pop('type')}-{index}"
         issues.append(issue)
-    roads = [
-        dict(r, exits=[{"side": None, "endpoints": None, **exit} for exit in r["exits"]])
-        for r in data["roads"]
-    ]
+    roads = []
+    for r in data["roads"]:
+        row = dict(r, exits=[{"side": None, "endpoints": None, **exit} for exit in r["exits"]])
+        inferred = row.pop("inferred_edges", [])
+        road = Road.model_validate(row)
+        road.attach_inferences(inferred)
+        roads.append(road)
     plan = Plan.model_validate(
         dict(
             roads=roads,

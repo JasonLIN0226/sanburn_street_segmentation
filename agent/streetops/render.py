@@ -182,6 +182,16 @@ def render(
             {key: road[key] for key in ("id", "name", "evidence", "continuation", "exits")}
             | {"box": padded_box(road["polygon"], image.size, 48)}
         )
+        if tags := road.get("inferred_edges"):
+            ring = road["polygon"]
+            roads[-1]["inferences"] = [
+                {
+                    "via": tag["via"],
+                    "from": ring[tag["index"]],
+                    "to": ring[(tag["index"] + 1) % len(ring)],
+                }
+                for tag in tags
+            ]
     junctions = possible_junction_gaps(mask, gray, inventory["roads"], inventory["exclusions"])
     for item in inventory["exclusions"]:
         check()

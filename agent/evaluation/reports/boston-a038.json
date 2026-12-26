@@ -1,0 +1,1536 @@
+{
+  "trial": {
+    "id": "boston-a038",
+    "name": "A03.8",
+    "workflow": "132230d977b43ac5d2255fc260c4f83dfbecbf37d27e6249b7d08d72dd63f089",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "mode": "initial",
+    "route": "compact",
+    "transport": "websocket",
+    "surface": true,
+    "prompt_sha256": "85df32a5257d9a2664281d32c48a52269aed502380b967c0ae71255ed816a5ab",
+    "sample": [
+      "13L",
+      "13R",
+      "14R"
+    ],
+    "scope": "Three fresh initial drafts. Retain the same assisted reference, printed-bank probes, endpoint probes and low-ink windows. No prompts, replies, labels or measurements from prior runs supplied to inference.",
+    "baseline": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+    "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+    "goal": "Follow printed banks first and infer the missing spans of supported junctions, single-sided frontages and mapped sheet exits. Check local connectivity and spill separately from bank adherence and free ends.",
+    "cap_usd_per_sheet": 1.4,
+    "max_rounds": 5,
+    "max_crops_per_round": 4,
+    "small_sheet_prompt_sha256": "07252c8f1e285cdb79c4768cded029fffbf0d1d377a7168d8cff8992adecd01c",
+    "previous": "a08c95b0269af781e6556e2dc6c7345e4884b55ff547803eeae638575e135c11",
+    "strategy": "New job for every input. Native source only. No previous replies or human references supplied to the model.",
+    "expansion": "One fresh job per sheet, sequentially. Check spend and export after each. Stop on an incomplete job or unsettled charge. Report every submission.",
+    "live_sample": [
+      "13L",
+      "13R",
+      "14R"
+    ],
+    "parents": {},
+    "order": [
+      "14R",
+      "13R",
+      "13L"
+    ],
+    "line_audit": {
+      "samples_per_stroke": 101,
+      "strokes_per_sheet": 4,
+      "normal_offset_native_px": 15,
+      "rule": "Street on the marked side of the visible stroke, no street on the opposite side. Micro samples within each stroke. Macro average over strokes. Six low-ink regions beyond tips or in an open junction measured separately as occupancy only. Locations selected on inspected development sheets before this trial, not independent ground truth.",
+      "probes_sha256": "0c0e262b3db6457c8801e894d7825aed32f5620f80d19cd5699bc4775a8e5566",
+      "windows_sha256": "eb89194e6520956076b688d59e96c5331cdd8220b487950ba1ef15d56521ed35"
+    },
+    "tip_audit": {
+      "sha256": "7b87adac82801ebe07f39f453db85359807fd3d449bcd2bf39d826270796c20d",
+      "counts": [
+        6,
+        6,
+        4
+      ],
+      "along_native_px": 15,
+      "inward_native_px": [
+        4,
+        6,
+        8
+      ],
+      "rule": "At 15 native pixels before and beyond each marked free tip, check the majority of three mask samples taken 4, 6 and 8 px inwards. Require street before, and no street beyond. Keep missed and overshot ends. Selected after A03.7.2 and frozen before A03.7.3. Development checks only.",
+      "interpretation": "Retain all 16 historic stops for comparability. Also separate 10 presumed free tips from six approach tips on proposed sheet exits (last four on 13L and first two on 14R). A stop is descriptive for these six."
+    },
+    "link_audit": {
+      "sha256": "d19681eda91f73379c9bc79f0ac97e7d15025c072c2b705740cac8d4ebea1c17",
+      "counts": [
+        6,
+        4,
+        4
+      ],
+      "controls": [
+        2,
+        3,
+        2
+      ],
+      "radius_native_px": 15,
+      "erosion_radius_native_px": 8,
+      "rule": "Within the designated box, require a majority in each of two 31x31 windows on the same 8-connected component after erosion by a radius-8 ellipse. Each spill control allows at most 10 percent raw coverage. Locations picked after inspecting previous results and fixed before A03.8. Development checks only."
+    }
+  },
+  "type": "One paid initial job per development sheet. All three started from the original scans. Compare unedited first drafts.",
+  "pricing": "Identical project token rates on all receipts. Times sum queue to verified draft for agent versions and execution without separate setup for the archive.",
+  "limits": [
+    "The reconstructed review at width 1200 inherits parts of the archive. All reference metrics are approximate agreement.",
+    "The bank samples and local link tests are development checks on inspected streets. Endpoints on a proposed exit may legitimately continue.",
+    "Local connectivity can pass along the wrong route. Spill windows cover only selected open areas. Adjacent stroke samples are correlated.",
+    "Proximity to dark ink includes text and unrelated marks. Inference counts are tagged polygon spans, which may overlap."
+  ],
+  "sheets": {
+    "13L": {
+      "Archive": {
+        "calls": 12,
+        "crops": 19,
+        "detail_rounds": 5,
+        "usd": 0.405017,
+        "seconds": 377.4086722499924,
+        "iou": 0.9503271616594768,
+        "bf15": 0.9739845590719419,
+        "precision": 0.958675714214378,
+        "recall": 0.9909196050506113,
+        "tp": 518355,
+        "fp": 22344,
+        "fn": 4750,
+        "large_px": 11858,
+        "extra_patch_px": 11858,
+        "miss_patch_px": 0,
+        "probes_correct": [
+          101,
+          1,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          1.0,
+          1.0
+        ],
+        "proximity": {
+          "boundary_samples": 117215,
+          "within15": 105802,
+          "fraction": 0.9026319157104467,
+          "beyond100": 1672
+        }
+      },
+      "A03.6.1": {
+        "calls": 9,
+        "crops": 15,
+        "detail_rounds": 4,
+        "usd": 0.4115585,
+        "seconds": 247.275,
+        "iou": 0.9169876845853032,
+        "bf15": 0.8904734158884099,
+        "precision": 0.9523560556550071,
+        "recall": 0.9610766480916834,
+        "tp": 502744,
+        "fp": 25151,
+        "fn": 20361,
+        "large_px": 27048,
+        "extra_patch_px": 18151,
+        "miss_patch_px": 8897,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          1.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 140206,
+          "within15": 130600,
+          "fraction": 0.9314865269674621,
+          "beyond100": 1618
+        }
+      },
+      "A03.7.3": {
+        "calls": 9,
+        "crops": 20,
+        "detail_rounds": 5,
+        "usd": 0.3049207,
+        "seconds": 174.906,
+        "iou": 0.8626359416137165,
+        "bf15": 0.8222944164262194,
+        "precision": 0.969977697718305,
+        "recall": 0.8863000735989907,
+        "tp": 463628,
+        "fp": 14350,
+        "fn": 59477,
+        "large_px": 56249,
+        "extra_patch_px": 8514,
+        "miss_patch_px": 47735,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 137322,
+          "within15": 130805,
+          "fraction": 0.952542200084473,
+          "beyond100": 157
+        }
+      },
+      "A03.8": {
+        "calls": 9,
+        "crops": 16,
+        "detail_rounds": 4,
+        "usd": 0.4283174,
+        "seconds": 273.063,
+        "iou": 0.8926104257339484,
+        "bf15": 0.8749788616316931,
+        "precision": 0.973679712173998,
+        "recall": 0.9146806090555434,
+        "tp": 478474,
+        "fp": 12934,
+        "fn": 44631,
+        "large_px": 40214,
+        "extra_patch_px": 7054,
+        "miss_patch_px": 33160,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 141831,
+          "within15": 135658,
+          "fraction": 0.956476369764015,
+          "beyond100": 209
+        },
+        "audit": {
+          "new_paid_calls": 9,
+          "checkpoint_reuses": 0,
+          "attempts": 1,
+          "verified_export": true,
+          "details": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "detail_area_median": 728050.0,
+          "events": {
+            "tool_rejected": 1,
+            "margin_reviews": 0,
+            "bank_alignments": 0,
+            "bank_retraces": 0,
+            "extensions_held": 0,
+            "zero_edges_removed": 2
+          },
+          "tokens": {
+            "input_tokens": 463207,
+            "cached_tokens": 391619,
+            "output_tokens": 21079
+          },
+          "bank_passes": [
+            {
+              "changed": 0,
+              "checked": 290
+            }
+          ],
+          "print_checks": [
+            {
+              "paired_strokes": 0,
+              "staggered_caps": 0,
+              "stopped_at_ink": 0
+            }
+          ],
+          "inferred_edges": {
+            "junction": 113,
+            "width": 5,
+            "frame": 4
+          },
+          "pre_render": {
+            "fresh_submission": {
+              "iou": 0.8921579516341611,
+              "f1": 0.8759663158379414,
+              "examined": 404,
+              "links": [
+                true,
+                true,
+                false,
+                false,
+                false,
+                false
+              ],
+              "controls": [
+                true,
+                true
+              ]
+            },
+            "fresh_refinement": {
+              "iou": 0.8921579516341611,
+              "f1": 0.8759663158379414,
+              "examined": 404,
+              "links": [
+                true,
+                true,
+                false,
+                false,
+                false,
+                false
+              ],
+              "controls": [
+                true,
+                true
+              ]
+            },
+            "fresh_checked_polygons": {
+              "iou": 0.8921579516341611,
+              "f1": 0.8759663158379414,
+              "examined": 404,
+              "links": [
+                true,
+                true,
+                false,
+                false,
+                false,
+                false
+              ],
+              "controls": [
+                true,
+                true
+              ]
+            },
+            "fresh_render": {
+              "iou": 0.8926104257339484,
+              "f1": 0.8749788616316931,
+              "examined": 404,
+              "links": [
+                true,
+                true,
+                false,
+                false,
+                false,
+                false
+              ],
+              "controls": [
+                true,
+                true
+              ]
+            }
+          }
+        }
+      }
+    },
+    "13R": {
+      "Archive": {
+        "calls": 11,
+        "crops": 16,
+        "detail_rounds": 4,
+        "usd": 0.3515444,
+        "seconds": 316.0808159169974,
+        "iou": 0.9610515994786993,
+        "bf15": 0.9989756094888769,
+        "precision": 0.974369526038271,
+        "recall": 0.9859772525449154,
+        "tp": 393048,
+        "fp": 10339,
+        "fn": 5590,
+        "large_px": 0,
+        "extra_patch_px": 0,
+        "miss_patch_px": 0,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 85153,
+          "within15": 82508,
+          "fraction": 0.9689382640658579,
+          "beyond100": 9
+        }
+      },
+      "A03.6.1": {
+        "calls": 7,
+        "crops": 7,
+        "detail_rounds": 2,
+        "usd": 0.3235982,
+        "seconds": 194.765,
+        "iou": 0.9404531092042996,
+        "bf15": 0.9142914824206686,
+        "precision": 0.9725069944549375,
+        "recall": 0.9661397056979013,
+        "tp": 385140,
+        "fp": 10888,
+        "fn": 13498,
+        "large_px": 6983,
+        "extra_patch_px": 2141,
+        "miss_patch_px": 4842,
+        "probes_correct": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 107909,
+          "within15": 105320,
+          "fraction": 0.9760075619271794,
+          "beyond100": 10
+        }
+      },
+      "A03.7.3": {
+        "calls": 9,
+        "crops": 20,
+        "detail_rounds": 5,
+        "usd": 0.3244699,
+        "seconds": 173.636,
+        "iou": 0.9388019396186986,
+        "bf15": 0.920162404975812,
+        "precision": 0.9768495951039867,
+        "recall": 0.9601643596445898,
+        "tp": 382758,
+        "fp": 9071,
+        "fn": 15880,
+        "large_px": 7517,
+        "extra_patch_px": 828,
+        "miss_patch_px": 6689,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 112041,
+          "within15": 108146,
+          "fraction": 0.9652359404146696,
+          "beyond100": 10
+        }
+      },
+      "A03.8": {
+        "calls": 9,
+        "crops": 20,
+        "detail_rounds": 5,
+        "usd": 0.3195511,
+        "seconds": 165.706,
+        "iou": 0.9046741386874374,
+        "bf15": 0.9093145536311155,
+        "precision": 0.975235805437396,
+        "recall": 0.9259453438959657,
+        "tp": 369117,
+        "fp": 9373,
+        "fn": 29521,
+        "large_px": 21062,
+        "extra_patch_px": 621,
+        "miss_patch_px": 20441,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 108591,
+          "within15": 103358,
+          "fraction": 0.9518100026705713,
+          "beyond100": 12
+        },
+        "audit": {
+          "new_paid_calls": 9,
+          "checkpoint_reuses": 0,
+          "attempts": 1,
+          "verified_export": true,
+          "details": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "detail_area_median": 503400.0,
+          "events": {
+            "tool_rejected": 0,
+            "margin_reviews": 0,
+            "bank_alignments": 0,
+            "bank_retraces": 0,
+            "extensions_held": 0,
+            "zero_edges_removed": 2
+          },
+          "tokens": {
+            "input_tokens": 448219,
+            "cached_tokens": 380806,
+            "output_tokens": 11354
+          },
+          "bank_passes": [
+            {
+              "changed": 0,
+              "checked": 202
+            }
+          ],
+          "print_checks": [
+            {
+              "paired_strokes": 0,
+              "staggered_caps": 0,
+              "stopped_at_ink": 0
+            }
+          ],
+          "inferred_edges": {
+            "junction": 96,
+            "width": 0,
+            "frame": 0
+          },
+          "pre_render": {
+            "fresh_submission": {
+              "iou": 0.903427950306028,
+              "f1": 0.8937977603887801,
+              "examined": 404,
+              "links": [
+                false,
+                true,
+                false,
+                true
+              ],
+              "controls": [
+                true,
+                true,
+                true
+              ]
+            },
+            "fresh_refinement": {
+              "iou": 0.903427950306028,
+              "f1": 0.8937977603887801,
+              "examined": 404,
+              "links": [
+                false,
+                true,
+                false,
+                true
+              ],
+              "controls": [
+                true,
+                true,
+                true
+              ]
+            },
+            "fresh_checked_polygons": {
+              "iou": 0.903427950306028,
+              "f1": 0.8937977603887801,
+              "examined": 404,
+              "links": [
+                false,
+                true,
+                false,
+                true
+              ],
+              "controls": [
+                true,
+                true,
+                true
+              ]
+            },
+            "fresh_render": {
+              "iou": 0.9046741386874374,
+              "f1": 0.9093145536311155,
+              "examined": 404,
+              "links": [
+                false,
+                true,
+                false,
+                true
+              ],
+              "controls": [
+                true,
+                true,
+                true
+              ]
+            }
+          }
+        }
+      }
+    },
+    "14R": {
+      "Archive": {
+        "calls": 11,
+        "crops": 20,
+        "detail_rounds": 5,
+        "usd": 0.3270768,
+        "seconds": 299.96173475001706,
+        "iou": 0.9357367503673842,
+        "bf15": 0.9838494879614125,
+        "precision": 0.9640594906912048,
+        "recall": 0.9695594704965574,
+        "tp": 540606,
+        "fp": 20154,
+        "fn": 16973,
+        "large_px": 8687,
+        "extra_patch_px": 91,
+        "miss_patch_px": 8596,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.49466666666666664
+        ],
+        "proximity": {
+          "boundary_samples": 152006,
+          "within15": 145089,
+          "fraction": 0.9544952172940542,
+          "beyond100": 1133
+        }
+      },
+      "A03.6.1": {
+        "calls": 7,
+        "crops": 11,
+        "detail_rounds": 3,
+        "usd": 0.317353,
+        "seconds": 160.844,
+        "iou": 0.9239124640841038,
+        "bf15": 0.9251498126956238,
+        "precision": 0.9572638761457675,
+        "recall": 0.9636607547988716,
+        "tp": 537317,
+        "fp": 23988,
+        "fn": 20262,
+        "large_px": 12049,
+        "extra_patch_px": 8473,
+        "miss_patch_px": 3576,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          1.0
+        ],
+        "proximity": {
+          "boundary_samples": 177775,
+          "within15": 171651,
+          "fraction": 0.9655519617494024,
+          "beyond100": 204
+        }
+      },
+      "A03.7.3": {
+        "calls": 9,
+        "crops": 20,
+        "detail_rounds": 5,
+        "usd": 0.3330415,
+        "seconds": 185.486,
+        "iou": 0.8768667860105663,
+        "bf15": 0.8979756908359826,
+        "precision": 0.9709980118669111,
+        "recall": 0.9004499810789144,
+        "tp": 502072,
+        "fp": 14996,
+        "fn": 55507,
+        "large_px": 41301,
+        "extra_patch_px": 3248,
+        "miss_patch_px": 38053,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 192810,
+          "within15": 185821,
+          "fraction": 0.963751880089207,
+          "beyond100": 98
+        }
+      },
+      "A03.8": {
+        "calls": 8,
+        "crops": 16,
+        "detail_rounds": 4,
+        "usd": 0.3538843,
+        "seconds": 211.892,
+        "iou": 0.8862447125176249,
+        "bf15": 0.8885777516274063,
+        "precision": 0.9678885652798795,
+        "recall": 0.9130921358229058,
+        "tp": 509121,
+        "fp": 16891,
+        "fn": 48458,
+        "large_px": 34562,
+        "extra_patch_px": 3341,
+        "miss_patch_px": 31221,
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "proximity": {
+          "boundary_samples": 194760,
+          "within15": 185023,
+          "fraction": 0.950005134524543,
+          "beyond100": 633
+        },
+        "audit": {
+          "new_paid_calls": 8,
+          "checkpoint_reuses": 0,
+          "attempts": 1,
+          "verified_export": true,
+          "details": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "detail_area_median": 537275.0,
+          "events": {
+            "tool_rejected": 0,
+            "margin_reviews": 0,
+            "bank_alignments": 0,
+            "bank_retraces": 1,
+            "extensions_held": 0,
+            "zero_edges_removed": 0
+          },
+          "tokens": {
+            "input_tokens": 390640,
+            "cached_tokens": 323483,
+            "output_tokens": 15418
+          },
+          "bank_passes": [
+            {
+              "changed": 0,
+              "checked": 243
+            }
+          ],
+          "print_checks": [
+            {
+              "paired_strokes": 1,
+              "staggered_caps": 0,
+              "stopped_at_ink": 0
+            }
+          ],
+          "inferred_edges": {
+            "junction": 197,
+            "width": 6,
+            "frame": 1
+          },
+          "pre_render": {
+            "fresh_submission": {
+              "iou": 0.8861620179497725,
+              "f1": 0.8851782074864154,
+              "examined": 404,
+              "links": [
+                true,
+                true,
+                true,
+                false
+              ],
+              "controls": [
+                true,
+                true
+              ]
+            },
+            "fresh_refinement": {
+              "iou": 0.8861620179497725,
+              "f1": 0.8851782074864154,
+              "examined": 404,
+              "links": [
+                true,
+                true,
+                true,
+                false
+              ],
+              "controls": [
+                true,
+                true
+              ]
+            },
+            "fresh_checked_polygons": {
+              "iou": 0.8857448092145409,
+              "f1": 0.8849606789484641,
+              "examined": 404,
+              "links": [
+                true,
+                true,
+                true,
+                false
+              ],
+              "controls": [
+                true,
+                true
+              ]
+            },
+            "fresh_render": {
+              "iou": 0.8862447125176249,
+              "f1": 0.8885777516274063,
+              "examined": 404,
+              "links": [
+                true,
+                true,
+                true,
+                false
+              ],
+              "controls": [
+                true,
+                true
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "summary": {
+    "Archive": {
+      "usd": 1.0836382,
+      "seconds": 993.451222917,
+      "calls": 34,
+      "crops": 55,
+      "large_px": 20545,
+      "extra_patch_px": 11949,
+      "miss_patch_px": 8596,
+      "iou": 0.9490385038351868,
+      "bf15": 0.9856032188407438,
+      "precision": 0.9657015769812846,
+      "recall": 0.9821521093640281,
+      "probes_correct": 1112,
+      "ink_near": 0.942021799023453,
+      "beyond_100": 2814,
+      "free_stops": 8,
+      "all_stops": 8,
+      "connected": 14,
+      "clear": 7,
+      "width": [
+        2,
+        2
+      ],
+      "junction": [
+        7,
+        7
+      ],
+      "frame": [
+        5,
+        5
+      ]
+    },
+    "A03.6.1": {
+      "usd": 1.0525097,
+      "seconds": 602.884,
+      "calls": 23,
+      "crops": 33,
+      "large_px": 46080,
+      "extra_patch_px": 28765,
+      "miss_patch_px": 17315,
+      "iou": 0.9271177526245689,
+      "bf15": 0.9099715703349007,
+      "precision": 0.9607089754185707,
+      "recall": 0.9636257028628188,
+      "probes_correct": 808,
+      "ink_near": 0.957682016881348,
+      "beyond_100": 1832,
+      "free_stops": 6,
+      "all_stops": 6,
+      "connected": 11,
+      "clear": 6,
+      "width": [
+        2,
+        2
+      ],
+      "junction": [
+        5,
+        7
+      ],
+      "frame": [
+        4,
+        5
+      ]
+    },
+    "A03.7.3": {
+      "usd": 0.9624321,
+      "seconds": 534.028,
+      "calls": 27,
+      "crops": 60,
+      "large_px": 105067,
+      "extra_patch_px": 12590,
+      "miss_patch_px": 92477,
+      "iou": 0.8927682224143272,
+      "bf15": 0.8801441707460047,
+      "precision": 0.9726084348964009,
+      "recall": 0.9156381381074983,
+      "probes_correct": 1212,
+      "ink_near": 0.9605100068627832,
+      "beyond_100": 265,
+      "free_stops": 9,
+      "all_stops": 15,
+      "connected": 4,
+      "clear": 7,
+      "width": [
+        1,
+        2
+      ],
+      "junction": [
+        3,
+        7
+      ],
+      "frame": [
+        0,
+        5
+      ]
+    },
+    "A03.8": {
+      "usd": 1.1017528,
+      "seconds": 650.661,
+      "calls": 26,
+      "crops": 52,
+      "large_px": 95838,
+      "extra_patch_px": 11016,
+      "miss_patch_px": 84822,
+      "iou": 0.8945097589796702,
+      "bf15": 0.8909570556300717,
+      "precision": 0.9722680276304245,
+      "recall": 0.9179060295914716,
+      "probes_correct": 1212,
+      "ink_near": 0.9527638356530431,
+      "beyond_100": 854,
+      "free_stops": 9,
+      "all_stops": 15,
+      "connected": 7,
+      "clear": 7,
+      "width": [
+        1,
+        2
+      ],
+      "junction": [
+        6,
+        7
+      ],
+      "frame": [
+        0,
+        5
+      ]
+    }
+  },
+  "connections": {
+    "13L": {
+      "Archive": {
+        "kind": [
+          "junction",
+          "junction",
+          "frame",
+          "frame",
+          "frame",
+          "frame"
+        ],
+        "connected": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "clear": [
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0
+        ]
+      },
+      "A03.6.1": {
+        "kind": [
+          "junction",
+          "junction",
+          "frame",
+          "frame",
+          "frame",
+          "frame"
+        ],
+        "connected": [
+          true,
+          true,
+          false,
+          true,
+          true,
+          true
+        ],
+        "clear": [
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0
+        ]
+      },
+      "A03.7.3": {
+        "kind": [
+          "junction",
+          "junction",
+          "frame",
+          "frame",
+          "frame",
+          "frame"
+        ],
+        "connected": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "clear": [
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0
+        ]
+      },
+      "A03.8": {
+        "kind": [
+          "junction",
+          "junction",
+          "frame",
+          "frame",
+          "frame",
+          "frame"
+        ],
+        "connected": [
+          true,
+          true,
+          false,
+          false,
+          false,
+          false
+        ],
+        "clear": [
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "13R": {
+      "Archive": {
+        "kind": [
+          "width",
+          "junction",
+          "junction",
+          "junction"
+        ],
+        "connected": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "clear": [
+          true,
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "A03.6.1": {
+        "kind": [
+          "width",
+          "junction",
+          "junction",
+          "junction"
+        ],
+        "connected": [
+          true,
+          true,
+          false,
+          false
+        ],
+        "clear": [
+          true,
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "A03.7.3": {
+        "kind": [
+          "width",
+          "junction",
+          "junction",
+          "junction"
+        ],
+        "connected": [
+          false,
+          true,
+          true,
+          true
+        ],
+        "clear": [
+          true,
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "A03.8": {
+        "kind": [
+          "width",
+          "junction",
+          "junction",
+          "junction"
+        ],
+        "connected": [
+          false,
+          true,
+          false,
+          true
+        ],
+        "clear": [
+          true,
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "14R": {
+      "Archive": {
+        "kind": [
+          "junction",
+          "junction",
+          "width",
+          "frame"
+        ],
+        "connected": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "clear": [
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0
+        ]
+      },
+      "A03.6.1": {
+        "kind": [
+          "junction",
+          "junction",
+          "width",
+          "frame"
+        ],
+        "connected": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "clear": [
+          false,
+          true
+        ],
+        "coverage": [
+          1.0,
+          0.0
+        ]
+      },
+      "A03.7.3": {
+        "kind": [
+          "junction",
+          "junction",
+          "width",
+          "frame"
+        ],
+        "connected": [
+          false,
+          false,
+          true,
+          false
+        ],
+        "clear": [
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0
+        ]
+      },
+      "A03.8": {
+        "kind": [
+          "junction",
+          "junction",
+          "width",
+          "frame"
+        ],
+        "connected": [
+          true,
+          true,
+          true,
+          false
+        ],
+        "clear": [
+          true,
+          true
+        ],
+        "coverage": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "ends": {
+    "13L": {
+      "Archive": [
+        "stop",
+        "miss",
+        "overrun",
+        "overrun",
+        "overrun",
+        "overrun"
+      ],
+      "A03.6.1": [
+        "stop",
+        "stop",
+        "overrun",
+        "overrun",
+        "overrun",
+        "overrun"
+      ],
+      "A03.7.3": [
+        "stop",
+        "stop",
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "A03.8": [
+        "stop",
+        "stop",
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ]
+    },
+    "13R": {
+      "Archive": [
+        "stop",
+        "overrun",
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "A03.6.1": [
+        "miss",
+        "miss",
+        "miss",
+        "miss",
+        "stop",
+        "stop"
+      ],
+      "A03.7.3": [
+        "stop",
+        "stop",
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ],
+      "A03.8": [
+        "stop",
+        "stop",
+        "stop",
+        "stop",
+        "stop",
+        "stop"
+      ]
+    },
+    "14R": {
+      "Archive": [
+        "overrun",
+        "overrun",
+        "stop",
+        "stop"
+      ],
+      "A03.6.1": [
+        "overrun",
+        "overrun",
+        "stop",
+        "stop"
+      ],
+      "A03.7.3": [
+        "stop",
+        "stop",
+        "miss",
+        "stop"
+      ],
+      "A03.8": [
+        "stop",
+        "stop",
+        "miss",
+        "stop"
+      ]
+    }
+  },
+  "regions": {
+    "13L": {
+      "Washington": {
+        "Archive": 0,
+        "A03.6.1": 5288,
+        "A03.7.3": 5257,
+        "A03.8": 5237
+      },
+      "Bowker": {
+        "Archive": 0,
+        "A03.6.1": 0,
+        "A03.7.3": 13369,
+        "A03.8": 13384
+      },
+      "Portland": {
+        "Archive": 1675,
+        "A03.6.1": 1664,
+        "A03.7.3": 1421,
+        "A03.8": 1422
+      },
+      "Chardon": {
+        "Archive": 2465,
+        "A03.6.1": 9633,
+        "A03.7.3": 14122,
+        "A03.8": 7623
+      }
+    },
+    "13R": {
+      "School north": {
+        "Archive": 0,
+        "A03.6.1": 0,
+        "A03.7.3": 2575,
+        "A03.8": 4173
+      },
+      "School arms": {
+        "Archive": 0,
+        "A03.6.1": 2445,
+        "A03.7.3": 0,
+        "A03.8": 1136
+      },
+      "Ashburton": {
+        "Archive": 0,
+        "A03.6.1": 0,
+        "A03.7.3": 0,
+        "A03.8": 0
+      },
+      "Tremont west": {
+        "Archive": 0,
+        "A03.6.1": 323,
+        "A03.7.3": 929,
+        "A03.8": 0
+      }
+    },
+    "14R": {
+      "Charlestown": {
+        "Archive": 0,
+        "A03.6.1": 0,
+        "A03.7.3": 6003,
+        "A03.8": 5998
+      },
+      "Haverhill": {
+        "Archive": 0,
+        "A03.6.1": 0,
+        "A03.7.3": 0,
+        "A03.8": 0
+      },
+      "Depot": {
+        "Archive": 8596,
+        "A03.6.1": 6101,
+        "A03.7.3": 23692,
+        "A03.8": 14387
+      },
+      "Prince": {
+        "Archive": 0,
+        "A03.6.1": 1483,
+        "A03.7.3": 2381,
+        "A03.8": 719
+      }
+    }
+  },
+  "region_scope": "Counts of large disagreements in selected local windows on the review grid. Some regions were chosen after prior versions were inspected. Do not sum them.",
+  "tip_order": "13L first two, 13R all six, 14R last two form the free-stop subset. The remaining six point toward potential frame exits. All 16 retain the historical stop definition.",
+  "stages": "Within-job diagnostics. Fill submitted polygons, then refined polygons, then checked polygons. The final rendered mask includes the local edge fit. Only this final mask is scored as the new run.",
+  "sensitivity": {
+    "scope": "Post hoc connectivity sensitivity. Same fixed local boxes and landmark windows. Only the native erosion radius varies.",
+    "radii": [
+      4,
+      8,
+      12,
+      16
+    ],
+    "connected": {
+      "Archive": [
+        14,
+        14,
+        14,
+        14
+      ],
+      "A03.6.1": [
+        11,
+        11,
+        11,
+        11
+      ],
+      "A03.7.3": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "A03.8": [
+        7,
+        7,
+        7,
+        7
+      ]
+    }
+  }
+}

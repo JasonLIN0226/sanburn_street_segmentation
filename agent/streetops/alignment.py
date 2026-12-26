@@ -235,7 +235,10 @@ def align_tips(image, plan: Plan, notes: list[Observation]) -> tuple[Plan, int]:
         if road.id not in records:
             continue
         pts = np.array(road.polygon, np.int32)
+        contextual = road.inferences()
         for ids, flags in chain(_unsupported(gray, road), _paired(road)):
+            if any(i in contextual for i in ids[:-1]):
+                continue
             movable = ids[1:-1]
             tips = set(map(tuple, pts[movable]))
             if any(frequency[t] > 1 for t in tips) or not any(

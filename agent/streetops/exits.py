@@ -1,15 +1,17 @@
 """Hold long, unsupported projections from short tips for human review.
 
-Live routes require visible support. The historical audit mode uses the original
+A supported sheet cut may continue through blank paper. Historical audits use the original
 length ratios. Raw tool arguments retain the proposal. Thresholds are heuristics.
 """
 
 from math import dist
 
+import cv2
 import numpy as np
 
 from .contracts import Issue, Plan
 from .junctions import cross, ink_support
+from .margins import _clear, _flanked, _frame
 from .render import padded_box
 
 
@@ -91,8 +93,81 @@ def _blank(gray, points, radius):
     return bool(np.mean(sample < dark) < 0.01 and np.std(sample) < 15)
 
 
+def _sheet_edge(view, positions, offsets, depth):
+    """A tilted frame need not produce a step at the same column on every row."""
+    limit = int(min(view.shape[1] * 0.1, depth))
+    if limit >= 12 and max(positions) < view.shape[0]:
+        rows = np.linspace(*positions, 65).astype(int)
+        samples = view[rows, :limit].astype(np.float32)
+        step = samples[:, 6:] - samples[:, :-6]
+        expected = np.linspace(*offsets, 65)
+        near = np.abs(np.arange(3, limit - 3) - expected[:, None]) <= 10
+        if (np.where(near, step, 0).max(axis=1) >= 12).mean() >= 0.80:
+            return True
+    return False
+
+
+def _supported_exit(gray, points, side, road, plan):
+    """Verify a proposed corridor against its ink, an unobstructed gap and a local sheet cut."""
+    a, b, c, d, e, f = points
+    legs = np.array([b - a, e - f])
+    runs = np.array([c - b, d - e])
+    lengths = np.linalg.norm(legs, axis=1)
+    gaps = np.linalg.norm(runs, axis=1)
+    if min(lengths) < 20 or min(gaps) <= 0:
+        return False
+    direction = legs / lengths[:, None]
+    outgoing = runs / gaps[:, None]
+    if direction[0] @ direction[1] < 0.94 or np.min((direction * outgoing).sum(axis=1)) < 0.96:
+        return False
+    along = direction.mean(axis=0)
+    width = abs(cross(along, e - b))
+    extent = abs(cross(along, d - c))
+    if width < 20 or not 0.74 * width <= extent <= 1.26 * width:
+        return False
+    # At a corner the opposite bank may only have a short solid return.
+    # Only the longer approach can support a gap of that size.
+    short_return = max(gaps) <= 1.6 * width and max(lengths) >= width
+    if max(gaps) > 5 * width or (not short_return and np.any(gaps > 3 * lengths)):
+        return False
+    axis = 0 if side in ("west", "east") else 1
+    positive = side in ("east", "south")
+    if np.min(outgoing[:, axis] * (1 if positive else -1)) < 0.28:
+        return False
+    view = gray if axis == 0 else gray.T
+    if positive:
+        view = view[:, ::-1]
+    border = view.shape[1] - 1 if positive else 0
+    depth = min(abs(b[axis] - border), abs(e[axis] - border))
+    off = np.abs(points[2:4, axis] - border)
+    frame = _frame(view, c[1 - axis], d[1 - axis], depth)
+    flanked = _flanked(plan.roads, road.id, side, axis, points[2:4], width)
+    if max(gaps) > 2.5 * width and not flanked:
+        return False
+    near_edge = _sheet_edge(view, points[2:4, 1 - axis], off, depth)
+    if not near_edge:
+        if frame is None:
+            # A very short continuation clipped exactly at a full-bleed scan
+            # is allowed. A longer one needs independently flanking mouths.
+            if max(off) > 3 or (not flanked and max(gaps) > 0.8 * width):
+                return False
+        else:
+            # A proposal may conservatively stop at the inner fold. Do not
+            # accept the same discrepancy beyond the sheet into the binding.
+            if min(off) < frame - 12 or max(off) > frame + min(64, max(20, 0.23 * width)):
+                return False
+    radius = min(12, max(3, road.radius))
+    if min(ink_support(gray, a, b, radius, 145), ink_support(gray, e, f, radius, 145)) < 0.75:
+        return False
+    if ink_support(gray, b, e, 3, 145) > 0.35:
+        return False  # A transverse line across the mouth can mark a stop.
+    quad = np.int32(np.clip(points[1:5], 0, np.array(gray.shape[::-1]) - 1))
+    others = [r for r in plan.roads if r.id != road.id] + plan.exclusions
+    return cv2.isContourConvex(quad) and _clear(gray, quad, others, local_paper=True)
+
+
 def review_extensions(
-    image, plan: Plan, *, check_isolated=False, evidence_first=False
+    image, plan: Plan, *, check_isolated=False, evidence_first=False, context=False
 ) -> tuple[Plan, int]:
     """Read only validated input. Keep the original plan intact for auditing."""
     out = plan.model_copy(deep=True)
@@ -118,9 +193,28 @@ def review_extensions(
             if gray is None:
                 gray = np.asarray(image.convert("L"))
             i, j, points = found
-            if not _blank(gray, points, road.radius):
-                continue
             ring = road.polygon
+            tagged = road.inferences()
+            marked = any(tagged.get(k) == "frame" for k in ((i - 1) % len(ring), j))
+            blank = _blank(gray, points, road.radius)
+            if not blank and not (context and marked):
+                continue
+            if context and _supported_exit(gray, points, exit_.side, road, plan):
+                # Preserve the two measured starts and fixed side extensions.
+                # A frame prediction never moves either printed approach.
+                for k in ((i - 1) % len(ring), j):
+                    road._inferred[road.edge(k)] = "frame"
+                continue
+            if not blank:
+                # A tag alone cannot authorize crossing a barrier. Leave real
+                # returning bank ink for manual inspection instead of trimming it.
+                _, b, c, d, e, _ = points
+                radius = min(12, max(3, road.radius))
+                if (
+                    max(ink_support(gray, b, c, radius, 145), ink_support(gray, d, e, radius, 145))
+                    > 0.30
+                ):
+                    continue
             keep = [idx for idx in range(len(ring)) if idx not in (i, j)]
             # Keep the fixed edge at the last supported tip. It now joins the
             # opposite tip across the mouth instead of an inferred extension.

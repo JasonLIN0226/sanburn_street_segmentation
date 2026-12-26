@@ -31,7 +31,7 @@ from .margins import propose_margins
 from .masks import fingerprint
 from .provider import ProviderFailure, overview, pixels, text
 from .render import alert, overlay, render
-from .sketch import Sketch
+from .sketch import SKETCH_DESCRIPTION, Sketch
 from .terminals import verify_terminals
 
 TOOLBOX = {
@@ -60,7 +60,7 @@ TRACER = trace.get_tracer("streetops.agent")
 def refine_draft(image, plan, notes):
     """Reconcile an already validated grouped draft using only the same scan."""
     aligned_plan, aligned = align_tips(image, plan, notes)
-    reviewed, held = review_extensions(image, aligned_plan, evidence_first=True)
+    reviewed, held = review_extensions(image, aligned_plan, evidence_first=True, context=True)
     protected = frozenset(
         old.id
         for old, new in zip(plan.roads, reviewed.roads, strict=True)
@@ -132,11 +132,7 @@ class VisionAgent:
         if role == "grouped":
             toolbox = {
                 **TOOLBOX,
-                "submit_roads": (
-                    Sketch,
-                    "Trace visible banks with [x,y]. Use "
-                    '{"fixed_from":[x,y]} only to start a supported gap or cap.',
-                ),
+                "submit_roads": (Sketch, SKETCH_DESCRIPTION),
             }
         tools = [function_tool(name, *toolbox[name]) for name in declared]
         # One bounded correction is allowed for a rejected argument set. Its invalid
@@ -313,7 +309,9 @@ class VisionAgent:
                 names.append("view_source_details")
             value = self.call(f"plan.{revision}.{j}", "plan", content, names, 24576, valid)
             if isinstance(value, Plan):
-                value, held = review_extensions(self.source, value, evidence_first=True)
+                value, held = review_extensions(
+                    self.source, value, evidence_first=True, context=True
+                )
                 if held:
                     self.log("extensions_held", {"count": held})
                 inv = self.traced_inventory(value)
@@ -463,7 +461,7 @@ class VisionAgent:
                     phase="plan",
                     detail_rounds_remaining=rounds,
                     known_road_ids=sorted({r for note in self.notes for r in note.roads}),
-                    task="Trace every visible bank through its real turns. Two free tips in blank paper: join the actual tips with one cap, even if staggered. Do not square off a short arm. Preserve supported crossings and one-sided numbered frontages. Check enclosed access separately. Resolve each observed ID.",
+                    task="Trace all printed banks exactly. Look beyond missing ink and connect established approaches at measured widths. Preserve an obscured side, bend between facing streets, extend confirmed exits to the sheet, and keep real stubs. Mark inferred spans separately. Check the union for gaps or spill. Resolve each observed ID.",
                 )
             )
         )
@@ -570,7 +568,7 @@ class VisionAgent:
                 if proposed:
                     self.log("margin_reviews", {"count": proposed})
             else:
-                plan, held = review_extensions(self.source, plan, evidence_first=True)
+                plan, held = review_extensions(self.source, plan, evidence_first=True, context=True)
             if held:
                 self.log("extensions_held", {"count": held})
             inv = self.traced_inventory(plan)
@@ -614,6 +612,12 @@ class VisionAgent:
                     self.source, inv, self.check, trace_banks=True, trace_stats=trace_stats
                 )
             self.log("bank_trace", trace_stats)
+            spans = [s["via"] for r in inv["roads"] for s in r.get("inferred_edges", ())]
+            if spans:
+                self.log(
+                    "inferred_edges",
+                    {kind: spans.count(kind) for kind in ("junction", "width", "frame")},
+                )
             self.log(
                 "rendered",
                 {

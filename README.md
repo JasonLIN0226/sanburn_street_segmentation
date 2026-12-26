@@ -19,15 +19,15 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports** shows the New York development results. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## Current workflow · A03.7.3
+## Current workflow · A03.8
 
-The agent reads a large sheet four tiles at a time and can request up to five rounds of close-ups. It follows each printed street boundary to its own endpoint. At a confirmed street with only one side visible, a measured local width can constrain the opposite side. The missing edge is marked for review. A pair of lines pointing toward an empty margin no longer triggers an automatic extension.
+The agent reads four tiles at a time and can request up to five rounds of close-ups. It traces both printed banks independently. When a line vanishes, the agent checks for a facing intersection, a surviving frontage or a mapped exit. The large-sheet tool marks inferred spans separately. A reviewer can inspect them as dashed lines in the road inventory. A true dead end still closes at the measured tips.
 
-[Stroke tracing](agent/streetops/banks.py) searches for continuous ink between supported corners. A [terminal check](agent/streetops/terminals.py) flags overruns and extra corners beyond unequal free ends. One fixed segment closes the polygon at the observed tips. It carries no claim that a cross-street line exists.
+[Stroke tracing](agent/streetops/banks.py) follows ink between supported corners. The [exit check](agent/streetops/exits.py) tests a proposed continuation against local width, heading, the paper edge and obstructions. A [terminal check](agent/streetops/terminals.py) protects unequal free ends. The renderer unions the streets and subtracts exclusions.
 
-On three Boston development sheets, [A03.7.3](agent/evaluation/reports/boston-a0373.json) passed all 12 sampled street segments and 15 of 16 endpoint checks. The previous live A03.6.1 passed 8 segments and 6 endpoints. Mean street IoU against a reconstructed assisted review fell from 92.71% to 89.28%. Open junctions and margins still require review. These selected examples do not measure independent accuracy.
+On three [Boston development scans](agent/evaluation/context-links.md), A03.8 connected 6 of 7 selected junctions, up from 3 in A03.7.3. All 7 spill checks passed. Five selected exits still fell short and two incomplete outlines on 13R lost part of a street. Mean IoU against a reconstructed assisted review moved from 89.28% to 89.45%. These selected development checks cannot establish independent accuracy.
 
-The [Boston investigation](agent/evaluation/printed-banks.md) compares tool calls, sampled line segments and agreement with a historical assisted review across three development scans. The [version history](agent/CHANGELOG.md) lists full runs, the stopped pilot and earlier replays separately.
+[Measured drafts](agent/evaluation/reports/boston-a038.json) · [Earlier stroke tests](agent/evaluation/printed-banks.md) · [Version history](agent/CHANGELOG.md)
 
 ## New York pilot · one map, four workflow versions
 

@@ -2,17 +2,27 @@
 
 from pydantic import Field
 
-from .contracts import Alias, Exclusion, Exit, Id, Issue, Model, Plan, Point, Radius, Text
+from .contracts import Alias, Basis, Exclusion, Exit, Id, Issue, Model, Plan, Point, Radius, Text
+
+SKETCH_DESCRIPTION = (
+    'Trace a printed bank with [x,y], a contextual link with {"infer_from":[x,y],'
+    '"via":"junction"} (or "width", "frame"), a cap with {"fixed_from":[x,y]}.'
+)
 
 
 class FixedStart(Model):
     fixed_from: Point
 
 
+class InferredStart(Model):
+    infer_from: Point
+    via: Basis
+
+
 class SketchRoad(Model):
     id: Id
     name: Text
-    polygon: list[Point | FixedStart] = Field(min_length=3, max_length=384)
+    polygon: list[Point | FixedStart | InferredStart] = Field(min_length=3, max_length=384)
     evidence: Text
     continuation: Text
     obstacles: list[Text] = Field(max_length=100)
@@ -21,7 +31,9 @@ class SketchRoad(Model):
 
 
 def _position(vertex):
-    return vertex["fixed_from"] if isinstance(vertex, dict) else vertex
+    if isinstance(vertex, dict):
+        return vertex["infer_from"] if "infer_from" in vertex else vertex["fixed_from"]
+    return vertex
 
 
 def _nonzero_starts(ring):
@@ -43,10 +55,21 @@ class Sketch(Model):
 
     def to_plan(self) -> Plan:
         raw = self.model_dump()
+        markers = []
         for road in raw["roads"]:
             ring = _nonzero_starts(road["polygon"])
             road["fixed_edges"] = [i for i, vertex in enumerate(ring) if isinstance(vertex, dict)]
+            markers.append(
+                [
+                    dict(index=i, via=v["via"])
+                    for i, v in enumerate(ring)
+                    if isinstance(v, dict) and "via" in v
+                ]
+            )
             road["polygon"] = [_position(v) for v in ring]
         for exclusion in raw["exclusions"]:
             exclusion["polygon"] = _nonzero_starts(exclusion["polygon"])
-        return Plan.model_validate(raw)
+        plan = Plan.model_validate(raw)
+        for road, tags in zip(plan.roads, markers, strict=True):
+            road.attach_inferences(tags)
+        return plan

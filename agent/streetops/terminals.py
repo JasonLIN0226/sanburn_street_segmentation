@@ -187,7 +187,12 @@ def verify_terminals(image, plan: Plan, check=lambda: None):
         if gray is None:
             gray = np.asarray(image.convert("L"))
         others = [r for r in out.roads if r.id != road.id] + out.exclusions
+        tagged = road.inferences()
         for i in road.fixed_edges:
+            # A planned turn or width-supported missing side is not a free cap.
+            # The start of the other fixed edge can precede it in ring order.
+            if i in tagged or (i + 1) % len(road.polygon) in tagged:
+                continue
             found = _measure(gray, road, i, shared, others)
             if found is not None:
                 points, region = found

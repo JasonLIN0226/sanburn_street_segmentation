@@ -856,6 +856,14 @@ output {
   font-size: 12px;
   margin-top: 4px;
 }
+.ack.inferred {
+  margin: 0 0 14px;
+}
+.inferred::after {
+  content: "";
+  width: 24px;
+  border-bottom: 2px dashed #be185d;
+}
 .road {
   border-top: 1px solid var(--line);
   padding: 12px 0;

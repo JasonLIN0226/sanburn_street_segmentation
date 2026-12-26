@@ -26,6 +26,7 @@ def inspect_projection(source, inventory, *, propose=False, current=False):
     notes = [
         Observation.model_validate(dict(note, tile_id=key)) for key, note in inv["tiles"].items()
     ]
+    tags = [road.pop("inferred_edges", []) for road in inv["roads"]]
     plan = Plan.model_validate(
         {
             **{k: inv[k] for k in ("roads", "unresolved", "exclusions")},
@@ -34,10 +35,17 @@ def inspect_projection(source, inventory, *, propose=False, current=False):
         }
     )
     marked = plan.model_dump()
-    for road in marked["roads"]:
+    for road, orig, items in zip(marked["roads"], plan.roads, tags, strict=True):
+        orig.attach_inferences(items)
+        hints = orig.inferences()
         fixed = set(road.pop("fixed_edges"))
         road["polygon"] = [
-            {"fixed_from": pt} if i in fixed else pt for i, pt in enumerate(road["polygon"])
+            {"infer_from": pt, "via": hints[i]}
+            if i in hints
+            else {"fixed_from": pt}
+            if i in fixed
+            else pt
+            for i, pt in enumerate(road["polygon"])
         ]
     decoded = Sketch.model_validate(marked).to_plan()
     for road in plan.roads:
