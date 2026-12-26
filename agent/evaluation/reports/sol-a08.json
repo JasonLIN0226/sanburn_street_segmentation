@@ -1,0 +1,647 @@
+{
+  "id": "sol-a08",
+  "scope": {
+    "total": 148027500,
+    "gt_pixels": 34243019,
+    "ignored": 941018,
+    "legacy_pixels": 94737600,
+    "legacy_gt": 17754917,
+    "applied": 23,
+    "verified": 23,
+    "exits": 43,
+    "flagged_ends": 18,
+    "flagged_pixels": 644598,
+    "retained_area": 0.9936429514786104,
+    "retained_street": 0.9725194206737438,
+    "legacy_area": 0.64,
+    "legacy_street": 0.5184974198682657
+  },
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "baseline_workflow": "ab5cf02a70a344dc433ad59b3804d4136699a744cf3162bdb5e459e025bcf1d7",
+  "workflow": "35ed00619db79c980949f7b58b8f65af7041d189476c4a2bcc7da84b158f1fda",
+  "reference_sha256": "7a5b3589eca46b89a332b9c4e7a71d59cb60a4a7f12e47b86892e267c838b36d",
+  "grader_sha256": "f6325ba288eb2f04d441940c0881033bba5a63ae33cc963ab5ea9628c53ff222",
+  "settings": {
+    "street_policy": "evidence",
+    "memory": "evidence",
+    "trim_overlap": false,
+    "compact": true,
+    "surface": true,
+    "transport": "websocket"
+  },
+  "change": "Replace lean survey prose and classifications with spatial anchors and a neutral instruction to recheck printed evidence. Keep survey collection, reuse, view selection, tool schema, street policy and rendering unchanged.",
+  "protocol": "Tolerant F1 and strict IoU are sheet means. The historical 10% frame is a retained control. Full-frame and verified-exit analyses are experimental. No final plans shared. Count billed usage separately from estimated fresh-run cost and duration.",
+  "pairs": [
+    {
+      "case": "A",
+      "shared_survey": true,
+      "matched_request_views": 16,
+      "anchors": 14,
+      "same_header": false,
+      "scope": {
+        "total": 49342500,
+        "gt_pixels": 15316544,
+        "legacy_gt": 8364671,
+        "ignored": 680697,
+        "exits": 16,
+        "applied": 8,
+        "flagged_ends": 8
+      },
+      "before": {
+        "fresh_usd": 0.169116,
+        "fresh_s": 102.5453,
+        "measured_usd": 0.169116,
+        "measured_s": 102.5453,
+        "survey_lookup": false,
+        "survey_stage_s": 18.6116,
+        "other_stages_s": 83.9336,
+        "calls": [
+          {
+            "step": "survey.0",
+            "usd": 0.020222,
+            "seconds": 17.1398,
+            "tokens_in": 3796,
+            "tokens_out": 1263,
+            "reasoning": 516,
+            "count_seconds": 1.4328
+          },
+          {
+            "step": "sheet.0.0",
+            "usd": 0.148894,
+            "seconds": 73.0357,
+            "tokens_in": 43577,
+            "tokens_out": 6174,
+            "reasoning": 2112,
+            "count_seconds": 0.9816
+          }
+        ],
+        "quality": {
+          "legacy": {
+            "reviewed": 8364671,
+            "predicted": 8264475,
+            "raw_missed": 106563,
+            "raw_extra": 6367,
+            "missed": 56202,
+            "extra": 0,
+            "tolerant_f1": 0.9966291892229058,
+            "iou": 0.9865094388533417,
+            "miss_rate": 0.006718973167025935,
+            "extra_rate": 0.0
+          },
+          "full": {
+            "reviewed": 15316544,
+            "predicted": 14534270,
+            "raw_missed": 891602,
+            "raw_extra": 109328,
+            "missed": 759286,
+            "extra": 11919,
+            "tolerant_f1": 0.9741939332812378,
+            "iou": 0.9351135546826785,
+            "miss_rate": 0.04957293237952374,
+            "extra_rate": 0.0008200618262905533
+          },
+          "supported": {
+            "reviewed": 14635847,
+            "predicted": 14470670,
+            "raw_missed": 274505,
+            "raw_extra": 109328,
+            "missed": 179231,
+            "extra": 11919,
+            "tolerant_f1": 0.9934323205494536,
+            "iou": 0.9739689084734497,
+            "miss_rate": 0.012246028535280534,
+            "extra_rate": 0.0008236660776591547
+          }
+        },
+        "road_polygons": 13,
+        "covered_90": 11,
+        "flagged_missed": 123029,
+        "complete": true,
+        "repairs": 0,
+        "cached": 0
+      },
+      "after": {
+        "fresh_usd": 0.179094,
+        "fresh_s": 120.3929,
+        "measured_usd": 0.158872,
+        "measured_s": 101.7991,
+        "survey_lookup": true,
+        "survey_stage_s": 0.0178,
+        "other_stages_s": 101.7813,
+        "calls": [
+          {
+            "step": "sheet.0.0",
+            "usd": 0.158872,
+            "seconds": 87.2048,
+            "tokens_in": 42926,
+            "tokens_out": 7302,
+            "reasoning": 2528,
+            "count_seconds": 3.3388
+          }
+        ],
+        "quality": {
+          "legacy": {
+            "reviewed": 8364671,
+            "predicted": 8321993,
+            "raw_missed": 52356,
+            "raw_extra": 9678,
+            "missed": 0,
+            "extra": 0,
+            "tolerant_f1": 1.0,
+            "iou": 0.9925923794195823,
+            "miss_rate": 0.0,
+            "extra_rate": 0.0
+          },
+          "full": {
+            "reviewed": 15316544,
+            "predicted": 14440171,
+            "raw_missed": 916764,
+            "raw_extra": 40391,
+            "missed": 757562,
+            "extra": 184,
+            "tolerant_f1": 0.9746366704649628,
+            "iou": 0.9376727843153598,
+            "miss_rate": 0.04946037435076738,
+            "extra_rate": 1.2742231376622895e-05
+          },
+          "supported": {
+            "reviewed": 14635847,
+            "predicted": 14429858,
+            "raw_missed": 246380,
+            "raw_extra": 40391,
+            "missed": 122706,
+            "extra": 184,
+            "tolerant_f1": 0.9957840634429557,
+            "iou": 0.9804601833249093,
+            "miss_rate": 0.008383935688860372,
+            "extra_rate": 1.275133823215724e-05
+          }
+        },
+        "road_polygons": 13,
+        "covered_90": 13,
+        "flagged_missed": 122706,
+        "complete": true,
+        "repairs": 0,
+        "cached": 0
+      }
+    },
+    {
+      "case": "B",
+      "shared_survey": true,
+      "matched_request_views": 16,
+      "anchors": 16,
+      "same_header": false,
+      "scope": {
+        "total": 49342500,
+        "gt_pixels": 9747772,
+        "legacy_gt": 4698027,
+        "ignored": 252493,
+        "exits": 14,
+        "applied": 10,
+        "flagged_ends": 4
+      },
+      "before": {
+        "fresh_usd": 0.189812,
+        "fresh_s": 130.3841,
+        "measured_usd": 0.189812,
+        "measured_s": 130.3841,
+        "survey_lookup": false,
+        "survey_stage_s": 19.679,
+        "other_stages_s": 110.7051,
+        "calls": [
+          {
+            "step": "survey.0",
+            "usd": 0.020752,
+            "seconds": 18.4157,
+            "tokens_in": 3796,
+            "tokens_out": 1316,
+            "reasoning": 600,
+            "count_seconds": 1.2332
+          },
+          {
+            "step": "sheet.0.0",
+            "usd": 0.16906,
+            "seconds": 98.6907,
+            "tokens_in": 48225,
+            "tokens_out": 7261,
+            "reasoning": 3576,
+            "count_seconds": 1.745
+          }
+        ],
+        "quality": {
+          "legacy": {
+            "reviewed": 4698027,
+            "predicted": 4486371,
+            "raw_missed": 353881,
+            "raw_extra": 142225,
+            "missed": 325078,
+            "extra": 87352,
+            "tolerant_f1": 0.9550206534739977,
+            "iou": 0.8975040968941287,
+            "miss_rate": 0.06919457891578741,
+            "extra_rate": 0.019470525286473188
+          },
+          "full": {
+            "reviewed": 9747772,
+            "predicted": 9462378,
+            "raw_missed": 696482,
+            "raw_extra": 411088,
+            "missed": 584320,
+            "extra": 273545,
+            "tolerant_f1": 0.9553216833869028,
+            "iou": 0.8909749716011442,
+            "miss_rate": 0.05994395437234273,
+            "extra_rate": 0.028908695044734
+          },
+          "supported": {
+            "reviewed": 9495279,
+            "predicted": 9321960,
+            "raw_missed": 584407,
+            "raw_extra": 411088,
+            "missed": 487291,
+            "extra": 273545,
+            "tolerant_f1": 0.9595424779070786,
+            "iou": 0.899509578031987,
+            "miss_rate": 0.051319292461021945,
+            "extra_rate": 0.02934415080090453
+          }
+        },
+        "road_polygons": 14,
+        "covered_90": 10,
+        "flagged_missed": 9420,
+        "complete": true,
+        "repairs": 0,
+        "cached": 0
+      },
+      "after": {
+        "fresh_usd": 0.212706,
+        "fresh_s": 158.4084,
+        "measured_usd": 0.191954,
+        "measured_s": 138.7509,
+        "survey_lookup": true,
+        "survey_stage_s": 0.0214,
+        "other_stages_s": 138.7294,
+        "calls": [
+          {
+            "step": "sheet.0.0",
+            "usd": 0.191954,
+            "seconds": 124.103,
+            "tokens_in": 47607,
+            "tokens_out": 9674,
+            "reasoning": 4555,
+            "count_seconds": 3.7361
+          }
+        ],
+        "quality": {
+          "legacy": {
+            "reviewed": 4698027,
+            "predicted": 4629492,
+            "raw_missed": 200405,
+            "raw_extra": 131870,
+            "missed": 164052,
+            "extra": 64824,
+            "tolerant_f1": 0.9754270079027008,
+            "iou": 0.931204537073979,
+            "miss_rate": 0.03491933954402561,
+            "extra_rate": 0.014002400263355029
+          },
+          "full": {
+            "reviewed": 9747772,
+            "predicted": 9450877,
+            "raw_missed": 588151,
+            "raw_extra": 291256,
+            "missed": 442927,
+            "extra": 153216,
+            "tolerant_f1": 0.9689543426897897,
+            "iou": 0.912401180672073,
+            "miss_rate": 0.045438793603297244,
+            "extra_rate": 0.016211828806998545
+          },
+          "supported": {
+            "reviewed": 9495279,
+            "predicted": 9228317,
+            "raw_missed": 558218,
+            "raw_extra": 291256,
+            "missed": 428598,
+            "extra": 153216,
+            "tolerant_f1": 0.9689195408893524,
+            "iou": 0.9131997177754946,
+            "miss_rate": 0.045138010162734554,
+            "extra_rate": 0.016602810675012573
+          }
+        },
+        "road_polygons": 14,
+        "covered_90": 11,
+        "flagged_missed": 41994,
+        "complete": true,
+        "repairs": 0,
+        "cached": 0
+      }
+    },
+    {
+      "case": "C",
+      "shared_survey": true,
+      "matched_request_views": 16,
+      "anchors": 17,
+      "same_header": false,
+      "scope": {
+        "total": 49342500,
+        "gt_pixels": 9178703,
+        "legacy_gt": 4692219,
+        "ignored": 7828,
+        "exits": 13,
+        "applied": 5,
+        "flagged_ends": 6
+      },
+      "before": {
+        "fresh_usd": 0.193914,
+        "fresh_s": 136.6279,
+        "measured_usd": 0.193914,
+        "measured_s": 136.6279,
+        "survey_lookup": false,
+        "survey_stage_s": 25.491,
+        "other_stages_s": 111.1368,
+        "calls": [
+          {
+            "step": "survey.0",
+            "usd": 0.024232,
+            "seconds": 24.1476,
+            "tokens_in": 3796,
+            "tokens_out": 1664,
+            "reasoning": 948,
+            "count_seconds": 1.3148
+          },
+          {
+            "step": "sheet.0.0",
+            "usd": 0.169682,
+            "seconds": 98.9131,
+            "tokens_in": 48241,
+            "tokens_out": 7320,
+            "reasoning": 3455,
+            "count_seconds": 1.8473
+          }
+        ],
+        "quality": {
+          "legacy": {
+            "reviewed": 4692219,
+            "predicted": 4581973,
+            "raw_missed": 304792,
+            "raw_extra": 194546,
+            "missed": 281714,
+            "extra": 111188,
+            "tolerant_f1": 0.9575135364848306,
+            "iou": 0.8978182908324832,
+            "miss_rate": 0.06003854466298355,
+            "extra_rate": 0.0242664022681932
+          },
+          "full": {
+            "reviewed": 9178703,
+            "predicted": 9087853,
+            "raw_missed": 633303,
+            "raw_extra": 542453,
+            "missed": 547752,
+            "extra": 320358,
+            "tolerant_f1": 0.9523796030311219,
+            "iou": 0.8790518329301577,
+            "miss_rate": 0.05967640526117906,
+            "extra_rate": 0.03525123040612563
+          },
+          "supported": {
+            "reviewed": 9170875,
+            "predicted": 9083702,
+            "raw_missed": 629626,
+            "raw_extra": 542453,
+            "missed": 545459,
+            "extra": 320358,
+            "tolerant_f1": 0.9524738566440949,
+            "iou": 0.8793329124683116,
+            "miss_rate": 0.059477312688265845,
+            "extra_rate": 0.03526733924120364
+          }
+        },
+        "road_polygons": 13,
+        "covered_90": 11,
+        "flagged_missed": 39045,
+        "complete": true,
+        "repairs": 0,
+        "cached": 0
+      },
+      "after": {
+        "fresh_usd": 0.213406,
+        "fresh_s": 155.8857,
+        "measured_usd": 0.189174,
+        "measured_s": 130.4099,
+        "survey_lookup": true,
+        "survey_stage_s": 0.0153,
+        "other_stages_s": 130.3947,
+        "calls": [
+          {
+            "step": "sheet.0.0",
+            "usd": 0.189174,
+            "seconds": 117.9634,
+            "tokens_in": 47627,
+            "tokens_out": 9392,
+            "reasoning": 3550,
+            "count_seconds": 2.6769
+          }
+        ],
+        "quality": {
+          "legacy": {
+            "reviewed": 4692219,
+            "predicted": 4824303,
+            "raw_missed": 29890,
+            "raw_extra": 161974,
+            "missed": 4953,
+            "extra": 82871,
+            "tolerant_f1": 0.990817722690871,
+            "iou": 0.9604745835198559,
+            "miss_rate": 0.0010555773291911566,
+            "extra_rate": 0.017177818225762354
+          },
+          "full": {
+            "reviewed": 9178703,
+            "predicted": 9408078,
+            "raw_missed": 149454,
+            "raw_extra": 378829,
+            "missed": 68969,
+            "extra": 184079,
+            "tolerant_f1": 0.9864231473937173,
+            "iou": 0.9447260024868345,
+            "miss_rate": 0.007514024584954977,
+            "extra_rate": 0.019566058019501963
+          },
+          "supported": {
+            "reviewed": 9170875,
+            "predicted": 9402738,
+            "raw_missed": 146966,
+            "raw_extra": 378829,
+            "missed": 68952,
+            "extra": 184079,
+            "tolerant_f1": 0.9864152710592559,
+            "iou": 0.9449412254034261,
+            "miss_rate": 0.007518584649774422,
+            "extra_rate": 0.019577169969002647
+          }
+        },
+        "road_polygons": 13,
+        "covered_90": 13,
+        "flagged_missed": 7559,
+        "complete": true,
+        "repairs": 0,
+        "cached": 0
+      }
+    }
+  ],
+  "aggregate": {
+    "before": {
+      "n": 3,
+      "quality": {
+        "supported": {
+          "tolerant_f1": 0.9684828850335424,
+          "iou": 0.917603799657916,
+          "miss_rate": 0.04101421122818944,
+          "extra_rate": 0.021811718706589107
+        },
+        "legacy": {
+          "tolerant_f1": 0.9697211263939114,
+          "iou": 0.9272772755266512,
+          "miss_rate": 0.0453173655819323,
+          "extra_rate": 0.014578975851555463
+        },
+        "full": {
+          "tolerant_f1": 0.9606317398997541,
+          "iou": 0.9017134530713268,
+          "miss_rate": 0.05639776400434851,
+          "extra_rate": 0.02165999575905006
+        }
+      },
+      "road_polygons": 40,
+      "passed": 32,
+      "road_coverage": 0.8251872535636348,
+      "eligible": 40,
+      "fixed": {
+        "building_hits": 0,
+        "buildings": 80,
+        "streets": 28,
+        "streets_passed": 27
+      },
+      "spending": {
+        "spent_usd": 0.552842,
+        "seconds": 369.5573,
+        "from_trace_s": 305.7755,
+        "equivalent_usd": 0.552842,
+        "equivalent_s": 369.5573,
+        "tokens_in": 151431,
+        "tokens_out": 24998
+      },
+      "trace": {
+        "tokens_in": 140043,
+        "tokens_out": 20755,
+        "reasoning": 9143,
+        "usd": 0.487636,
+        "seconds": 270.6395
+      },
+      "usd_mean": 0.18428066666666668,
+      "time_mean": 123.18576666666667,
+      "requests": 6,
+      "all_valid": true
+    },
+    "after": {
+      "n": 3,
+      "quality": {
+        "supported": {
+          "tolerant_f1": 0.9837062917971879,
+          "iou": 0.9462003755012767,
+          "miss_rate": 0.02034684350045645,
+          "extra_rate": 0.01206424399408246
+        },
+        "legacy": {
+          "tolerant_f1": 0.9887482435311906,
+          "iou": 0.9614238333378058,
+          "miss_rate": 0.011991638957738922,
+          "extra_rate": 0.010393406163039128
+        },
+        "full": {
+          "tolerant_f1": 0.97667138684949,
+          "iou": 0.9315999891580891,
+          "miss_rate": 0.034137730846339864,
+          "extra_rate": 0.011930209685959044
+        }
+      },
+      "road_polygons": 40,
+      "passed": 37,
+      "road_coverage": 0.9523112913779034,
+      "eligible": 40,
+      "fixed": {
+        "building_hits": 0,
+        "buildings": 80,
+        "streets": 28,
+        "streets_passed": 28
+      },
+      "spending": {
+        "spent_usd": 0.54,
+        "seconds": 370.9599,
+        "from_trace_s": 370.9054,
+        "equivalent_usd": 0.605206,
+        "equivalent_s": 434.687,
+        "tokens_in": 138160,
+        "tokens_out": 26368
+      },
+      "trace": {
+        "tokens_in": 138160,
+        "tokens_out": 26368,
+        "reasoning": 10633,
+        "usd": 0.54,
+        "seconds": 329.2712
+      },
+      "usd_mean": 0.20173533333333335,
+      "time_mean": 144.89566666666667,
+      "requests": 3,
+      "all_valid": true
+    }
+  },
+  "sensitivity": {
+    "scope": {
+      "total": 1220631494,
+      "gt_pixels": 276516865,
+      "ignored": 9923004,
+      "legacy_pixels": 781176570,
+      "legacy_gt": 164750068,
+      "applied": 171,
+      "verified": 195,
+      "exits": 320,
+      "flagged_ends": 35,
+      "flagged_pixels": 1671486,
+      "retained_area": 0.9918705980889594,
+      "retained_street": 0.9641142900994484,
+      "legacy_area": 0.6399774000915628,
+      "legacy_street": 0.5958047730651076
+    },
+    "old10": {
+      "supported": {
+        "tolerant_f1": 0.9706347358027733,
+        "iou": 0.9238864303707026,
+        "miss_rate": 0.043267002120478744,
+        "extra_rate": 0.014536953752689229
+      },
+      "legacy": {
+        "tolerant_f1": 0.9751774126482338,
+        "iou": 0.9365208676840284,
+        "miss_rate": 0.0395281850221672,
+        "extra_rate": 0.009113291044269922
+      },
+      "full": {
+        "tolerant_f1": 0.9566189866061584,
+        "iou": 0.8979211939693592,
+        "miss_rate": 0.06897895051978069,
+        "extra_rate": 0.0144662340627966
+      }
+    },
+    "total": 10,
+    "nonempty": 9
+  },
+  "incremental_usd": 0.54,
+  "elapsed_s": 232.3026,
+  "interpretation": "Improved recall with new false positives. Three of four targeted omissions fully covered at 15 px, fourth remained partial. Three previously identified building probes improved but visual inspection found a new encroachment. No population-level accuracy claim."
+}

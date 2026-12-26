@@ -19,7 +19,26 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports → Street checks** shows A05. Archive keeps the earlier note comparison and the New York pilot. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## A07.1 · What can a second run skip?
+## A08 · What should the tracer remember?
+
+The survey now has an optional spatial handoff. Each location points to an existing high-resolution view. The tracer checks the printed lines without seeing the survey's street or obstacle verdict. The default stays unchanged.
+
+On **three selected development sheets**, both versions used the same survey and identical images. Four previously missed features motivated the test. Three reached full reference coverage within 15 pixels. One remained partial. The new drafts also contained extra passages and a new building overlap.
+
+| Matched views | A07.1 | A08 |
+|---|---:|---:|
+| Mean tolerant F1, documented extensions excluded | 96.85% | 98.37% |
+| Mean unbuffered IoU on that same area | 91.76% | 94.62% |
+| Road polygons with at least 90% coverage | 32/40 | 37/40 |
+| Three first drafts, including survey | $0.553 | $0.605 estimated |
+| Mean time to a first draft, including survey | 123.2 s | 144.9 s estimated |
+
+The three new traces cost **$0.540** with survey reuse. Replacing the lookup with the original survey gives the estimates above. Trace inputs fell 1.34% while output tokens rose 27.04%. Two sheets cover the same district. This diagnostic does not establish performance in new cities.
+
+[Evaluation and limitations](agent/evaluation/evidence-memory.md) · [Paired measurements](agent/evaluation/reports/sol-a08.json) · [Reference-only exit grader](agent/scripts/grade_exits.py)
+
+<details>
+<summary>A07.1 · What can a second run skip?</summary>
 
 The agent keeps validated survey receipts for reuse by the same operator on the same scan. A repeat run can read its landmarks and selected crop coordinates, then draw new street polygons from the source. Ground truth remains outside the worker.
 
@@ -35,6 +54,8 @@ The six drafts cost $0.9018. Repeat runs cost 14.62% less. Charging the original
 The [25-sheet reference](agent/evaluation/efficiency.md) uses Codex-assisted labels reviewed by the project owner. These are development checks. Scans, labels and model responses stay local. The overlap change is optional.
 
 [Measured pairs](agent/evaluation/reports/sol-a07-live.json) · [Architecture](agent/docs/tech-stack.md) · [Offline measurement](agent/scripts/measure_views.py) · [Reference grader](agent/scripts/grade_reference.py)
+
+</details>
 
 <details>
 <summary>A05 · Can past reviews help on another map?</summary>

@@ -29,6 +29,7 @@ The four New York checkpoints from 2026-12-25 include measured first drafts. Bos
 | A06 | [83af65f](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/83af65f62029c00bcf8382c16090d3b7581f9457/agent) | Source only | Offline tests | Solid edges and bounded add/remove review. No measured quality claim. |
 | A07 | [d14660c](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/d14660cd99ce28c7f4fc6852ad645c44a447be23/agent) | [Protocol](evaluation/trials/sol-a07.json) | [Measurements](evaluation/reports/sol-a07.json) | [Reuse one validated survey and measure transfer separately from billing](evaluation/efficiency.md). |
 | A07.1 | [77c5912](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/77c591291d262aa2dba9aa3e86f672187d05f08e/agent) | [A07 follow-up](evaluation/efficiency.md) | [Live pairs](evaluation/reports/sol-a07-live.json) | Reuse a validated repair when the first survey failed validation. Keep both charges and the original request signature. |
+| A08 | [6072d27](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/6072d274d8724022fd0f758785c135958521b61d/agent) | [Evidence Memory](evaluation/evidence-memory.md) | [Three matched pairs](evaluation/reports/sol-a08.json) | Point the tracer back to pixels without passing survey verdicts. Retain the old score and measure sensitivity to documented street extensions. |
 
 ## Compare safely
 
