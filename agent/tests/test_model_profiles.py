@@ -1,22 +1,14 @@
-"""Offline coverage of the live profiles. All provider responses are synthetic."""
+"""Archived A03.10 inputs and tariffs. All provider responses are synthetic."""
 
 import base64
 import json
-from dataclasses import replace
 from io import BytesIO
 
-import httpx
 import pytest
 from PIL import Image
 
-from streetops.agent import VisionAgent, policy
-from streetops.artifacts import submit
-from streetops.cli import parser
-from streetops.config import EFFORTS, MODEL, STRATEGIES, USD, workflow_version
-from streetops.metrics import public_job
-from streetops.provider import ENDPOINT, Gateway, cost, preflight
-from streetops.store import Conflict, Store
-from streetops.worker import run_one
+from scripts.a03.agent import VisionAgent, policy
+from scripts.compare_profiles import cost
 
 ASTRA = "gpt-6.3-astra"
 
@@ -37,29 +29,9 @@ def test_buckets_reservations_and_reasoning(input_tokens):
     expected = ((input_tokens - 2400) * 8000 + 900 * 400 + 1100 * 10000 + 400 * 20000) * (
         1 + long
     ) + 3500 * (60000 if long else 40000)
-    assert cost(usage, ASTRA) == expected == 4 * cost(usage)
-    assert preflight(50000, 8192, ASTRA) == 4 * preflight(50000, 8192)
-    for fn in [
-        lambda: cost(usage, "unknown"),
-        lambda: preflight(100, 42, "unknown"),
-        lambda: workflow_version(effort="none"),
-    ]:
-        with pytest.raises(ValueError):
-            fn()
-
-
-def test_each_strategy_and_effort_gets_a_unique_fingerprint():
-    assert len(
-        {
-            workflow_version(model=m, effort=e, strategy=s)
-            for m in [MODEL, ASTRA]
-            for e in EFFORTS
-            for s in STRATEGIES
-        }
-    ) == 2 * len(EFFORTS) * len(STRATEGIES)
-    assert workflow_version() == workflow_version(model=MODEL, effort="medium", strategy="standard")
-    assert len(policy("concise")) < len(policy("compact")) / 2
-    assert "Camden" not in policy("concise")
+    assert cost(usage, ASTRA) == expected == 4 * cost(usage, "gpt-6.2-sol")
+    with pytest.raises(ValueError):
+        cost(usage, "unknown")
 
 
 @pytest.mark.parametrize("strategy", ["joint", "concise", "preview"])
@@ -92,95 +64,3 @@ def test_12_windows_joint_and_bounded_detail(strategy):
     agent = VisionAgent(image, Probe(), lambda *args: None, lambda: None, strategy=strategy)
     with pytest.raises(StopIteration):
         agent.compact()
-
-
-@pytest.mark.parametrize("effort", EFFORTS)
-def test_live_job_binds_params_prices_and_output_subset(live, scan, inventory, effort):
-    store = Store(replace(live.settings, compact=True))
-
-    def create(e):
-        return submit(
-            store,
-            BytesIO(scan),
-            "Test",
-            "initial",
-            "tester",
-            "bound",
-            model=ASTRA,
-            effort=e,
-            strategy="concise",
-            confirm=True,
-        )
-
-    job = create(effort)
-    assert create(effort) == job
-    with pytest.raises(Conflict):
-        create("low" if effort != "low" else "high")
-    assert store.job(job)["config"]["workflow"] == workflow_version(
-        model=ASTRA, effort=effort, strategy="concise"
-    )
-
-    def handler(req):
-        body = json.loads(req.content)
-        assert body["model"] == ASTRA and body["reasoning"] == dict(effort=effort)
-        assert body["input"][0]["content"][0]["text"] == policy("concise")
-        if str(req.url) == ENDPOINT + "/input_tokens":
-            return httpx.Response(200, json=dict(input_tokens=1250))
-        assert str(req.url) == ENDPOINT and not body["store"] and body["service_tier"] == "default"
-        assert store.ledger()["pending"] == preflight(1250, 14336, ASTRA)
-        args = dict(
-            observations=[dict(tile_id="x0_y0", **inventory["tiles"]["x0_y0"])],
-            plan=dict(
-                roads=inventory["roads"], aliases=[], exclusions=[], unresolved=[], dismissed=[]
-            ),
-        )
-        return httpx.Response(
-            200,
-            json=dict(
-                status="completed",
-                model=ASTRA,
-                output=[
-                    dict(type="function_call", name="record_sheet", arguments=json.dumps(args))
-                ],
-                usage=dict(
-                    input_tokens=1250,
-                    output_tokens=1500,
-                    output_tokens_details=dict(reasoning_tokens=400),
-                ),
-            ),
-        )
-
-    assert (
-        run_one(
-            store,
-            job,
-            gateway_factory=lambda s, j: Gateway(s, j, transport=httpx.MockTransport(handler)),
-        )
-        == "review"
-    )
-    j = public_job(store, job)
-    assert j["candidate"]["strategy"] == j["strategy"] == "concise"
-    assert j["candidate"]["effort"] == j["effort"] == effort
-    assert j["metrics"]["reasoning_tokens"] == 400 and j["metrics"]["output_tokens"] == 1500
-    assert j["spent_usd"] == pytest.approx((1250 * 8000 + 1500 * 40000) / USD)
-
-
-def test_reject_bad_profiles_before_submission(live, scan):
-    for kwargs in [
-        dict(model="other"),
-        dict(effort="none"),
-        dict(strategy="missing"),
-        dict(strategy="concise"),
-    ]:
-        with pytest.raises(ValueError):
-            submit(
-                live, BytesIO(scan), "Test", "initial", "tester", "bound", confirm=True, **kwargs
-            )
-    assert not live.jobs() and not live.ledger()["requests"]
-    args = parser().parse_args(["submit", "map.png", "--name", "test", "--idempotency-key", "x"])
-    assert (args.model, args.effort, args.strategy, args.mode) == (
-        MODEL,
-        "medium",
-        "standard",
-        "replay",
-    )

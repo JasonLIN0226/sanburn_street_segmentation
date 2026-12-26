@@ -317,13 +317,26 @@
     <dialog id="evals" aria-labelledby="ev-title">
       <div class="panel-title">
         <h2 id="ev-title">Reports</h2>
+        <select id="report-view" aria-label="Report view">
+          <option value="interior">Street checks</option>
+          <option value="usage">Workspace</option>
+          <optgroup label="Archive">
+            <option value="pilot">NY2 pilot</option>
+            <option value="library">Metric library</option>
+          </optgroup>
+        </select>
         <button data-close data-icon="close" class="icon" aria-label="Close reports"></button>
       </div>
-      <div class="report-nav" role="group" aria-label="Report view">
-        <button data-report="pilot">NY2 pilot</button>
-        <button data-report="library">Metric library</button>
-        <button data-report="usage">Workspace</button>
-      </div>
+      <section class="ev-body" id="interior" data-panel="interior">
+        <small>DEVELOPMENT STUDY · THREE SCANS</small>
+        <h3>Street coverage and building intrusion</h3>
+        <p class="review-note">Camden, Madison and Nevada City · Fixed samples from the original maps.
+          Uncertain lengths at the paper margin are excluded.</p>
+        <div id="street-results"></div>
+        <p class="review-note">A street needs a connected path and at least 90% coverage of its core.
+          A hit covers at least 10% of a sampled building interior or non-street area.
+          These assistant-selected samples do not establish map-wide accuracy.</p>
+      </section>
       <section class="ev-body" id="pilot" data-panel="pilot">
         <div class="ev-flex">
           <div>

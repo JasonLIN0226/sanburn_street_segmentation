@@ -13,9 +13,10 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from streetops.contracts import Issue, Plan, check_plan
+from streetops.render import padded_box, path
+
 from .alignment import _simple_change
-from .contracts import Issue, Plan, check_plan
-from .render import padded_box, path
 
 
 @dataclass

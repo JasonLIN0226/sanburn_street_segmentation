@@ -16,16 +16,23 @@ uv run --frozen streetops serve --demo
 
 | 操作 | 验收方法 |
 |---|---|
-| Reports → NY2 pilot | 默认显示 A03.1，并可展开四版对照。若正查看匹配的 A03 首稿，摘要跟随该稿。调整 5 / 10 / 15 / 20 px 只改变复核口径。只有展示匹配原图和掩码的 A03 首稿时才可点 Area 1–3，定位三个窗口。 |
-| Reports → Metric library | 筛选 45 项原始定义，展开中文判读和证据。 |
+| Reports → Street checks | 默认查看三张开发图的图内连通、建筑与非道路抽查、每图估价及耗时。实际队列的运行费用另见 Workspace。 |
+| Reports → Archive → NY2 pilot | 默认显示 A03.1，并可展开四版对照。若正查看匹配的 A03 首稿，摘要跟随该稿。调整 5 / 10 / 15 / 20 px 只改变复核口径。只有展示匹配原图和掩码的 A03 首稿时才可点 Area 1–3，定位三个窗口。 |
+| Reports → Archive → Metric library | 筛选 45 项原始定义，展开中文判读和证据。 |
 | Reports → Workspace | 当前工作区的队列、计费和审批状态。启用付费功能时顶栏保留实时用量入口。 |
 | 顶栏图名 | 打开图幅队列。A01、A02、A03、A03.1 是同一开发图的四次试验。 |
-| Review → Locate | 每次展开一项。核对交叉口、路缘和出口。无定位框时根据证据查找。每次勾选 Reviewed 后定位下一项，仍可撤回勾选。 |
+| Review → Locate | 每次展开一项。优先核对断路、误画的通路和沿街建筑。无定位框时根据证据查找。每次勾选 Reviewed 后定位下一项，仍可撤回勾选。 |
 | Overlay | 按 1–4 切换叠加、原稿、掩码和分屏。按住空格查看原图，F 适配。可比较时选 Compare ink center，退回时选 Return to inner bank。 |
 | Edit mask | V 平移，B 涂抹，E 擦除，⌘/Ctrl+Z 撤回。Done 收起工具但不保存。保存须有理由。提交前加载原始分辨率，以服务端生成的掩码为准。 |
-| Details | Road inventory 显示原始道路几何。Execution trace 追溯分步耗时、用量、参数拒绝、重试和工作流指纹。 |
+| Details | Road inventory 显示原始道路几何。Execution trace 显示首稿耗时、请求、图内笔记与放大数量和费用。展开可追溯用量、参数拒绝与工作流指纹。 |
 | 签收或退回 | 全部确认后显示签收区，可提前点 Add a note or reject。正式决定会关闭作业。改图或采纳备用边界均产生新版本，复核需要从头开始。 |
 | Export | 仅当前批准版本生成可验收 ZIP。所有认证读者均可预览草稿像素，所以预览权限本身就是敏感权限。 |
+
+### 普通图幅的两次调用
+
+保持 Sol medium。普通 Initial 最多 12 个切片时先用 HTTP 读取全图预览，记下街道、障碍和 0–4 个待看原图的窗口。绘图请求独立开始，只带本图笔记、长边最多 1536 px 的所有切片和所选原尺寸裁图。WebSocket 用于绘图及可能的同轮纠错。两次均需单独做输入计数和费用预留。单步最多纠错一次。超过 12 块、大图分阶段选项和 MAX 仍使用分阶段路径。
+
+从原图生成时，历史标注、其他任务的推理结果和评分位置不可见。检查点只对同一作业、相同步骤及匹配的请求指纹生效。查看本图清单时，窗口的道路 ID 依据草稿外接框建立索引。图块覆盖率反映已提供给模型的图块，不能证明模型注意到了里面所有的东西。
 
 ### 可选的模型自我复核
 
@@ -40,7 +47,7 @@ uv run --frozen streetops self-review "$INITIAL_JOB" \
 
 接口为 `POST /api/jobs/{job}/self-review`。沿用操作员认证、`X-StreetOps: 1` 和 `Idempotency-Key`，表单字段为 `cap_usd` 和 `confirm=true`。返回独立作业 ID，由在线 worker 执行。子任务记录的费用为新增费用。可以从 **Open original draft** 回到首稿。两份稿件各自保留并独立审批。
 
-查看 `review.json` 的 `visual_qa`，按疑点、建议和复查决定逐一核对。尤其检查街巷、图边留白和被暂缓的建议。没有新增像素时仍须人工核验。[Camden 单图的限制与复算方法](../evaluation/camden-self-review.md)记录了部分成功和失败情形。
+查看 `review.json` 的 `visual_qa`，按疑点、建议和复查决定逐一核对。尤其检查街巷、建筑突出部和被暂缓的建议。没有新增像素时仍须人工核验。[Camden 单图的限制与复算方法](../evaluation/camden-self-review.md)记录了部分成功和失败情形。
 
 ### 对外的文件契约
 
@@ -83,7 +90,7 @@ stateDiagram-v2
 | 一次参数校验失败 | 允许一次结构化纠错。原失败与补救费用均留在账本。 |
 | 新提议的出口 | 查找 `Provisional` 复核框，检查两条街边、纸面空白与真实纸边。若延伸穿过了障碍、越过图框或进入别的地块，修订后再签收。 |
 | 长距离推断被暂缓 | 在复核清单中查看 `Held a blank projection` 框。结合原图核对纸边、两侧街线和街道宽度。若确认出口，补画并按常规签收。原始端点仍在复核说明与工具记录中。 |
-| 需要参数补救 | 每步至多补救一次。A03.3 的活动连接仅发送与上次工具参数绑定的文字反馈。缺少有效父响应时重建独立请求。关注 `fallbacks`、`count_requests` 和 `attempted_json_bytes`。 |
+| 需要参数补救 | 每步至多补救一次。绘图阶段的活动连接仅发送与上次工具参数绑定的文字反馈。缺少有效父响应时重建独立请求。关注 `fallbacks`、`count_requests` 和 `attempted_json_bytes`。 |
 | 明确限流 | HTTP 只对可识别的 429 限流最多退避两次。WebSocket 明确拒绝时停止。额度不足、长退避或不确定响应停止。 |
 | 网络超时、5xx 或用量缺失 | 保留预占，状态为 `needs_check`。先确认原 worker 已停止，再核对供应商记录。严禁猜测为零、抹掉数据库或直接重发。 |
 | 费用已核实 | 用下方命令登记金额和非敏感凭证编号。迟到的完整回执可直接解除待核对状态。两种情况均需显式重试。 |
@@ -168,7 +175,7 @@ uv run --frozen python scripts/snapshot.py "$HOME/StreetOps-snapshot"
 | `STREETOPS_LIVE` | 默认为关闭。只有启用并确认计费，才能提交新的模型任务。常规演示不需要开启。 |
 | `STREETOPS_KEY_FILE` | 由执行进程读取的现有 OpenAI 配置路径，也支持进程级环境变量。密钥不进作业、浏览器或 Git。 |
 | `STREETOPS_BUDGET_USD` 和 `STREETOPS_JOB_CAP_USD` | 本地默认总额 50、任务上限 3。数据库预算只会下调。试验文件可进一步降低单次额度。计量不覆盖其他项目或不同数据库里的调用。 |
-| `STREETOPS_COMPACT` 和 `STREETOPS_SURFACE` | 分别控制小图联合读图和 Initial 内缘候选，提交时写入配置。存档回放不执行这两项变化。 |
+| `STREETOPS_COMPACT` 和 `STREETOPS_SURFACE` | 分别控制最多 12 块的读图与绘制流程和 Initial 内缘候选，提交时写入配置。存档回放不执行这两项变化。 |
 | `STREETOPS_OTLP` | 默认关闭。独立 worker 可接入配置好的 OTLP HTTP 接收器，部署前需确认数据治理和传输策略。 |
 
 在线任务使用必要的影像与策略文本。`store=false` 只控制 API 响应存储选项，不能据此承诺零留存。模型看不到参考标签、项目目录或审批权限。响应中的结构化工具结果存入本地检查点，事件流记录经选择的操作字段。对外分享前还需检查图中文字、审核备注和疑似敏感标识。

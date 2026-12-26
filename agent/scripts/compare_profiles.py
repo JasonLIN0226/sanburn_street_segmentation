@@ -14,7 +14,14 @@ import numpy as np
 from scripts.audit_self_review import disk, patches, score_grid
 from streetops.config import USD
 from streetops.masks import digest, load_mask
-from streetops.provider import cost
+from streetops.provider import cost as sol_cost
+
+
+def cost(payload, model):
+    """Historical short and long token rates for the A03.10 profile audit."""
+    if model not in ("gpt-6.2-sol", "gpt-6.3-astra"):
+        raise ValueError("Unrecognized historical model")
+    return sol_cost(payload) * (4 if model == "gpt-6.3-astra" else 1)
 
 
 def call_measurements(job, model, effort):

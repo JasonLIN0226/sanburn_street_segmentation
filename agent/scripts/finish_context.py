@@ -13,8 +13,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from scripts.a03.context import finish_context
 from streetops.config import MAX_INVENTORY, workflow_version
-from streetops.context import finish_context
 from streetops.contracts import load_inventory
 from streetops.masks import digest, json_bytes, labelme, load_mask, validate_size
 from streetops.render import render

@@ -136,6 +136,12 @@ class Simulator:
                     {**self.inv["tiles"][tile], "tile_id": tile if action == "read" else "unknown"}
                 ]
             }
+        elif action == "survey":
+            name, data = "remember_map", dict(landmarks=[], regions=[])
+        elif action == "trace":
+            from conftest import as_sketch
+
+            name, data = "trace_map", as_sketch(self.inv)
         elif action in {"sheet", "bad_sheet"}:
             name = "record_sheet"
             data = {
@@ -300,7 +306,10 @@ def test_compact_observations_and_plan(trial_store, scan, inventory, steps):
 
 
 @pytest.fixture
-def trial_store(live):
+def trial_store(live, monkeypatch):
+    from scripts.a03.agent import VisionAgent
+
+    monkeypatch.setattr("streetops.worker.VisionAgent", VisionAgent)
     from dataclasses import replace
 
     from streetops.store import Store
@@ -348,10 +357,15 @@ def test_out_of_scope_registered_tool_is_stopped(trial_store, scan, inventory):
     assert not trial_store.ledger()["pending"]
 
 
-def test_recovery_drill_reuses_checked_steps_after_process_exit(trial_store, scan, inventory):
+def test_recovery_drill_reuses_checked_steps_after_process_exit(live, scan, inventory):
+    from dataclasses import replace
+
+    from streetops.store import Store
+
+    trial_store = Store(replace(live.settings, compact=True))
     from scripts.checkpoint_drill import exercise
 
-    _, data = run(trial_store, scan, inventory, ["crop", "sheet"])
+    _, data = run(trial_store, scan, inventory, ["survey", "trace"])
     job = data["id"]
     seal = trial_store.revision(job, 1)["manifest"]
     original = trial_store.ledger(), trial_store.events(job)

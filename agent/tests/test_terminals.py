@@ -6,10 +6,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from streetops.agent import VisionAgent, policy
-from streetops.banks import _distinct_bank
+from scripts.a03.agent import VisionAgent, policy
+from scripts.a03.banks import _distinct_bank
+from scripts.a03.terminals import verify_terminals
 from streetops.contracts import Exclusion, Exit, Issue, Observation, Plan, Road, check_plan, tiles
-from streetops.terminals import verify_terminals
 
 
 def ends(*, mark="", turn=0, reverse=False, shift=0):
@@ -190,7 +190,7 @@ def test_invalid_terminal_change_falls_back_to_the_validated_proposal(monkeypatc
     agent.notes = notes
     bad = plan.model_copy(deep=True)
     bad.roads[0].polygon[1] = [-1, 500]
-    monkeypatch.setattr("streetops.agent.verify_terminals", lambda *args: (bad, 1))
+    monkeypatch.setattr("scripts.a03.agent.verify_terminals", lambda *args: (bad, 1))
     assert agent.traced_inventory(plan) == check_plan(plan, notes, image.size)
     assert log == [("print_verified", {"skipped": 1})]
 

@@ -1,8 +1,25 @@
 """Large-sheet tool input. Bind each fixed segment to its actual starting vertex."""
 
+from typing import Literal
+
 from pydantic import Field
 
-from .contracts import Alias, Basis, Exclusion, Exit, Id, Issue, Model, Plan, Point, Radius, Text
+from .contracts import (
+    Alias,
+    Basis,
+    Exclusion,
+    Exit,
+    Id,
+    Issue,
+    Model,
+    Observation,
+    Plan,
+    Point,
+    Radius,
+    Region,
+    Text,
+    validate_box,
+)
 
 SKETCH_DESCRIPTION = (
     'Trace a printed bank with [x,y], a contextual link with {"infer_from":[x,y],'
@@ -73,3 +90,69 @@ class Sketch(Model):
         for road, tags in zip(plan.roads, markers, strict=True):
             road.attach_inferences(tags)
         return plan
+
+
+class Landmark(Model):
+    kind: Literal["street", "obstacle"]
+    at: Point
+    evidence: Text
+
+
+class Survey(Model):
+    """Transient, source-local hints. A validated tool receipt doubles as the recovery checkpoint."""
+
+    landmarks: list[Landmark] = Field(max_length=80)
+    regions: list[Region] = Field(max_length=4)
+
+    def validate_for(self, size):
+        if any(
+            not (0 <= x < size[0] and 0 <= y < size[1]) for x, y in (p.at for p in self.landmarks)
+        ):
+            raise ValueError("Use native landmark coordinates inside this scan")
+        if (
+            sum(len(p.evidence) for p in self.landmarks)
+            + sum(len(r.question) for r in self.regions)
+            > 6000
+        ):
+            raise ValueError("Keep survey notes and questions under 6000 characters in total")
+        for r in self.regions:
+            validate_box(r.box, size, crop=True)
+        if len({tuple(r.box) for r in self.regions}) != len(self.regions):
+            raise ValueError("Duplicate native view")
+
+    def index(self, tiles, plan):
+        """Expose only local notes to the reviewer. Road IDs are a spatial index, not evidence."""
+        ranges = {}
+        for r in plan.roads:
+            xs, ys = zip(*r.polygon, strict=True)
+            ranges[r.id] = (min(xs), min(ys), max(xs), max(ys))
+        notes = []
+        for t in tiles:
+            left, top, right, bottom = t["box"]
+            local = [
+                p for p in self.landmarks if left <= p.at[0] < right and top <= p.at[1] < bottom
+            ]
+            roads = [
+                k
+                for k, (x, y, u, v) in ranges.items()
+                if x < right and y < bottom and u > left and v > top
+            ]
+
+            def describe(points, kind):
+                items = [f"{p.at} {p.evidence}" for p in points if p.kind == kind]
+                return (
+                    ("Overview hints · " + " / ".join(items))[:2400]
+                    if items
+                    else "No overview hint here."
+                )
+
+            notes.append(
+                Observation(
+                    tile_id=t["id"],
+                    roads=roads,
+                    observation=describe(local, "street"),
+                    nonroad=describe(local, "obstacle"),
+                    edge="Window supplied. Road IDs index overlapping draft bounds.",
+                )
+            )
+        return notes

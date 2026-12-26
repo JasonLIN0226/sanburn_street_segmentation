@@ -9,10 +9,11 @@ from math import dist
 import cv2
 import numpy as np
 
-from .contracts import Issue, Plan
-from .junctions import cross, ink_support
+from streetops.contracts import Issue, Plan
+from streetops.junctions import cross, ink_support
+from streetops.render import padded_box
+
 from .margins import _clear, _flanked, _frame
-from .render import padded_box
 
 
 def _mouth(road, exit_, size, *, isolated=False, evidence_first=False):

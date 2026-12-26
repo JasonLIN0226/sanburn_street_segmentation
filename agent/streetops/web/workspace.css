@@ -417,8 +417,7 @@ main {
   z-index: 3;
 }
 #layers > summary,
-#sheet-details > summary,
-.report-nav button {
+#sheet-details > summary {
   display: flex;
   list-style: none;
   align-items: center;
@@ -1482,22 +1481,21 @@ th:first-child {
   border-bottom: 0;
   padding: 16px 24px 8px;
 }
-.report-nav {
-  display: flex;
-  gap: 6px;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--line);
+#report-view {
+  width: auto;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  padding: 7px;
+  font-size: 13px;
 }
-.report-nav button {
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  min-height: 42px;
-  color: var(--soft);
-}
-.report-nav button[aria-pressed="true"] {
-  border-color: var(--green);
-  color: var(--green);
-}
+#interior small, .trace-extra summary {color: var(--green)}
+#interior h3 {font-size: 20px; margin: 6px 0}
+#street-results {margin: 18px 0}
+#street-results table {width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums}
+#street-results th:first-child, #street-results td:first-child {width: 47%; text-align: left; white-space: normal}
+#street-results td, #street-results th {text-align: right; padding: 10px 6px; white-space: normal}
+#street-results td:last-child {font-weight: 600; color: var(--pine); background: #f3f9f6}
+.trace-extra summary {cursor: pointer; margin: 10px 0; font-size: 13px}
 .radius-control {
   display: flex;
   align-items: center;
@@ -1715,14 +1713,9 @@ th:first-child {
   }
 }
 @media (max-width: 620px) {
-  .report-nav {
-    gap: 0;
-    padding: 0 8px;
-  }
-  .report-nav button {
-    font-size: 12px;
-    padding: 5px 8px;
-  }
+  #street-results td, #street-results th {font-size: 12px; padding: 8px 3px}
+  #street-results th:first-child, #street-results td:first-child {width: 43%}
+  #report-view {max-width: 46%}
   #evals .panel-title {
     padding: 12px 14px 4px;
   }

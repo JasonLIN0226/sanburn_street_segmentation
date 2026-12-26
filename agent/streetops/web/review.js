@@ -36,7 +36,7 @@ export const sheetName = (j) =>
 export const routeLabel = (j) =>
   j.mode === "replay"
     ? "Offline replay"
-    : j.mode === "self_review" ? "Self-review" : modeLabel(j.mode) + " · " + (j.route === "compact" ? "joint" : "staged")
+    : j.mode === "self_review" ? "Self-review" : modeLabel(j.mode) + " · " + (j.route !== "compact" ? "staged" : j.events?.some((e) => e.kind === "sheet_memory") ? "survey and trace" : "joint")
 
 const risks = {
   boundary: "Boundary convention",
@@ -150,7 +150,7 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
               )
             })
             .join("")
-        : '<p class="soft">No flags. Check the full sheet, including corners and exits, before approval.</p>')
+        : '<p class="soft">No flags. Check the street network, junctions and building edges before approval.</p>')
     const next = () => c.alerts.findIndex((item) => !acks.has(item.id))
     selectCheck(Math.max(0, next()))
     $$("[data-open]").forEach(
@@ -239,6 +239,7 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
     )
   } else {
     const m = job.metrics
+    const memory = job.events.findLast((e) => e.kind === "sheet_memory")?.data
     out.innerHTML =
       '<div class="intro"><h3>Execution trace</h3><span>' +
       job.events.length +
@@ -248,10 +249,19 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
       esc(routeLabel(job)) +
       "</p>" +
       dl([
-        ["Time in queue", sec(m.queue_s)],
         ["Submission to draft", sec(m.to_draft_s)],
-        ["Rendering", sec(m.render_s)],
         ["Model calls", job.requests],
+        ...(memory ? [
+          ["Map notes", memory.landmarks],
+          ["Native close-ups", memory.closeups],
+        ] : []),
+        ["API estimate", usd(job.spent_usd)],
+        ...(job.pending_usd ? [["Reserved", usd(job.pending_usd)]] : []),
+      ]) +
+      '<details class="trace-extra"><summary>Timing, tokens and receipts</summary>' +
+      dl([
+        ["Time in queue", sec(m.queue_s)],
+        ["Rendering", sec(m.render_s)],
         ["Model time", sec(m.api_s)],
         ...(m.transport
           ? [
@@ -283,8 +293,6 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
                     : "Ink center",
               ],
             ]),
-        ["API estimate", usd(job.spent_usd)],
-        ["Reserved", usd(job.pending_usd)],
         ["Workflow", job.workflow.slice(0, 12)],
         ["Source", job.source.slice(0, 12)],
       ]) +
@@ -303,7 +311,7 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
             "</pre></details></li>",
         )
         .join("") +
-      "</ol>"
+      "</ol></details>"
   }
   changed()
 }

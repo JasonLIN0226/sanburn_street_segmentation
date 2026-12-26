@@ -9,9 +9,9 @@ import math
 import cv2
 import numpy as np
 
-from .contracts import Exit, Plan
-from .junctions import cross, ink_support
-from .render import padded_box
+from streetops.contracts import Exit, Plan
+from streetops.junctions import cross, ink_support
+from streetops.render import padded_box
 
 
 def _frame(view, start, end, depth):

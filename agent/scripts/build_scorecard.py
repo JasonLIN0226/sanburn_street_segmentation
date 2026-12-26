@@ -51,6 +51,30 @@ def continuation(pinned, original_spend):
     )
 
 
+def interior_summary():
+    study = load("reports/sol-a04.json")
+    if study["trial"] != load("trials/sol-a04.json"):
+        raise ValueError("Wrong study for the interior report")
+    keys = (
+        "streets_passed",
+        "streets",
+        "building_hits",
+        "buildings",
+        "nonstreet_hits",
+        "nonstreet",
+        "calls",
+        "usd",
+        "seconds",
+    )
+    return dict(
+        name="Sol A04",
+        **{
+            key: {k: study["total"][arm][k] for k in keys}
+            for key, arm in (("old", "old"), ("draft", "memo"))
+        },
+    )
+
+
 def scorecard():
     pilot = load("reports/pilot.json")
     definitions = list(csv.DictReader((EVAL / "matrix.csv").read_text().splitlines()))
@@ -147,6 +171,7 @@ def scorecard():
         versions=versions,
         arms=arms,
         metrics=table,
+        interior=interior_summary(),
     )
 
 

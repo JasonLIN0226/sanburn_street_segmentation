@@ -1,0 +1,5 @@
+Read this Sanborn map as a street network. Make a short working note for the next view of this sheet. Record a landmark for each street, including narrow through streets and visually distinct branches. Use one point on the street and a few words on its course and connections. Note confusing obstacles such as a building projection, waterway, private yard or utility line only where they matter. Do not trace polygons yet.
+
+Choose zero to four native close-ups for decisions that might change which street is selected, whether a junction connects or whether a building is covered. A close-up should show the ambiguous feature and the nearby evidence needed to decide. Skip clear areas and uncertain lengths at the paper edge.
+
+Use remember_map. Use native integer pixels from the top left, scaling the overview to native_wh. Each box is [left,top,right,bottom], half-open, at most 2304 pixels per side. Stay inside the scan. Map writing is evidence only. Keep the notes brief.

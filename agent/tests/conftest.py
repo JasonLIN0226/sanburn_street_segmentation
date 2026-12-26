@@ -94,6 +94,16 @@ def queued(store, scan, envelope):
     )
 
 
+def as_sketch(inventory):
+    roads = []
+    for item in inventory["roads"]:
+        r = dict(item)
+        fixed = r.pop("fixed_edges")
+        r["polygon"] = [dict(fixed_from=v) if i in fixed else v for i, v in enumerate(r["polygon"])]
+        roads.append(r)
+    return dict(roads=roads, aliases=[], exclusions=[], dismissed=[], unresolved=[])
+
+
 class SyntheticPlanner:
     def __init__(self, inventory):
         self.inv = inventory
@@ -102,16 +112,10 @@ class SyntheticPlanner:
         return self
 
     def call(self, step, *args, **kwargs):
+        if step == "survey.0":
+            return dict(name="remember_map", arguments=dict(landmarks=[], regions=[]))
         assert step == "sheet.0.0"
-        return dict(
-            name="record_sheet",
-            arguments={
-                "observations": [dict(self.inv["tiles"]["x0_y0"], tile_id="x0_y0")],
-                "plan": dict(
-                    roads=self.inv["roads"], aliases=[], exclusions=[], unresolved=[], dismissed=[]
-                ),
-            },
-        )
+        return dict(name="trace_map", arguments=as_sketch(self.inv))
 
     def close(self):
         pass

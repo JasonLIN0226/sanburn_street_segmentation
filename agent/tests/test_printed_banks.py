@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from streetops.agent import policy
+from scripts.a03.agent import policy
 from streetops.render import render, snap
 
 

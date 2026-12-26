@@ -3,8 +3,8 @@
 import pytest
 from PIL import Image, ImageDraw
 
+from scripts.a03.margins import propose_margins
 from streetops.contracts import Exclusion, Exit, Issue, Observation, Plan, Road, check_plan, tiles
-from streetops.margins import propose_margins
 from streetops.render import render
 
 
@@ -194,7 +194,7 @@ def test_protected_roads_cannot_have_a_held_or_repositioned_cap_extended_again()
 @pytest.mark.parametrize("turn", range(4))
 @pytest.mark.parametrize("long,flanks", [(True, 2), (False, 0)])
 def test_live_margin_review_never_extends_the_mask(turn, long, flanks):
-    from streetops.agent import refine_draft
+    from scripts.a03.agent import refine_draft
 
     image, raw, _ = opening(turn=turn, long=long, flanks=flanks)
     before = raw.model_dump()

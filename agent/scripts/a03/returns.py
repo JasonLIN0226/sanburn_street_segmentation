@@ -11,7 +11,7 @@ from math import dist
 import cv2
 import numpy as np
 
-from .junctions import ink_support
+from streetops.junctions import ink_support
 
 
 def collapsed(r, i, size):

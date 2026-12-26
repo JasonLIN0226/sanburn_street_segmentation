@@ -11,7 +11,6 @@ import numpy as np
 from PIL import Image
 from pydantic import Field
 
-from .alignment import _simple_change
 from .contracts import (
     Box,
     Exit,
@@ -26,7 +25,7 @@ from .contracts import (
 )
 from .masks import fingerprint
 from .provider import overview, pixels, text
-from .render import alert, overlay, render
+from .render import _simple_change, alert, overlay, render
 from .sketch import FixedStart, InferredStart, Sketch, SketchRoad
 from .surface import inner_surface
 

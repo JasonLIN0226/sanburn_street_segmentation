@@ -6,8 +6,9 @@ from math import dist
 import cv2
 import numpy as np
 
+from streetops.junctions import cross
+
 from .exits import _supported_exit
-from .junctions import cross
 from .margins import _frame
 
 

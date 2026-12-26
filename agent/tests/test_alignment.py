@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from streetops.alignment import _only_blank_change, _simple_change, align_tips
+from scripts.a03.alignment import _only_blank_change, _simple_change, align_tips
 from streetops.contracts import Alias, Exclusion, Exit, Issue, Observation, Plan, Road, check_plan
 
 

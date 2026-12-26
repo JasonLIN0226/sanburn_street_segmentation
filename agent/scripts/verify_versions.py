@@ -21,7 +21,7 @@ def verify(snapshot, previous):
     commit = snapshot["commit"]
     trial = snapshot["trial"]
     if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(
-        r"(?:camden-a03(?:9|10)|ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73|8|81))",
+        r"(?:sol-a04|camden-a03(?:9|10)|ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73|8|81))",
         trial,
     ):
         raise ValueError("Invalid snapshot reference")
@@ -42,7 +42,26 @@ def verify(snapshot, previous):
     spec = evidence("trials")
     report = evidence("reports")["trial"]
     # Recompute the actual text sections for each historical route without importing old code.
-    if trial == "camden-a0310":
+    if trial == "sol-a04":
+        control_path = "evaluation/reports/sol-a04-control.json"
+        control = blob(control_path)
+        additional = json.loads(control)["trial"]
+        if (
+            control != (ROOT / control_path).read_bytes()
+            or additional["parent"]
+            != hashlib.sha256(blob("evaluation/trials/sol-a04.json")).hexdigest()
+            or additional["workflow"] != spec["workflow"]
+        ):
+            raise ValueError("Additional Sol control does not match the frozen experiment")
+        routes = {name: (name,) for name in ("survey", "trace")}
+        expected = spec["prompts"]
+        if (
+            report != spec
+            or hashlib.sha256(blob("scripts/check_interiors.py")).hexdigest()
+            != spec["evaluator_sha256"]
+        ):
+            raise ValueError("Interior trial or evaluator mismatch")
+    elif trial == "camden-a0310":
         routes = {
             "grouped": ("streets", "grouped", "access", "sketch"),
             "compact": ("streets", "compact", "access", "geometry"),

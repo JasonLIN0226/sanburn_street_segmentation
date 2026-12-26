@@ -10,11 +10,11 @@ from pathlib import Path
 
 from PIL import Image
 
-from streetops.agent import refine_draft
+from scripts.a03.agent import refine_draft
+from scripts.a03.exits import review_extensions
+from scripts.a03.margins import propose_margins
 from streetops.artifacts import inspect_input
 from streetops.contracts import Observation, Plan, check_plan, load_inventory
-from streetops.exits import review_extensions
-from streetops.margins import propose_margins
 from streetops.sketch import Sketch
 
 

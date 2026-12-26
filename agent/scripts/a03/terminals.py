@@ -7,10 +7,11 @@ from collections import Counter
 import cv2
 import numpy as np
 
+from streetops.contracts import Issue, Plan
+from streetops.render import padded_box
+
 from .alignment import _simple_change
-from .contracts import Issue, Plan
 from .margins import _clear
-from .render import padded_box
 
 
 def _end(gray, start, tip, radius):

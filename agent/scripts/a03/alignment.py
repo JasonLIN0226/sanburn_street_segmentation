@@ -8,10 +8,10 @@ from itertools import chain
 import cv2
 import numpy as np
 
-from . import contracts
-from .contracts import Issue, Observation, Plan, native_pairs
-from .junctions import ink_support
-from .render import padded_box
+from streetops import contracts
+from streetops.contracts import Issue, Observation, Plan, native_pairs
+from streetops.junctions import ink_support
+from streetops.render import _simple_change, padded_box
 
 
 def _unsupported(gray, road):
@@ -151,31 +151,6 @@ def _match(gray, pts, printed):
     fscore, fper = support(fine)
     b = fscore.argmax()
     return fine[b], fscore[b], fper[b].min(), other, max(per[-1])
-
-
-def _simple_change(old, new, changed):
-    """Reject orientation flips and contacts with non-neighbouring edges."""
-    if cv2.contourArea(old, oriented=True) * cv2.contourArea(new, oriented=True) <= 0:
-        return False
-    a = new.astype(np.int64)
-    b = np.roll(a, -1, axis=0)
-
-    def side(u, v, t):
-        delta = v - u
-        rel = t - u
-        return np.sign(delta[..., 0] * rel[..., 1] - delta[..., 1] * rel[..., 0])
-
-    for i in changed:
-        u, v = a[i], b[i]
-        overlaps = np.all(
-            (np.minimum(a, b) <= np.maximum(u, v)) & (np.maximum(a, b) >= np.minimum(u, v)), axis=1
-        )
-        overlaps[(i + np.arange(-1, 2)) % len(new)] = False
-        if np.any(
-            overlaps & (side(u, v, a) * side(u, v, b) <= 0) & (side(a, b, u) * side(a, b, v) <= 0)
-        ):
-            return False
-    return True
 
 
 def _only_blank_change(gray, old, new, *, paired=False):

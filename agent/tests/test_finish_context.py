@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from streetops.context import finish_context
+from scripts.a03.context import finish_context
+from scripts.a03.outlets import Mouth, separated
 from streetops.contracts import load_inventory
-from streetops.outlets import Mouth, separated
 from streetops.render import render
 
 
@@ -226,7 +226,7 @@ def test_local_postprocessor_verifies_parent_and_never_overwrites_it(tmp_path):
 
 
 def test_grouped_draft_keeps_trace_and_disables_boston_finish(monkeypatch):
-    from streetops.agent import VisionAgent
+    from scripts.a03.agent import VisionAgent
     from streetops.contracts import inventory_plan
 
     im, inv = loose_end(True)

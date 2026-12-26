@@ -1,0 +1,56 @@
+{
+  "id": "sol-a04",
+  "name": "A04",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "workflow": "52514be0373f83044f8f1277df5d7bbb808044fea12d0f777d35981fbcfca91e",
+  "prompts": {
+    "survey": "682123bc5b109f3809df0a171a4c4b35122326f2c6024d9d88c7561162cc44c9",
+    "trace": "71823496e1157fd49776efa4c0058e46e01d01b87902a33e2a6a87d7ea365d46"
+  },
+  "sample": [
+    "NJ_CAMDEN_1885_06_0015",
+    "WI_MADISON_1898_10_0002",
+    "CA_NEVADA_CITY_1898_10_0002"
+  ],
+  "order": [
+    "Camden",
+    "Madison",
+    "Nevada City"
+  ],
+  "previous": "68434264bdd49553708124febf4a0546c7fc95f5b7705a39b7e0b65174e154b4",
+  "global_budget_usd": 50,
+  "starting_usd": 15.1279952,
+  "cap_usd": 2.4,
+  "job_cap_usd": 0.95,
+  "baseline": "Use previous Sol medium Initial jobs from A03.8.1 in the previously randomized order. For each the context postpass changed zero pixels. No paid rerun. No self-review.",
+  "test": "One fresh overview and one fresh draft per sheet using Sol medium. Then one independent new trace with the identical ordered image payload, coordinates and schema but no overview notes or previous_response_id. Only the selected view boxes are shared. The control reuses the same survey cost in the comparison. Bill that survey once. Record invalid attempts, elapsed time, token buckets and transfer size separately.",
+  "scope": "Three development sheets. Fixed cases and no best-of sampling. No forecasts for new cities. Stop on unsettled charges or job budget exhaustion. No automatic relaunch.",
+  "evaluator_sha256": "a5e02b791a09bd2585b77fc7b954664ec72ea8cec5b42f0a319b4816a5ca4658",
+  "audits": [
+    {
+      "city": "Camden",
+      "sha256": "06f5b19fbda611ee6acf89b304a4c53667335bfd5e8510aad43e5e1264d2f938",
+      "street_cores": 29,
+      "building_boxes": 56,
+      "nonstreet_boxes": 12
+    },
+    {
+      "city": "Madison",
+      "sha256": "8e4e7a94d3f754c8e3f6670c9c04cdbae42752f39d6b835f5aa486dfda5004ad",
+      "street_cores": 16,
+      "building_boxes": 48,
+      "nonstreet_boxes": 12
+    },
+    {
+      "city": "Nevada City",
+      "sha256": "5c02c4b489c84889b1d3cc1ceb126ae5e390950d8f6bb2aae5b71d887fbdc54e",
+      "street_cores": 15,
+      "building_boxes": 48,
+      "nonstreet_boxes": 12
+    }
+  ],
+  "reference": "Inspection regions selected by the coding assistant on the original scans and frozen before scoring either workflow. Historical examples were already known. No human labels or inspection sites enter the model. Boxes are sampled parts of buildings, not a census. Omit ambiguous terminal depths, unclear access policy and paper margins.",
+  "outcome": "For each annotated route require at least 90% road coverage of its inner band and 8-connected passage between its gates inside a corridor of twice the radius. At least 10% coverage of a negative box is a hit. Also retain any overlap and raw fractions. No aggregate pixel score. Report the counts separately.",
+  "decision": "Check for newly missed or broken interior links, false roads and building hits against the old draft. Any new failure warrants review. If coverage holds prefer the cheaper and faster draft. Do not claim memory improves quality on a tie."
+}

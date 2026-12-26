@@ -22,7 +22,7 @@ from pathlib import Path
 
 from scripts.pilot_ids import local_pilot
 from streetops.artifacts import verify
-from streetops.config import EFFORT, MODEL, Settings, default_data, workflow_version
+from streetops.config import Settings, default_data, workflow_version
 from streetops.masks import digest
 from streetops.provider import Gateway
 from streetops.store import Store
@@ -44,8 +44,6 @@ class ReadCheckpoints(Gateway):
         self.store = store
         self.job = item["id"]
         self.token = item["lease"]
-        self.model = item["config"].get("model", MODEL)
-        self.effort = item["config"].get("effort", EFFORT)
         self.session = None
 
     def _count(self, payload):

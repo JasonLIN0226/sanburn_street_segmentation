@@ -14,15 +14,7 @@ import zipfile
 import numpy as np
 from PIL import Image, UnidentifiedImageError
 
-from .config import (
-    EFFORT,
-    MAX_INVENTORY,
-    MAX_UPLOAD,
-    MODEL,
-    ROOT,
-    validate_profile,
-    workflow_version,
-)
+from .config import EFFORT, MAX_INVENTORY, MAX_UPLOAD, MODEL, ROOT, workflow_version
 from .contracts import Correction, Decision, load_inventory, tiles
 from .masks import (
     decode_labelme,
@@ -146,24 +138,7 @@ def stage_upload(stream, path):
     return count
 
 
-def submit(
-    store: Store,
-    stream,
-    name,
-    mode,
-    actor,
-    idem,
-    *,
-    replay=None,
-    cap=None,
-    confirm=False,
-    model=MODEL,
-    effort=EFFORT,
-    strategy="standard",
-):
-    validate_profile(model, effort, strategy)
-    if mode == "replay" and (model != MODEL or effort != EFFORT):
-        raise ValueError("Replay does not take inference settings")
+def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=None, confirm=False):
     if mode not in ("replay", "initial", "max"):
         raise ValueError("Invalid mode")
     name = name.strip()
@@ -186,11 +161,11 @@ def submit(
         size, fmt = inspect_input(path)
         sha = digest(path)
         config = {
-            "workflow": workflow_version(model=model, effort=effort, strategy=strategy),
+            "workflow": workflow_version(),
             "format": fmt,
             "surface": bool(mode == "initial" and store.settings.surface),
             "geo": geo_info(path) if fmt == "TIFF" else None,
-            "model": model if mode != "replay" else None,
+            "model": MODEL if mode != "replay" else None,
             "route": (
                 "replay"
                 if mode == "replay"
@@ -199,10 +174,8 @@ def submit(
                 else "staged"
             ),
         }
-        if strategy != "standard" and config["route"] != "compact":
-            raise ValueError("Alternative strategies need compact Initial with up to twelve tiles")
         if mode != "replay":
-            config.update(effort=effort, strategy=strategy)
+            config["effort"] = EFFORT
         if config["route"] == "compact":
             config["transport"] = store.settings.transport
         if replay is not None:
@@ -229,9 +202,7 @@ def submit(
     return result
 
 
-def submit_self_review(
-    store, parent, actor, idem, *, cap, confirm=False, model=MODEL, effort=EFFORT
-):
+def submit_self_review(store, parent, actor, idem, *, cap, confirm=False):
     """Create an independent paid task bound to one verified, unedited initial proposal."""
     if not confirm or not store.settings.live:
         raise Conflict("Self-review requires live mode and explicit payment confirmation")
@@ -247,10 +218,10 @@ def submit_self_review(
         raise Conflict("Source mismatch")
     # Input is the immutable version, never a path provided by the operator.
     config = dict(
-        workflow=workflow_version(model=model, effort=effort),
+        workflow=workflow_version(),
         route="self_review",
-        model=model,
-        effort=effort,
+        model=MODEL,
+        effort=EFFORT,
         transport="http",
         format=old["config"]["format"],
         geo=old["config"]["geo"],
@@ -322,12 +293,7 @@ def read_scan(store, item):
     root = store.cases / item["id"]
     if digest(root / "input") != item["source"]:
         raise ValueError("Source integrity failure")
-    cfg = item["config"]
-    if cfg["workflow"] != workflow_version(
-        model=cfg.get("model") or MODEL,
-        effort=cfg.get("effort", EFFORT),
-        strategy=cfg.get("strategy", "standard"),
-    ):
+    if item["config"]["workflow"] != workflow_version():
         raise ValueError("Workflow changed. Submit a new job or resume under the pinned version.")
     with Image.open(root / "input", formats=RAW_TYPES) as im:
         if im.size != (item["width"], item["height"]):
@@ -414,10 +380,6 @@ def build_revision(
             "boundary_info": surface,
             "has_ink_center": center is not None,
         }
-        if item["config"].get("effort"):
-            meta.update(
-                effort=item["config"]["effort"], strategy=item["config"].get("strategy", "standard")
-            )
         if item["mode"] == "self_review":
             meta["parent_job"] = item["config"]["parent"]
             meta["parent_mask_sha256"] = item["config"]["parent_mask"]

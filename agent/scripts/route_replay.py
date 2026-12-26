@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from streetops.agent import VisionAgent
+from scripts.a03.agent import VisionAgent
 from streetops.artifacts import verify
 from streetops.config import Settings, default_data, workflow_version
 from streetops.masks import load_mask

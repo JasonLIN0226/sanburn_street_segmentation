@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from streetops.banks import _banks, _follow, _longest, _splice, trace_banks
+from scripts.a03.banks import _banks, _follow, _longest, _splice, trace_banks
 from streetops.contracts import Issue, Observation, Plan, Road, check_plan, tiles
 from streetops.render import render
 

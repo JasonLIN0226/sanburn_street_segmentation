@@ -240,7 +240,7 @@ function working() {
   const stage = {
     submitted: "Waiting for a worker",
     validate: "Verifying source",
-    observe: "Reading source tiles",
+    observe: "Reading the map",
     plan: "Tracing roads",
     render: "Fitting road boundaries",
     visual_review: "Reviewing candidate",
@@ -598,9 +598,7 @@ $("#new-job").onsubmit = guarded(submit)
 $("#workflow").onchange = workflow
 function reportTab(key) {
   $$("[data-panel]").forEach((el) => (el.hidden = el.dataset.panel !== key))
-  $$("[data-report]").forEach((el) =>
-    el.setAttribute("aria-pressed", String(el.dataset.report === key)),
-  )
+  $("#report-view").value = key
   $("#evals").scrollTop = 0
 }
 async function reports(key) {
@@ -643,9 +641,9 @@ async function reports(key) {
   reportTab(key)
   modal("#evals")
 }
-$("#ev-open").onclick = guarded(() => reports("pilot"))
+$("#ev-open").onclick = guarded(() => reports("interior"))
 $("#budget").onclick = guarded(() => reports("usage"))
-$$("[data-report]").forEach((el) => (el.onclick = () => reportTab(el.dataset.report)))
+$("#report-view").onchange = (event) => reportTab(event.target.value)
 $("#queue").onclick = guarded(async () => {
   await refreshList(true)
   $("#search").value = ""

@@ -5,9 +5,9 @@ from jsonschema import Draft202012Validator
 from PIL import Image, ImageDraw
 from pydantic import ValidationError
 
-from streetops.agent import policy
+from scripts.a03.agent import policy
+from scripts.a03.exits import review_extensions
 from streetops.contracts import Issue, Observation, check_plan, function_tool, tiles
-from streetops.exits import review_extensions
 from streetops.render import render
 from streetops.sketch import Sketch
 
@@ -305,7 +305,7 @@ def test_second_road_on_same_side_prevents_weak_hold_in_either_order(reverse):
 @pytest.mark.parametrize("turn", range(4))
 @pytest.mark.parametrize("reverse", [False, True])
 def test_live_check_stops_at_tips_even_after_a_long_straight_approach(turn, reverse):
-    from streetops.agent import refine_draft
+    from scripts.a03.agent import refine_draft
 
     im, sketch = drawing(turn=turn, reverse=reverse, support=470, margin=120)
     plan = sketch.to_plan()

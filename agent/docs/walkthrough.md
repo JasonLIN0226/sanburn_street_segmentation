@@ -1,8 +1,8 @@
 # StreetOps · Review walkthrough
 
-[Working prototype](../README.md) · [Measurements](../evaluation/results.md) · [Stack and evidence](tech-stack.md) · [Architecture references](industry.md)
+[Working prototype](../README.md) · [Measurements](../evaluation/sol-memory.md) · [Stack and evidence](tech-stack.md) · [Architecture references](industry.md)
 
-An operator starts from a map scan and inspects the first machine-generated draft. A small error at the edge of the sheet can cut off a street even when the overall pixel agreement is high. Start at a flagged junction, review the evidence, then approve or correct the exact version.
+Start with the final mask. Check whether real streets connect and whether the mask enters a building. Then open the execution trace to explain one decision.
 
 ## 三分钟现场演示
 
@@ -10,9 +10,9 @@ An operator starts from a map scan and inspects the first machine-generated draf
 |---|---|---|
 | 0:00–0:35 | 用离线工作台打开 Camden，定位 Market 和 Federal 路口。 | 大面积匹配仍可能掩盖一个错误连接。通过定位疑点让审核员先查风险。 |
 | 0:35–1:10 | 按住空格对照，画一笔，保存有理由的新版本，比较 v1。 | 几何提案与最终栅格分开，签收只绑定当前版本。演示用独立副本。 |
-| 1:10–1:55 | 打开 **Reports**。对照 5 与 15 px，展开原试点表。选 **Metric library → Cost** 查看 C06 与 C07。 | 切分和合并调用改变缓存行为。真实费用应来自用量回执。 |
-| 1:55–2:30 | 查看 A02 的 Details → Execution trace 和回放，再演示 A03 实际缓存读数。 | 两个非道路观察触发多余修复。保留人工复核信息后，所有已观察道路仍须有去向。 |
-| 2:30–3:00 | 查看 Q06 和 Missing。允许展示原图时，打开「成片差异」观察临街建筑。 | 对每个指标说明分母。主动交代缺失的盲标、真实计时和重大缺陷裁定。 |
+| 1:10–1:55 | 打开 **Reports → Street checks**。 | 展示三个抽查口径和每张首稿的费用与时间。指出哪些位置没有标注。 |
+| 1:55–2:30 | 打开 **Details → Execution trace**，有真实 A04 草稿时展示笔记和放大数量。 | 原图证据决定局部边界。图块交付不等于模型检查过每个像素。 |
+| 2:30–3:00 | 切换到 **Workspace**，需要时从 Archive 打开原始指标。 | 分开交稿成本、复核成本和实际人工时间。没有盲测与完整建筑标注时，不把抽查结果叫准确率。 |
 
 干净环境有 Camden 示例、试点摘要和矩阵。带纽约原图的逐步记录只在原工作站查看。没有访问资格时，可从 [A02 日志摘要](../evaluation/reports/ny2-a02.json)、[回放结果](../evaluation/reports/offline-fixes.json) 和 [A03 费用构成](../evaluation/reports/costs.json) 复述。
 

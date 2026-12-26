@@ -146,6 +146,21 @@ function reviewSummary(data, locate) {
   update()
 }
 export function showEvaluation(data, locate) {
+  const results = data.interior
+  const cells = [
+    ["Connected streets", (r) => r.streets_passed + " / " + r.streets],
+    ["Building hits", (r) => r.building_hits + " / " + r.buildings],
+    ["Other false coverage", (r) => r.nonstreet_hits + " / " + r.nonstreet],
+    ["API per draft", (r) => usd(r.usd / 3)],
+    ["Time per draft", (r) => sec(r.seconds / 3)],
+    ["Calls across 3 scans", (r) => r.calls],
+  ]
+  $("#street-results").innerHTML =
+    '<table aria-label="Sol interior checks"><thead><tr><th>Measure</th><th>Previous</th><th>' +
+    esc(results.name) + '</th></tr></thead><tbody>' +
+    cells.map(([label, value]) =>
+      "<tr><td>" + label + "</td><td>" + esc(value(results.old)) + "</td><td>" +
+      esc(value(results.draft)) + "</td></tr>").join("") + "</tbody></table>"
   reviewSummary(data, locate)
   const rows = data.metrics
   const dates = $("#ev-date")

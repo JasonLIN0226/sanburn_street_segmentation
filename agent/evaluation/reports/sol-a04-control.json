@@ -1,0 +1,281 @@
+{
+  "trial": {
+    "id": "sol-a04-base-only",
+    "design": "Follow-up after the three original conditions tied on the frozen checks. One fresh trace per sheet with only the original base windows. Remove overview, close-ups, notes and any parent context. Same prompt, tools, Sol medium, output allowance, renderer, retry bound and locked checks. No additional candidates. Use first draft only. No changes to the main trial.",
+    "sample": [
+      "NJ_CAMDEN_1885_06_0015",
+      "WI_MADISON_1898_10_0002",
+      "CA_NEVADA_CITY_1898_10_0002"
+    ],
+    "workflow": "52514be0373f83044f8f1277df5d7bbb808044fea12d0f777d35981fbcfca91e",
+    "parent": "156f49915347ae63df97c72966a7e1eab74bc0b6ad345ca045b66ddc79e90e4b",
+    "starting_usd": 15.9771112,
+    "cap_usd": 1.3,
+    "cumulative_cap_usd": 2.4,
+    "job_cap_usd": 0.65,
+    "decision": "Check for any lost connection, new building or off-street hit first. Inspect substantial interior disagreements separately, including any new coverage of the previously identified projection. A cheaper one-call route is preferred if no new material loss appears. No changing thresholds, retracing or location-specific changes. Ignore ambiguous margin length."
+  },
+  "records": [
+    {
+      "city": "Camden",
+      "arm": "tiles",
+      "checks": {
+        "streets_passed": 29,
+        "streets": 29,
+        "building_hits": 0,
+        "buildings": 56,
+        "nonstreet_hits": 0,
+        "nonstreet": 12,
+        "any_building_overlap": 0,
+        "max_building_fraction": 0.0,
+        "max_nonstreet_fraction": 0.0,
+        "disconnected": 0,
+        "min_core_fraction": 1.0
+      },
+      "usage": {
+        "input_tokens": 35300,
+        "output_tokens": 7203,
+        "regular": 35300,
+        "read": 0,
+        "write_30m": 0,
+        "write_12h": 0,
+        "reasoning_tokens": 3198,
+        "calls": 1,
+        "usd": 0.14263,
+        "input_usd": 0.0706,
+        "output_usd": 0.07203,
+        "seconds": 102.379,
+        "api_seconds": 84.2944,
+        "failed_seconds": null,
+        "rejected_arguments": 0,
+        "detail_rounds": 0,
+        "detail_crops": 0,
+        "initial_cached_tokens": 0,
+        "steps": [
+          {
+            "step": "sheet.0.0",
+            "tool": "trace_map",
+            "state": "done",
+            "seconds": 84.2944,
+            "nanodollars": 142630000,
+            "input_tokens": 35300,
+            "regular": 35300,
+            "read": 0,
+            "write_30m": 0,
+            "write_12h": 0,
+            "output_tokens": 7203,
+            "reasoning_tokens": 3198,
+            "input_nanodollars": 70600000
+          }
+        ]
+      },
+      "landmarks": 0,
+      "base_images_matched": true,
+      "requests_json_bytes": 23672485,
+      "deliveries": 1,
+      "validated": true
+    },
+    {
+      "city": "Madison",
+      "arm": "tiles",
+      "checks": {
+        "streets_passed": 16,
+        "streets": 16,
+        "building_hits": 0,
+        "buildings": 48,
+        "nonstreet_hits": 0,
+        "nonstreet": 12,
+        "any_building_overlap": 0,
+        "max_building_fraction": 0.0,
+        "max_nonstreet_fraction": 0.0,
+        "disconnected": 0,
+        "min_core_fraction": 1.0
+      },
+      "usage": {
+        "input_tokens": 35300,
+        "output_tokens": 3438,
+        "regular": 35300,
+        "read": 0,
+        "write_30m": 0,
+        "write_12h": 0,
+        "reasoning_tokens": 1273,
+        "calls": 1,
+        "usd": 0.10498,
+        "input_usd": 0.0706,
+        "output_usd": 0.03438,
+        "seconds": 55.917,
+        "api_seconds": 41.4912,
+        "failed_seconds": null,
+        "rejected_arguments": 0,
+        "detail_rounds": 0,
+        "detail_crops": 0,
+        "initial_cached_tokens": 0,
+        "steps": [
+          {
+            "step": "sheet.0.0",
+            "tool": "trace_map",
+            "state": "done",
+            "seconds": 41.4912,
+            "nanodollars": 104980000,
+            "input_tokens": 35300,
+            "regular": 35300,
+            "read": 0,
+            "write_30m": 0,
+            "write_12h": 0,
+            "output_tokens": 3438,
+            "reasoning_tokens": 1273,
+            "input_nanodollars": 70600000
+          }
+        ]
+      },
+      "landmarks": 0,
+      "base_images_matched": true,
+      "requests_json_bytes": 18022621,
+      "deliveries": 1,
+      "validated": true
+    },
+    {
+      "city": "Nevada City",
+      "arm": "tiles",
+      "checks": {
+        "streets_passed": 15,
+        "streets": 15,
+        "building_hits": 0,
+        "buildings": 48,
+        "nonstreet_hits": 0,
+        "nonstreet": 12,
+        "any_building_overlap": 0,
+        "max_building_fraction": 0.0,
+        "max_nonstreet_fraction": 0.0,
+        "disconnected": 0,
+        "min_core_fraction": 0.9987234764289477
+      },
+      "usage": {
+        "input_tokens": 35300,
+        "output_tokens": 6659,
+        "regular": 35300,
+        "read": 0,
+        "write_30m": 0,
+        "write_12h": 0,
+        "reasoning_tokens": 3679,
+        "calls": 1,
+        "usd": 0.13719,
+        "input_usd": 0.0706,
+        "output_usd": 0.06659,
+        "seconds": 92.264,
+        "api_seconds": 76.8561,
+        "failed_seconds": null,
+        "rejected_arguments": 0,
+        "detail_rounds": 0,
+        "detail_crops": 0,
+        "initial_cached_tokens": 0,
+        "steps": [
+          {
+            "step": "sheet.0.0",
+            "tool": "trace_map",
+            "state": "done",
+            "seconds": 76.8561,
+            "nanodollars": 137190000,
+            "input_tokens": 35300,
+            "regular": 35300,
+            "read": 0,
+            "write_30m": 0,
+            "write_12h": 0,
+            "output_tokens": 6659,
+            "reasoning_tokens": 3679,
+            "input_nanodollars": 70600000
+          }
+        ]
+      },
+      "landmarks": 0,
+      "base_images_matched": true,
+      "requests_json_bytes": 19628221,
+      "deliveries": 1,
+      "validated": true
+    }
+  ],
+  "total": {
+    "streets": 60,
+    "streets_passed": 60,
+    "disconnected": 0,
+    "building_hits": 0,
+    "buildings": 152,
+    "any_building_overlap": 0,
+    "nonstreet_hits": 0,
+    "nonstreet": 36,
+    "calls": 3,
+    "usd": 0.3848,
+    "seconds": 250.56,
+    "input_tokens": 105900,
+    "output_tokens": 17300,
+    "rejected_arguments": 0,
+    "detail_crops": 0,
+    "requests_json_bytes": 61323327
+  },
+  "additional_usd": 0.3848,
+  "cumulative_study_usd": 1.233916,
+  "project_spent_usd": 16.3619112,
+  "remaining_usd": 33.6380888,
+  "recovery": [
+    {
+      "city": "Camden",
+      "scope": "offline checkpoint replay in an isolated workspace, process exit before rendering, accelerated lease expiry",
+      "saved_checkpoints": 2,
+      "steps_reused_on_restart": [
+        "survey.0",
+        "sheet.0.0"
+      ],
+      "drafts_published": 1,
+      "new_count_requests": 0,
+      "new_generation_requests": 0,
+      "new_reservations": 0,
+      "byte_identical": [
+        "mask.png",
+        "inventory.json",
+        "labelme.json",
+        "review.json",
+        "ink-center.png"
+      ]
+    },
+    {
+      "city": "Madison",
+      "scope": "offline checkpoint replay in an isolated workspace, process exit before rendering, accelerated lease expiry",
+      "saved_checkpoints": 2,
+      "steps_reused_on_restart": [
+        "survey.0",
+        "sheet.0.0"
+      ],
+      "drafts_published": 1,
+      "new_count_requests": 0,
+      "new_generation_requests": 0,
+      "new_reservations": 0,
+      "byte_identical": [
+        "mask.png",
+        "inventory.json",
+        "labelme.json",
+        "review.json",
+        "ink-center.png"
+      ]
+    },
+    {
+      "city": "Nevada City",
+      "scope": "offline checkpoint replay in an isolated workspace, process exit before rendering, accelerated lease expiry",
+      "saved_checkpoints": 2,
+      "steps_reused_on_restart": [
+        "survey.0",
+        "sheet.0.0"
+      ],
+      "drafts_published": 1,
+      "new_count_requests": 0,
+      "new_generation_requests": 0,
+      "new_reservations": 0,
+      "byte_identical": [
+        "mask.png",
+        "inventory.json",
+        "labelme.json",
+        "review.json",
+        "ink-center.png"
+      ]
+    }
+  ]
+}

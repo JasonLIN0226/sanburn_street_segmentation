@@ -6,11 +6,11 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from streetops.agent import VisionAgent, policy, refine_draft
+from scripts.a03.agent import VisionAgent, policy, refine_draft
+from scripts.a03.terminals import verify_terminals
 from streetops.contracts import Observation, check_plan, load_inventory
 from streetops.render import render
 from streetops.sketch import Sketch
-from streetops.terminals import verify_terminals
 
 
 def marked(points, basis, exits=()):

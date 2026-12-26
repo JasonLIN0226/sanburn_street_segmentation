@@ -171,7 +171,11 @@ class Case:
 
 
 @pytest.fixture
-def case(live, scan, inventory):
+def case(live, scan, inventory, monkeypatch):
+    # Exercise the A03 wire protocol on the shared gateway.
+    from scripts.a03.agent import VisionAgent
+
+    monkeypatch.setattr("streetops.worker.VisionAgent", VisionAgent)
     return Case(live, scan, inventory)
 
 
@@ -375,7 +379,7 @@ def test_transport_defaults_and_safe_pilot_labels(monkeypatch):
     [(1, 1), (4, 1), (5, 2), (8, 2), (9, 5), (12, 5)],
 )
 def test_detail_rounds_scale_with_sheet(tiles, rounds):
-    from streetops.agent import detail_limit
+    from scripts.a03.agent import detail_limit
 
     assert detail_limit(tiles) == rounds
     for invalid in (0, 13):
@@ -384,7 +388,7 @@ def test_detail_rounds_scale_with_sheet(tiles, rounds):
 
 
 def test_geometry_policy_matches_available_tools():
-    from streetops.agent import policy
+    from scripts.a03.agent import policy
 
     compact = policy("compact")
     assert "record_sheet" in compact and "submit_roads" not in compact
@@ -398,7 +402,7 @@ def test_geometry_policy_matches_available_tools():
 @pytest.fixture
 def large_case(case, monkeypatch):
     # Exercise the real compact loop, session, ledger and renderer with a small raster.
-    import streetops.agent as agent
+    import scripts.a03.agent as agent
 
     monkeypatch.setattr(agent, "detail_limit", lambda _: 4)
     original = completed
@@ -501,7 +505,8 @@ def test_detail_limits_are_enforced_before_crop(box):
 
 @pytest.fixture
 def grouped_case(case, monkeypatch):
-    from streetops import agent, artifacts, contracts, metrics
+    from scripts.a03 import agent
+    from streetops import artifacts, contracts, metrics
 
     windows = contracts.tiles(180, 120, 60, 20)
     assert len(windows) == 12
@@ -642,7 +647,7 @@ def test_repair_must_target_the_actual_rejected_call():
 
 
 def test_grouped_tool_and_bank_requirements():
-    from streetops.agent import policy
+    from scripts.a03.agent import policy
     from streetops.contracts import Batch, check_batch
 
     guide = policy("grouped")

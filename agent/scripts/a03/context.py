@@ -5,10 +5,11 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from streetops.contracts import Exit, Issue, check_plan, inventory_plan
+from streetops.render import padded_box
+
 from .alignment import _simple_change
-from .contracts import Exit, Issue, check_plan, inventory_plan
 from .outlets import candidate, separated, supported
-from .render import padded_box
 from .returns import collapsed, recover
 
 

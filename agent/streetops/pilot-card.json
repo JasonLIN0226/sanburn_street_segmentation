@@ -1149,5 +1149,30 @@
         null
       ]
     }
-  ]
+  ],
+  "interior": {
+    "name": "Sol A04",
+    "old": {
+      "streets_passed": 60,
+      "streets": 60,
+      "building_hits": 0,
+      "buildings": 152,
+      "nonstreet_hits": 0,
+      "nonstreet": 36,
+      "calls": 24,
+      "usd": 0.7357389,
+      "seconds": 362.899
+    },
+    "draft": {
+      "streets_passed": 60,
+      "streets": 60,
+      "building_hits": 0,
+      "buildings": 152,
+      "nonstreet_hits": 0,
+      "nonstreet": 36,
+      "calls": 6,
+      "usd": 0.460924,
+      "seconds": 287.717
+    }
+  }
 }
