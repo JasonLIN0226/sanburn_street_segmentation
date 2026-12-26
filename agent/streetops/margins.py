@@ -187,9 +187,14 @@ def _candidate(gray, plan, road, idx, issues, anchors):
 
 
 def propose_margins(
-    image, plan: Plan, *, pending: int | None = None, protected: frozenset[str] = frozenset()
+    image,
+    plan: Plan,
+    *,
+    pending: int | None = None,
+    protected: frozenset[str] = frozenset(),
+    review_only: bool = False,
 ) -> tuple[Plan, int]:
-    """Only modify a copy of the first draft. Preserve a review box for every extension."""
+    """The agent only broadens the review box. Retain legacy proposals for offline audits."""
     if not any(z.box for z in plan.unresolved[:pending]):
         return plan, 0
     out = plan.model_copy(deep=True)
@@ -218,6 +223,14 @@ def propose_margins(
             available = [item for item in available if item is not issue]
             old = road.polygon
             tips = [old[i], old[(i + 1) % len(old)]]
+            x, y, r, s = padded_box(tips + ends, image.size)
+            x0, y0, r0, s0 = issue.box
+            issue.box = [min(x, x0), min(y, y0), max(r, r0), max(s, s0)]
+            count += 1
+            if review_only:
+                # Geometry alone cannot demonstrate a printed continuation.
+                # Keep the tips, exit inventory and original reason unchanged.
+                break
             road.polygon = old[: i + 1] + ends + old[i + 1 :]
             kept = {v if v < i else v + 2 for v in road.fixed_edges if v != i}
             road.fixed_edges = sorted(kept | {i, i + 1, i + 2})
@@ -227,12 +240,8 @@ def propose_margins(
             road.exits.append(Exit(id=eid, evidence=evidence, side=side, endpoints=ends))
             road.continuation = (evidence + " Original claim: " + road.continuation)[:2400]
             issue.evidence = (evidence + " Initial uncertainty: " + issue.evidence)[:2400]
-            x, y, r, s = padded_box(tips + ends, image.size)
-            x0, y0, r0, s0 = issue.box
-            issue.box = [min(x, x0), min(y, y0), max(r, r0), max(s, s0)]
             vertices += 2
             fixed += 3  # conservative when the original cap was already fixed
             exits += 1
-            count += 1
             break
     return out, count

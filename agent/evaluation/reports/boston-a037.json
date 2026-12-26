@@ -1,0 +1,455 @@
+{
+  "trial": {
+    "id": "boston-a037",
+    "name": "A03.7",
+    "workflow": "50b59ff0bb83013342a0e0ed7b40eb10e609b38899e63ecb60db0ff09753b7d5",
+    "model": "gpt-6.2-sol",
+    "effort": "medium",
+    "mode": "initial",
+    "route": "compact",
+    "transport": "websocket",
+    "surface": true,
+    "prompt_sha256": "02c694355fbde941998c411f77ec2767b259b3ff433ed18927cc51c0c86cc2fb",
+    "sample": [
+      "13L",
+      "13R",
+      "14R"
+    ],
+    "scope": "One new paid Initial per Boston development scan. Compare November and fresh A03.6.1. No replay, selection by results, or post-editing.",
+    "baseline": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+    "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+    "goal": "Preserve visible street banks over inferred lines. Measure supported edges and blank paper occupancy alongside comparable historical assisted-reference metrics, cost, and time.",
+    "cap_usd_per_sheet": 1.4,
+    "max_rounds": 5,
+    "max_crops_per_round": 4,
+    "small_sheet_prompt_sha256": "633ac69aaaed4ce67b285b0f291dd6bfc918f7e73b31ff54fffcfef0820f3f27",
+    "previous": "feb45cd759e707038e484b9540e84795beacec65734819092666b9801548417f",
+    "strategy": "New job for every input. Native source only. No previous replies or human references supplied to the model.",
+    "expansion": "Start with 13R. Continue once a new reviewable candidate with a verified export is available. One job per image. Stop on unknown spend or a failed delivery.",
+    "live_sample": [
+      "13L",
+      "13R",
+      "14R"
+    ],
+    "parents": {},
+    "order": [
+      "13R",
+      "13L",
+      "14R"
+    ],
+    "line_audit": {
+      "samples_per_stroke": 101,
+      "strokes_per_sheet": 4,
+      "normal_offset_native_px": 15,
+      "rule": "Street on the marked side of the visible stroke, no street on the opposite side. Micro samples within each stroke. Macro average over strokes. Six low-ink regions beyond tips or in an open junction measured separately as occupancy only. Locations selected on inspected development sheets before this trial, not independent ground truth.",
+      "probes_sha256": "0c0e262b3db6457c8801e894d7825aed32f5620f80d19cd5699bc4775a8e5566",
+      "windows_sha256": "eb89194e6520956076b688d59e96c5331cdd8220b487950ba1ef15d56521ed35"
+    }
+  },
+  "type": "One paid development pilot. No response replay.",
+  "planned_order": [
+    "13R",
+    "13L",
+    "14R"
+  ],
+  "completed": [
+    "13R"
+  ],
+  "not_run": [
+    "13L",
+    "14R"
+  ],
+  "deviation": "Stopped expansion after the first successful delivery. The side openings recovered, but the plan also treated interior service access as streets and cut a pointed cap across staggered tips. Revise the policy before further spend. Keep this result and cost in the series.",
+  "prior_live": {
+    "name": "A03.6.1",
+    "workflow": "feb45cd759e707038e484b9540e84795beacec65734819092666b9801548417f",
+    "source": "Independent new Initial submissions on these scans, not the earlier A03.6.1 replay.",
+    "archive": "November scoped_paths_20261122 / conditional_source_batch_api. Historical execution excludes setup."
+  },
+  "sheets": {
+    "13L": {
+      "Archive": {
+        "calls": 12,
+        "detail_rounds": 5,
+        "crops": 19,
+        "usd": 0.405017,
+        "seconds": 377.4086722499924,
+        "iou": 0.9503271616594768,
+        "bf15": 0.9739845590719419,
+        "large_px": 11858,
+        "miss_patch_px": 0,
+        "extra_patch_px": 11858,
+        "tools": {
+          "overview_requests": 1,
+          "empty_controls": 1,
+          "observation_batches": [
+            4,
+            4,
+            4
+          ],
+          "details": [
+            4,
+            4,
+            4,
+            4,
+            3
+          ],
+          "detail_area_median": 703800,
+          "submission_attempts": 2,
+          "verified_detail_inputs": 19
+        },
+        "probes_correct": [
+          101,
+          1,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          1.0,
+          1.0
+        ],
+        "prior_difference_covered_px": 22277,
+        "largest_prior_difference": {
+          "kind": "extra",
+          "n": 4675,
+          "in_boxes": 4675
+        }
+      },
+      "A03.6.1": {
+        "calls": 9,
+        "detail_rounds": 4,
+        "crops": 15,
+        "usd": 0.4115585,
+        "seconds": 247.275,
+        "iou": 0.9169876845853032,
+        "bf15": 0.8904734158884099,
+        "large_px": 27048,
+        "miss_patch_px": 8897,
+        "extra_patch_px": 18151,
+        "tools": {
+          "overview_requests": 0,
+          "empty_controls": 0,
+          "observation_batches": [
+            4,
+            4,
+            4
+          ],
+          "details": [
+            4,
+            4,
+            4,
+            3
+          ],
+          "detail_area_median": 1068600,
+          "submission_attempts": 2,
+          "verified_detail_inputs": 15
+        },
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          1.0,
+          0.0
+        ],
+        "prior_difference_covered_px": 22793,
+        "largest_prior_difference": {
+          "kind": "extra",
+          "n": 4675,
+          "in_boxes": 4675
+        }
+      }
+    },
+    "13R": {
+      "Archive": {
+        "calls": 11,
+        "detail_rounds": 4,
+        "crops": 16,
+        "usd": 0.3515444,
+        "seconds": 316.0808159169974,
+        "iou": 0.9610515994786993,
+        "bf15": 0.9989756094888769,
+        "large_px": 0,
+        "miss_patch_px": 0,
+        "extra_patch_px": 0,
+        "tools": {
+          "overview_requests": 1,
+          "empty_controls": 1,
+          "observation_batches": [
+            4,
+            4,
+            4
+          ],
+          "details": [
+            4,
+            4,
+            4,
+            4
+          ],
+          "detail_area_median": 771600.0,
+          "submission_attempts": 2,
+          "verified_detail_inputs": 16
+        },
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "prior_difference_covered_px": 6983,
+        "largest_prior_difference": {
+          "kind": "miss",
+          "n": 1815,
+          "in_boxes": 1815
+        }
+      },
+      "A03.6.1": {
+        "calls": 7,
+        "detail_rounds": 2,
+        "crops": 7,
+        "usd": 0.3235982,
+        "seconds": 194.765,
+        "iou": 0.9404531092042996,
+        "bf15": 0.9142914824206686,
+        "large_px": 6983,
+        "miss_patch_px": 4842,
+        "extra_patch_px": 2141,
+        "tools": {
+          "overview_requests": 0,
+          "empty_controls": 0,
+          "observation_batches": [
+            4,
+            4,
+            4
+          ],
+          "details": [
+            4,
+            3
+          ],
+          "detail_area_median": 894400,
+          "submission_attempts": 2,
+          "verified_detail_inputs": 7
+        },
+        "probes_correct": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "prior_difference_covered_px": 4211,
+        "largest_prior_difference": {
+          "kind": "miss",
+          "n": 1815,
+          "in_boxes": 1815
+        }
+      },
+      "A03.7": {
+        "calls": 9,
+        "detail_rounds": 5,
+        "crops": 20,
+        "usd": 0.3061438,
+        "seconds": 160.441,
+        "iou": 0.9293567477009486,
+        "bf15": 0.908270636596536,
+        "large_px": 10767,
+        "miss_patch_px": 4600,
+        "extra_patch_px": 6167,
+        "tools": {
+          "overview_requests": 0,
+          "empty_controls": 0,
+          "observation_batches": [
+            4,
+            4,
+            4
+          ],
+          "details": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "detail_area_median": 243775.0,
+          "submission_attempts": 1,
+          "verified_detail_inputs": 20
+        },
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.0
+        ],
+        "prior_difference_covered_px": 5174,
+        "largest_prior_difference": {
+          "kind": "miss",
+          "n": 1815,
+          "in_boxes": 1815
+        }
+      }
+    },
+    "14R": {
+      "Archive": {
+        "calls": 11,
+        "detail_rounds": 5,
+        "crops": 20,
+        "usd": 0.3270768,
+        "seconds": 299.96173475001706,
+        "iou": 0.9357367503673842,
+        "bf15": 0.9838494879614125,
+        "large_px": 8687,
+        "miss_patch_px": 8596,
+        "extra_patch_px": 91,
+        "tools": {
+          "overview_requests": 1,
+          "empty_controls": 1,
+          "observation_batches": [
+            4,
+            4,
+            4
+          ],
+          "details": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "detail_area_median": 672187.5,
+          "submission_attempts": 1,
+          "verified_detail_inputs": 20
+        },
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          0.49466666666666664
+        ],
+        "prior_difference_covered_px": 4727,
+        "largest_prior_difference": {
+          "kind": "extra",
+          "n": 5756,
+          "in_boxes": 1548
+        }
+      },
+      "A03.6.1": {
+        "calls": 7,
+        "detail_rounds": 3,
+        "crops": 11,
+        "usd": 0.317353,
+        "seconds": 160.844,
+        "iou": 0.9239124640841038,
+        "bf15": 0.9251498126956238,
+        "large_px": 12049,
+        "miss_patch_px": 3576,
+        "extra_patch_px": 8473,
+        "tools": {
+          "overview_requests": 0,
+          "empty_controls": 0,
+          "observation_batches": [
+            4,
+            4,
+            4
+          ],
+          "details": [
+            4,
+            4,
+            3
+          ],
+          "detail_area_median": 2467500,
+          "submission_attempts": 1,
+          "verified_detail_inputs": 11
+        },
+        "probes_correct": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "near_ink": [
+          101,
+          101,
+          101,
+          101
+        ],
+        "occupancy": [
+          0.0,
+          1.0
+        ],
+        "prior_difference_covered_px": 9803,
+        "largest_prior_difference": {
+          "kind": "extra",
+          "n": 5756,
+          "in_boxes": 5756
+        }
+      }
+    }
+  },
+  "live_audit": {
+    "fresh_jobs": 1,
+    "checkpoint_reuses": 0,
+    "verified_native_export": true,
+    "bank_segments": 220,
+    "adjusted_by_relaxed_path": 0,
+    "spend_usd": 0.3061438,
+    "repair_requests": 0
+  },
+  "limits": [
+    "Historical assisted review estimated from a 1200-wide grid. It inherits the initial archive geometry.",
+    "Stroke probes selected after inspecting earlier results. No random or independent evaluation here.",
+    "A crop can include evidence without a correct decision. Request signatures verify local inputs, not provider attention."
+  ]
+}

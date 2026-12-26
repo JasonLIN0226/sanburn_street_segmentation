@@ -40,7 +40,35 @@ def path(cost):
     return p
 
 
-def snap(gray, a, b, radius, weight):
+def follow_print(ink, off, weight, baseline):
+    """Relax the distance prior only for a continuous, anchored stroke in the same band."""
+    n = len(ink)
+    if n < 48 or not 4 <= off[-1] <= 16:
+        return baseline
+    # Local contrast also works for faint strokes on discolored paper. Require
+    # visual support in every part of the proposed bank, not just near text.
+    row = np.arange(n)
+    threshold = ink.max(axis=1) - 24 / 255
+    supported = ink[row, baseline] <= threshold
+    if supported.mean() > 0.92 or (ink.min(axis=1) <= threshold).mean() < 0.9:
+        return baseline
+    candidate = path(ink + 0.25 * weight * np.abs(off)[None, :])
+    printed = ink[row, candidate] <= threshold
+    if printed.mean() < max(0.9, supported.mean() + 0.08):
+        return baseline
+    # Reject isolated fragments, parallel markings and switches away from
+    # an already supported bank. Both tips must agree with the proposed stroke.
+    if any(section.mean() < 0.75 for section in np.array_split(printed, 8)):
+        return baseline
+    tips = np.r_[0:6, n - 6 : n]
+    if np.any(np.abs(off[candidate[tips]]) > 3):
+        return baseline
+    if np.any(supported & (np.abs(candidate - baseline) > 2)):
+        return baseline
+    return candidate
+
+
+def snap(gray, a, b, radius, weight, *, trace=False, stats=None):
     a = np.asarray(a, np.float64)
     delta = np.asarray(b, np.float64) - a
     n = max(2, int(np.linalg.norm(delta)) + 1)
@@ -52,6 +80,12 @@ def snap(gray, a, b, radius, weight):
     yy = np.clip(np.rint(xy[:, :, 1]).astype(int), 0, gray.shape[0] - 1)
     ink = gray[yy, xx].astype(float) / 255
     ix = path(ink + weight * np.abs(off)[None, :])
+    if trace:
+        selected = follow_print(ink, off, weight, ix)
+        if stats is not None:
+            stats["checked"] += 1
+            stats["changed"] += int(selected is not ix)
+        ix = selected
     out = pts + off[ix, None] * normal
     k = min(16, n // 3)
     if k:
@@ -103,7 +137,9 @@ def exit_alerts(roads, size):
     return result
 
 
-def render(image: Image.Image, inventory: dict, check=lambda: None):
+def render(
+    image: Image.Image, inventory: dict, check=lambda: None, *, trace_banks=False, trace_stats=None
+):
     """Return an 8-bit mask, review prompts and an inventory of road evidence."""
     check()
     gray = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2GRAY)
@@ -111,6 +147,8 @@ def render(image: Image.Image, inventory: dict, check=lambda: None):
     mask = np.zeros(gray.shape, np.uint8)
     roads = []
     weak = []
+    if trace_stats is not None:
+        trace_stats.update(checked=0, changed=0)
 
     def polygon(item, weight):
         vertices = item["polygon"]
@@ -121,7 +159,15 @@ def render(image: Image.Image, inventory: dict, check=lambda: None):
             if i in fixed:
                 edge = np.array([a, b], np.int32)
             else:
-                edge, unsupported = snap(gray, a, b, item["radius"], weight)
+                edge, unsupported = snap(
+                    gray,
+                    a,
+                    b,
+                    item["radius"],
+                    weight,
+                    trace=trace_banks and "id" in item,
+                    stats=trace_stats,
+                )
                 length = math.dist(a, b)
                 if "id" in item and length >= 200 and unsupported >= 0.6:
                     weak.append((length * unsupported, item["id"], a, b, unsupported))

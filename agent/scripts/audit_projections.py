@@ -66,7 +66,9 @@ def inspect_projection(source, inventory, *, propose=False, current=False):
     if current:
         report["bank_alignments"] = aligned
     if propose or current:
-        report["provisional"] = extensions
+        report["provisional"] = 0 if current else extensions
+        if current:
+            report["margin_reviews"] = extensions
         report["proposal_boxes"] = [
             updated.box
             for initial, updated in zip(
@@ -89,7 +91,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--current",
         action="store_true",
-        help="Apply the full grouped source checks including bank alignment and margin proposals",
+        help="Apply the full grouped source checks with bank alignment and review-only margin checks",
     )
     args = parser.parse_args()
     print(

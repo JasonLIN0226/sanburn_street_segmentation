@@ -300,3 +300,29 @@ def test_second_road_on_same_side_prevents_weak_hold_in_either_order(reverse):
     independent.exits[0].endpoints = independent.polygon[2:4]
     plan.roads.insert(int(reverse), independent)
     assert review_extensions(im, plan, check_isolated=True) == (plan, 0)
+
+
+@pytest.mark.parametrize("turn", range(4))
+@pytest.mark.parametrize("reverse", [False, True])
+def test_live_check_stops_at_tips_even_after_a_long_straight_approach(turn, reverse):
+    from streetops.agent import refine_draft
+
+    im, sketch = drawing(turn=turn, reverse=reverse, support=470, margin=120)
+    plan = sketch.to_plan()
+    # Reproduce the earlier length heuristic for the audit only.
+    assert review_extensions(im, plan, check_isolated=True) == (plan, 0)
+    revised, aligned, held, proposals = refine_draft(im, plan, [])
+    assert (aligned, held, proposals) == (0, 1, 0)
+    assert "last printed" in revised.unresolved[0].evidence
+    assert not revised.roads[0].exits
+    assert len(revised.roads[0].polygon) == 4
+    assert review_extensions(im, revised, evidence_first=True) == (revised, 0)
+
+
+@pytest.mark.parametrize(
+    "marks,margin", [("ink", 90), ("no-approach", 250), ("printed", 130), ("", 12)]
+)
+def test_live_check_keeps_nonblank_or_indeterminate_segments(marks, margin):
+    im, sketch = drawing(marks=marks, margin=margin)
+    plan = sketch.to_plan()
+    assert review_extensions(im, plan, evidence_first=True) == (plan, 0)

@@ -1,7 +1,7 @@
 """Hold long, unsupported projections from short tips for human review.
 
-This conservative rule applies only to grouped first drafts. The raw tool
-arguments retain the original projection. Thresholds are development heuristics.
+Live routes require visible support. The historical audit mode uses the original
+length ratios. Raw tool arguments retain the proposal. Thresholds are heuristics.
 """
 
 from math import dist
@@ -13,7 +13,7 @@ from .junctions import cross, ink_support
 from .render import padded_box
 
 
-def _mouth(road, exit_, size, *, isolated=False):
+def _mouth(road, exit_, size, *, isolated=False, evidence_first=False):
     """Find a simple projected cap, with a printed segment behind each tip."""
     points = road.polygon
     n = len(points)
@@ -44,7 +44,12 @@ def _mouth(road, exit_, size, *, isolated=False):
     # corroborating its projection. Still require *both* extensions to
     # exceed the cap width and both short, printed approaches.
     widths, ratio = (1, 1.5) if isolated else (3, 2)
-    if dist(b, c) <= max(widths * span, ratio * dist(a, b)) or dist(d, e) <= max(
+    if evidence_first:
+        # A long approach is not evidence in the blank area beyond its tip.
+        # Leave small cap offsets within the local tracing uncertainty alone.
+        if min(dist(b, c), dist(d, e)) <= max(15, 2 * road.radius):
+            return None
+    elif dist(b, c) <= max(widths * span, ratio * dist(a, b)) or dist(d, e) <= max(
         widths * span, ratio * dist(e, f)
     ):
         return None
@@ -86,7 +91,9 @@ def _blank(gray, points, radius):
     return bool(np.mean(sample < dark) < 0.01 and np.std(sample) < 15)
 
 
-def review_extensions(image, plan: Plan, *, check_isolated=False) -> tuple[Plan, int]:
+def review_extensions(
+    image, plan: Plan, *, check_isolated=False, evidence_first=False
+) -> tuple[Plan, int]:
     """Read only validated input. Keep the original plan intact for auditing."""
     out = plan.model_copy(deep=True)
     gray = None
@@ -103,7 +110,9 @@ def review_extensions(image, plan: Plan, *, check_isolated=False) -> tuple[Plan,
     for road in out.roads:
         for exit_ in list(road.exits):
             isolated = check_isolated and sides.get(exit_.side) == {road.id}
-            found = _mouth(road, exit_, image.size, isolated=isolated)
+            found = _mouth(
+                road, exit_, image.size, isolated=isolated, evidence_first=evidence_first
+            )
             if found is None or len(out.unresolved) + len(out.dismissed) >= 200:
                 continue
             if gray is None:
@@ -118,9 +127,14 @@ def review_extensions(image, plan: Plan, *, check_isolated=False) -> tuple[Plan,
             road.polygon = [ring[idx] for idx in keep]
             road.fixed_edges = [k for k, idx in enumerate(keep) if idx in road.fixed_edges]
             road.exits.remove(exit_)
+            reason = (
+                "Held a projection beyond the last printed bank tips."
+                if evidence_first
+                else f"Held a blank projection beyond short printed banks. Isolated side: {isolated}."
+            )
             info = (
-                f"Verify {road.id} toward {exit_.side}. Held a blank projection beyond short printed banks. "
-                f"Isolated side: {isolated}. Proposed endpoints {exit_.endpoints}. "
+                f"Verify {road.id} toward {exit_.side}. {reason} "
+                f"Proposed endpoints {exit_.endpoints}. "
                 f"Source claim: {exit_.evidence}"
             )
             ident = next(f"projection-{n}" for n in range(201) if f"projection-{n}" not in used)

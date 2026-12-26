@@ -40,7 +40,7 @@ TOOLBOX = {
     "record_source_batch": (Batch, "Record one observation per supplied native source tile."),
     "view_source_details": (
         Details,
-        "Request one to four native source crops for unresolved geometry.",
+        "Inspect one to four native source crops. Isolate each unclear opening, bend or last visible tip.",
     ),
     "submit_roads": (Plan, "Submit the entire road geometry, aliases, exclusions and evidence."),
     "record_review_batch": (
@@ -58,14 +58,14 @@ TRACER = trace.get_tracer("streetops.agent")
 def refine_draft(image, plan, notes):
     """Reconcile an already validated grouped draft using only the same scan."""
     aligned_plan, aligned = align_tips(image, plan, notes)
-    reviewed, held = review_extensions(image, aligned_plan, check_isolated=True)
+    reviewed, held = review_extensions(image, aligned_plan, evidence_first=True)
     protected = frozenset(
         old.id
         for old, new in zip(plan.roads, reviewed.roads, strict=True)
         if old.polygon != new.polygon
     )
     result, proposed = propose_margins(
-        image, reviewed, pending=len(plan.unresolved), protected=protected
+        image, reviewed, pending=len(plan.unresolved), protected=protected, review_only=True
     )
     return result, aligned, held, proposed
 
@@ -132,8 +132,8 @@ class VisionAgent:
                 **TOOLBOX,
                 "submit_roads": (
                     Sketch,
-                    "Submit all street polygons. Use [x,y] to snap the outgoing edge or "
-                    '{"fixed_from":[x,y]} to keep it straight. The renderer computes fixed_edges.',
+                    "Trace visible banks with [x,y]. Use "
+                    '{"fixed_from":[x,y]} only to start a supported gap or cap.',
                 ),
             }
         tools = [function_tool(name, *toolbox[name]) for name in declared]
@@ -281,6 +281,9 @@ class VisionAgent:
                 names.append("view_source_details")
             value = self.call(f"plan.{revision}.{j}", "plan", content, names, 24576, valid)
             if isinstance(value, Plan):
+                value, held = review_extensions(self.source, value, evidence_first=True)
+                if held:
+                    self.log("extensions_held", {"count": held})
                 inv = check_plan(value, self.notes, self.source.size)
                 self.log(
                     "inventory",
@@ -428,7 +431,7 @@ class VisionAgent:
                     phase="plan",
                     detail_rounds_remaining=rounds,
                     known_road_ids=sorted({r for note in self.notes for r in note.roads}),
-                    task="Reconcile all source batches. Check outward bank tips against the frame. Resolve any missing evidence, then submit the whole plan.",
+                    task="Trace each visible bank through its actual turns. Check short arms separately. Stop at the ink when there is no matching far anchor. Account for each observed ID before submitting.",
                 )
             )
         )
@@ -490,7 +493,7 @@ class VisionAgent:
                         "display_wh": [list(wh) for wh in displays],
                     },
                 )
-                for region, display in zip(value.regions, displays, strict=True):
+                for j, (region, display) in enumerate(zip(value.regions, displays, strict=True)):
                     self.requested.add(tuple(region.box))
                     crop = self.source.crop(region.box)
                     caption = dict(
@@ -498,6 +501,12 @@ class VisionAgent:
                         native_crop_wh=list(crop.size),
                         detail_rounds_remaining=remaining,
                     )
+                    if grouped and j == len(displays) - 1:
+                        # Keep the checklist next to the last detail, including on a socket
+                        # continuation. No extra image, turn or change to the cache prefix.
+                        ids_to_resolve = sorted({rid for note in self.notes for rid in note.roads})
+                        if sum(len(rid) + 4 for rid in ids_to_resolve) <= 1800:
+                            caption["resolve_each_id"] = ids_to_resolve
                     if crop.size != display:
                         crop = crop.resize(display)
                         caption["display_wh"] = list(display)
@@ -527,9 +536,11 @@ class VisionAgent:
                 if aligned:
                     self.log("bank_alignments", {"count": aligned})
                 if proposed:
-                    self.log("margin_proposals", {"count": proposed})
-                if held:
-                    self.log("extensions_held", {"count": held})
+                    self.log("margin_reviews", {"count": proposed})
+            else:
+                plan, held = review_extensions(self.source, plan, evidence_first=True)
+            if held:
+                self.log("extensions_held", {"count": held})
             inv = check_plan(plan, self.notes, self.source.size)
             self.log(
                 "inventory",
@@ -566,7 +577,11 @@ class VisionAgent:
             with TRACER.start_as_current_span(
                 "execute_tool render", record_exception=False, set_status_on_exception=False
             ):
-                mask, alerts, roads = render(self.source, inv, self.check)
+                trace_stats = {}
+                mask, alerts, roads = render(
+                    self.source, inv, self.check, trace_banks=True, trace_stats=trace_stats
+                )
+            self.log("bank_trace", trace_stats)
             self.log(
                 "rendered",
                 {

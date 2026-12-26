@@ -1,0 +1,49 @@
+import numpy as np
+import pytest
+
+from scripts.audit_banks import audit
+
+
+def test_sidedness_rejects_a_full_mask_inverted_mask_or_missing_bank():
+    gray = np.full((120, 200), 190, np.uint8)
+    gray[60, :] = 30
+    mask = np.zeros_like(gray, bool)
+    mask[60:] = True
+    probes = [["bank", [30, 60], [170, 60], 1], ["reverse", [170, 60], [30, 60], -1]]
+    result = audit(gray, mask, probes, [[0, 0, 1, 5], [0, 80, 10, 90]])
+    assert result["sidedness"] == 1 and result["low_ink_occupancy"] == 0.5
+    assert all(p["near_ink"] == p["correct_sides"] == 101 for p in result["probes"])
+    for pred, key in (
+        (~mask, "reversed"),
+        (mask & False, "both_outside"),
+        (mask | True, "both_inside"),
+    ):
+        other = audit(gray, pred, probes)
+        assert other["sidedness"] == 0 and other["low_ink_occupancy"] is None
+        assert all(p[key] == 101 for p in other["probes"])
+
+
+def test_reports_missing_print_without_filtering_and_uses_native_tolerance():
+    gray = np.full((200, 200), 252, np.uint8)
+    mask = np.zeros_like(gray, bool)
+    mask[:, 110:] = True
+    probes = [["vertical", [100, 20], [100, 175], -1]]
+    assert audit(gray, mask, probes)["probes"][0]["near_ink"] == 0
+    assert audit(gray, mask, probes)["sidedness"] == 1
+    assert audit(gray, mask, probes, tolerance=8)["sidedness"] == 0
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        ["a", [50, 50], [50, 50], 1],
+        ["a", [0, 0], [50, 50], 1],
+        ["a", [20, 20], [50, 20], 0],
+        ["a", [1], [2], 1],
+        ["a", [10, 10.6], [20, 40], 1],
+    ],
+)
+def test_rejects_degenerate_or_off_sheet_probes(item):
+    gray = np.zeros((100, 100), np.uint8)
+    with pytest.raises(ValueError):
+        audit(gray, gray > 0, [item])

@@ -1,0 +1,105 @@
+"""Read-only checks on preselected printed banks and low-ink regions at native scale.
+
+A probe is [name, [x0, y0], [x1, y1], side]. The inward normal is side * (-dy, dx)
+in image coordinates. Use +1 for a road below a left-to-right horizontal bank.
+The optional windows are half-open [left, top, right, bottom] boxes. Select them
+before inference, and never include the probe file in the model's inputs.
+"""
+
+import argparse
+import json
+from pathlib import Path
+from statistics import mean
+
+import numpy as np
+from PIL import Image
+
+from streetops.contracts import validate_box
+from streetops.masks import load_mask
+
+
+def _sample(plane, points):
+    xy = np.rint(points).astype(np.int64)
+    x, y = xy[..., 0], xy[..., 1]
+    h, w = plane.shape
+    if np.any((x < 0) | (x >= w) | (y < 0) | (y >= h)):
+        raise ValueError("A probe or its normal extends beyond the scan")
+    return plane[y, x]
+
+
+def audit(gray, mask, probes, windows=(), *, tolerance=15):
+    """Measure street/non-street sidedness, without finding a convenient nearby stroke."""
+    if gray.ndim != 2 or gray.dtype != np.uint8 or mask.shape != gray.shape or mask.dtype != bool:
+        raise ValueError("Expected aligned grayscale uint8 scan and boolean mask")
+    if type(tolerance) is not int or not 1 <= tolerance <= max(mask.shape):
+        raise ValueError("Invalid native tolerance")
+    if not probes:
+        raise ValueError("Specify at least one bank")
+    rows = []
+    for name, a, b, sign in probes:
+        pts = np.asarray([a, b])
+        if pts.shape != (2, 2) or pts.dtype.kind not in "iu" or sign not in (-1, 1):
+            raise ValueError("Expected two native points and a street side of -1 or +1")
+        delta = pts[1].astype(float) - pts[0]
+        length = np.linalg.norm(delta)
+        if length < 1:
+            raise ValueError("A bank must have two different endpoints")
+        normal = sign * np.array([-delta[1], delta[0]]) / length
+        centers = np.linspace(a, b, 101)
+        street = _sample(mask, centers + tolerance * normal)
+        outside = _sample(mask, centers - tolerance * normal)
+        # This is a reason to recheck the probe, never a reason to delete samples.
+        strip = centers[:, None] + np.arange(-5, 6)[None, :, None] * normal
+        dark = _sample(gray, strip).min(axis=1) < 148
+        rows.append(
+            dict(
+                name=name,
+                samples=len(street),
+                near_ink=int(dark.sum()),
+                correct_sides=int((street & ~outside).sum()),
+                both_inside=int((street & outside).sum()),
+                both_outside=int((~street & ~outside).sum()),
+                reversed=int((~street & outside).sum()),
+            )
+        )
+    regions = []
+    for box in windows:
+        if len(box) != 4 or not all(type(v) is int for v in box):
+            raise ValueError("Invalid window")
+        validate_box(box, mask.shape[::-1])
+        x, y, right, bottom = box
+        roi = np.s_[y:bottom, x:right]
+        regions.append(
+            dict(occupancy=float(mask[roi].mean()), dark=float((gray[roi] < 148).mean()))
+        )
+    return dict(
+        tolerance_native_px=tolerance,
+        sidedness=mean(row["correct_sides"] / row["samples"] for row in rows),
+        probes=rows,
+        low_ink_occupancy=mean(row["occupancy"] for row in regions) if regions else None,
+        windows=regions,
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("mask", type=Path)
+    parser.add_argument("spec", type=Path, help="JSON object with probes and optional windows")
+    parser.add_argument("--tolerance", type=int, default=15)
+    args = parser.parse_args()
+    spec = json.loads(args.spec.read_bytes())
+    with Image.open(args.source) as scan:
+        gray = np.asarray(scan.convert("L"))
+    result = audit(
+        gray,
+        load_mask(args.mask),
+        spec["probes"],
+        spec.get("windows", []),
+        tolerance=args.tolerance,
+    )
+    print(json.dumps(result, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

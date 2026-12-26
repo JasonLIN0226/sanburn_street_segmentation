@@ -189,3 +189,19 @@ def test_protected_roads_cannot_have_a_held_or_repositioned_cap_extended_again()
     im, raw, _ = opening()
     assert propose_margins(im, raw)[1] == 1
     assert propose_margins(im, raw, protected=frozenset({raw.roads[0].id})) == (raw, 0)
+
+
+@pytest.mark.parametrize("turn", range(4))
+@pytest.mark.parametrize("long,flanks", [(True, 2), (False, 0)])
+def test_live_margin_review_never_extends_the_mask(turn, long, flanks):
+    from streetops.agent import refine_draft
+
+    image, raw, _ = opening(turn=turn, long=long, flanks=flanks)
+    before = raw.model_dump()
+    reviewed, aligned, held, flagged = refine_draft(image, raw, [])
+    assert (aligned, held, flagged) == (0, 0, 1)
+    assert raw.model_dump() == before
+    assert reviewed.roads == raw.roads
+    assert reviewed.unresolved[0].evidence == raw.unresolved[0].evidence
+    assert reviewed.unresolved[0].box != raw.unresolved[0].box
+    assert not reviewed.roads[0].exits
