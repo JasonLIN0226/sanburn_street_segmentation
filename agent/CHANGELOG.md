@@ -1,6 +1,6 @@
 # StreetOps history
 
-The four New York checkpoints from 2026-12-25 include measured first drafts. Boston uses separate development protocols with fixed-answer replays and first-draft evidence stored separately. A01 through A03 were imported in order from the local development repository. Public reports use trial aliases in place of internal job IDs. Trial scans, manual labels and raw model responses remain private.
+The four New York checkpoints from 2026-12-25 include measured first drafts. Boston uses separate development protocols with fixed-answer replays and first-draft evidence stored separately. The Camden trial adds one live visual review to a frozen initial draft. A01 through A03 were imported in order from the local development repository. Public reports use trial aliases in place of internal job IDs. Trial scans, manual labels and raw model responses remain private.
 
 | Version | Source | Trial | Report | Change |
 |---|---|---|---|---|
@@ -22,6 +22,7 @@ The four New York checkpoints from 2026-12-25 include measured first drafts. Bos
 | A03.7.3 | [dd5eac2](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/dd5eac25141f7b02a9470e5c0a7e407aadf28b01/agent) | [Boston protocol](evaluation/trials/boston-a0373.json) | [Live trials](evaluation/reports/boston-a0373.json) · [Comparison](evaluation/printed-banks.md) | Close directly at unequal free tips. Track stops separately from stroke alignment and flag uncertain frontage. |
 | A03.8 | [287c1af](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/287c1afbe49de7571bbe72da52f84f610dd1b679/agent) | [Boston protocol](evaluation/trials/boston-a038.json) | [Live trials](evaluation/reports/boston-a038.json) · [Context](evaluation/context-links.md) | Trace printed banks and infer local junctions, missing sides and verified exits. Measure connectivity and spill separately. |
 | A03.8.1 | [47c273d](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/47c273d274afcb91499bc920facdbb1b45beac85/agent) | [Boston protocol](evaluation/trials/boston-a0381.json) | [Paired results](evaluation/reports/boston-a0381.json) · [Local checks](evaluation/context-finish.md) | Check missing return banks and frame cuts on all three A03.8 inventories. No further inference. |
+| A03.9 | [b3b406f](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/b3b406f119d5d39bba4423febd38025e59d50f11/agent) | [Camden protocol](evaluation/trials/camden-a039.json) | [Results](evaluation/reports/camden-a039.json) · [Self-review](evaluation/camden-self-review.md) | Disable the Boston finishing pass. Inspect a frozen initial mask, propose additions and check the rendered pixels in a new context. |
 
 ## Compare safely
 
