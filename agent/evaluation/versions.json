@@ -10,5 +10,6 @@
   {"name":"A03.5","trial":"boston-a035","commit":"b1540a7b544bef2e2f74c28fbd5e9198b5a2ca51"},
   {"name":"A03.5.1","trial":"boston-a0351","commit":"ce5bd2b8b289985285a00d58256b010409c5f4f8"},
   {"name":"A03.6","trial":"boston-a036","commit":"60a20128d7186a92f250455ca6e81c98270e57e6"},
-  {"name":"A03.6.1","trial":"boston-a0361","commit":"d5d74b55d380fb3927981ce65342a31af6ed05d6"}
+  {"name":"A03.6.1","trial":"boston-a0361","commit":"d5d74b55d380fb3927981ce65342a31af6ed05d6"},
+  {"name":"A03.7","trial":"boston-a037","commit":"a7d74b884d2ae0869d889f713f0af876bcc6df85"}
 ]
