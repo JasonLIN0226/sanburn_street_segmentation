@@ -1492,9 +1492,11 @@ th:first-child {
 #interior h3 {font-size: 20px; margin: 6px 0}
 #street-results {margin: 18px 0}
 #street-results table {width: 100%; table-layout: fixed; font-variant-numeric: tabular-nums}
-#street-results th:first-child, #street-results td:first-child {width: 47%; text-align: left; white-space: normal}
+#street-results th:first-child, #street-results td:first-child {width: 28%; text-align: left; white-space: normal}
 #street-results td, #street-results th {text-align: right; padding: 10px 6px; white-space: normal}
-#street-results td:last-child {font-weight: 600; color: var(--pine); background: #f3f9f6}
+#street-results tbody tr:nth-child(n+3) {background: #f3f9f6}
+#street-results td:is(:nth-child(2), :nth-child(3)) {font-weight: 600}
+#interior .review-note + .review-note {margin-top: 10px}
 .trace-extra summary {cursor: pointer; margin: 10px 0; font-size: 13px}
 .radius-control {
   display: flex;
@@ -1714,7 +1716,8 @@ th:first-child {
 }
 @media (max-width: 620px) {
   #street-results td, #street-results th {font-size: 12px; padding: 8px 3px}
-  #street-results th:first-child, #street-results td:first-child {width: 43%}
+  #street-results th:first-child, #street-results td:first-child {width: 31%}
+  #street-results :is(th, td):nth-child(n+5) {display: none}
   #report-view {max-width: 46%}
   #evals .panel-title {
     padding: 12px 14px 4px;

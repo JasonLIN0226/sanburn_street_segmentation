@@ -52,27 +52,35 @@ def continuation(pinned, original_spend):
 
 
 def interior_summary():
+    """Bind the newer offline review to the same four Sol arms and their receipts."""
     study = load("reports/sol-a04.json")
-    if study["trial"] != load("trials/sol-a04.json"):
-        raise ValueError("Wrong study for the interior report")
-    keys = (
-        "streets_passed",
-        "streets",
-        "building_hits",
-        "buildings",
-        "nonstreet_hits",
-        "nonstreet",
-        "calls",
-        "usd",
-        "seconds",
-    )
-    return dict(
-        name="Sol A04",
-        **{
-            key: {k: study["total"][arm][k] for k in keys}
-            for key, arm in (("old", "old"), ("draft", "memo"))
-        },
-    )
+    control = load("reports/sol-a04-control.json")
+    audit = load("reports/interior-a04.json")
+    if (
+        study["trial"] != load("trials/sol-a04.json")
+        or control["trial"]["sample"] != study["trial"]["sample"]
+        or [row["city"] for row in audit["sheets"]] != study["trial"]["order"]
+        or audit["bindings"]
+        != {
+            name: hashlib.sha256((EVAL / "reports" / name).read_bytes()).hexdigest()
+            for name in ("sol-a04.json", "sol-a04-control.json")
+        }
+        or audit["evaluator_sha256"]
+        != hashlib.sha256((PROJECT / "scripts/review_interior.py").read_bytes()).hexdigest()
+        or (audit["edge_pct"], audit["tolerance_px"], audit["extra_api_usd"]) != (10, 15, 0)
+    ):
+        raise ValueError("Interior review no longer matches its study or evaluator")
+    return {
+        arm: dict(
+            miss=row["miss_rate"],
+            extra=row["extra_rate"],
+            hits=row["sites"]["projection"]["hits"],
+            sites=row["sites"]["projection"]["sites"],
+            usd=row["usd_per_draft"],
+            seconds=row["seconds_per_draft"],
+        )
+        for arm, row in audit["summary"].items()
+    }
 
 
 def scorecard():

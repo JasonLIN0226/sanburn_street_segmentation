@@ -1151,28 +1151,37 @@
     }
   ],
   "interior": {
-    "name": "Sol A04",
     "old": {
-      "streets_passed": 60,
-      "streets": 60,
-      "building_hits": 0,
-      "buildings": 152,
-      "nonstreet_hits": 0,
-      "nonstreet": 36,
-      "calls": 24,
-      "usd": 0.7357389,
-      "seconds": 362.899
+      "miss": 0.00029781452991495505,
+      "extra": 0.00039733762104528426,
+      "hits": 2,
+      "sites": 2,
+      "usd": 0.2452463,
+      "seconds": 120.966333
     },
-    "draft": {
-      "streets_passed": 60,
-      "streets": 60,
-      "building_hits": 0,
-      "buildings": 152,
-      "nonstreet_hits": 0,
-      "nonstreet": 36,
-      "calls": 6,
-      "usd": 0.460924,
-      "seconds": 287.717
+    "tiles": {
+      "miss": 0.00023934519227545572,
+      "extra": 0.000847798476638823,
+      "hits": 1,
+      "sites": 2,
+      "usd": 0.128266667,
+      "seconds": 83.52
+    },
+    "blind": {
+      "miss": 0.0002377996421593548,
+      "extra": 0.0005405870630736054,
+      "hits": 1,
+      "sites": 2,
+      "usd": 0.145928,
+      "seconds": 91.794667
+    },
+    "memo": {
+      "miss": 0.00019701572541626139,
+      "extra": 0.001143279282031066,
+      "hits": 0,
+      "sites": 2,
+      "usd": 0.153641333,
+      "seconds": 95.905667
     }
   }
 }

@@ -1,0 +1,640 @@
+{
+  "study": "A04 offline regrade",
+  "scope": "Post hoc development comparison on approximate assisted reviews. One draft per arm and sheet. No independent building footprints.",
+  "bindings": {
+    "sol-a04.json": "2bc68febda33edbf1f72bcca9e51c2b44c8538f6aa9c577b77e97f979d6d4e9c",
+    "sol-a04-control.json": "78a104498545e7d25ff0812f5a13978ade461d170b2d9c34fe794c0d6c7555b5"
+  },
+  "evaluator_sha256": "40315ce5a5ecf34a21bc089d6b7974cebd3c98d0cb5dc2be581ede3305d913e8",
+  "extra_api_usd": 0,
+  "edge_pct": 10,
+  "tolerance_px": 15,
+  "source_arms": [
+    "old",
+    "tiles",
+    "blind",
+    "memo"
+  ],
+  "summary": {
+    "old": {
+      "miss_rate": 0.00029781452991495505,
+      "extra_rate": 0.00039733762104528426,
+      "iou": 0.9643897922416743,
+      "missed": 220,
+      "extra": 309,
+      "edits": {
+        "added": 1474,
+        "added_kept": 1146,
+        "deleted": 361,
+        "deleted_repainted": 24,
+        "added_missed_beyond": 68,
+        "deleted_repainted_beyond": 0
+      },
+      "sites": {
+        "core": {
+          "sites": 127,
+          "hits": 0,
+          "any_overlap": 0
+        },
+        "frontage": {
+          "sites": 37,
+          "hits": 0,
+          "any_overlap": 0
+        },
+        "projection": {
+          "sites": 2,
+          "hits": 2,
+          "any_overlap": 2
+        }
+      },
+      "usd_per_draft": 0.2452463,
+      "seconds_per_draft": 120.966333
+    },
+    "tiles": {
+      "miss_rate": 0.00023934519227545572,
+      "extra_rate": 0.000847798476638823,
+      "iou": 0.9630962868909889,
+      "missed": 161,
+      "extra": 599,
+      "edits": {
+        "added": 1474,
+        "added_kept": 1152,
+        "deleted": 361,
+        "deleted_repainted": 358,
+        "added_missed_beyond": 57,
+        "deleted_repainted_beyond": 292
+      },
+      "sites": {
+        "core": {
+          "sites": 127,
+          "hits": 0,
+          "any_overlap": 0
+        },
+        "frontage": {
+          "sites": 37,
+          "hits": 0,
+          "any_overlap": 0
+        },
+        "projection": {
+          "sites": 2,
+          "hits": 1,
+          "any_overlap": 1
+        }
+      },
+      "usd_per_draft": 0.128266667,
+      "seconds_per_draft": 83.52
+    },
+    "blind": {
+      "miss_rate": 0.0002377996421593548,
+      "extra_rate": 0.0005405870630736054,
+      "iou": 0.9643289657510068,
+      "missed": 162,
+      "extra": 436,
+      "edits": {
+        "added": 1474,
+        "added_kept": 1154,
+        "deleted": 361,
+        "deleted_repainted": 359,
+        "added_missed_beyond": 54,
+        "deleted_repainted_beyond": 292
+      },
+      "sites": {
+        "core": {
+          "sites": 127,
+          "hits": 0,
+          "any_overlap": 0
+        },
+        "frontage": {
+          "sites": 37,
+          "hits": 0,
+          "any_overlap": 0
+        },
+        "projection": {
+          "sites": 2,
+          "hits": 1,
+          "any_overlap": 1
+        }
+      },
+      "usd_per_draft": 0.145928,
+      "seconds_per_draft": 91.794667
+    },
+    "memo": {
+      "miss_rate": 0.00019701572541626139,
+      "extra_rate": 0.001143279282031066,
+      "iou": 0.9636181445762008,
+      "missed": 132,
+      "extra": 738,
+      "edits": {
+        "added": 1474,
+        "added_kept": 1153,
+        "deleted": 361,
+        "deleted_repainted": 358,
+        "added_missed_beyond": 56,
+        "deleted_repainted_beyond": 292
+      },
+      "sites": {
+        "core": {
+          "sites": 127,
+          "hits": 0,
+          "any_overlap": 0
+        },
+        "frontage": {
+          "sites": 37,
+          "hits": 0,
+          "any_overlap": 0
+        },
+        "projection": {
+          "sites": 2,
+          "hits": 0,
+          "any_overlap": 0
+        }
+      },
+      "usd_per_draft": 0.153641333,
+      "seconds_per_draft": 95.905667
+    }
+  },
+  "sheets": [
+    {
+      "city": "Camden",
+      "status": "REVIEWED_EDITED",
+      "check": "overlay_bytes",
+      "reviewed": 286673,
+      "added": 18,
+      "deleted": 335,
+      "sites": {
+        "core": 45,
+        "frontage": 37,
+        "projection": 2
+      },
+      "regions": 9,
+      "arms": {
+        "old": {
+          "predicted": 288756,
+          "raw_missed": 5381,
+          "raw_extra": 7464,
+          "missed": 146,
+          "extra": 258,
+          "miss_rate": 0.0005092910738018579,
+          "extra_rate": 0.000893487927523584,
+          "iou": 0.9563298734943241,
+          "added_kept": 5,
+          "deleted_repainted": 0,
+          "added_missed_beyond": 12,
+          "deleted_repainted_beyond": 0,
+          "core_hits": 0,
+          "frontage_hits": 0,
+          "projection_hits": 2
+        },
+        "tiles": {
+          "predicted": 288592,
+          "raw_missed": 5484,
+          "raw_extra": 7403,
+          "missed": 76,
+          "extra": 402,
+          "miss_rate": 0.0002651104219790493,
+          "extra_rate": 0.001392970006098575,
+          "iou": 0.9561779948040643,
+          "added_kept": 5,
+          "deleted_repainted": 335,
+          "added_missed_beyond": 0,
+          "deleted_repainted_beyond": 292,
+          "core_hits": 0,
+          "frontage_hits": 0,
+          "projection_hits": 1
+        },
+        "blind": {
+          "predicted": 288894,
+          "raw_missed": 5245,
+          "raw_extra": 7466,
+          "missed": 79,
+          "extra": 389,
+          "miss_rate": 0.0002755753070571697,
+          "extra_rate": 0.0013465146385871634,
+          "iou": 0.956785737355468,
+          "added_kept": 5,
+          "deleted_repainted": 335,
+          "added_missed_beyond": 0,
+          "deleted_repainted_beyond": 292,
+          "core_hits": 0,
+          "frontage_hits": 0,
+          "projection_hits": 1
+        },
+        "memo": {
+          "predicted": 288754,
+          "raw_missed": 5398,
+          "raw_extra": 7479,
+          "missed": 60,
+          "extra": 371,
+          "miss_rate": 0.00020929770156240734,
+          "extra_rate": 0.0012848306863281547,
+          "iou": 0.9562233131170279,
+          "added_kept": 5,
+          "deleted_repainted": 335,
+          "added_missed_beyond": 0,
+          "deleted_repainted_beyond": 292,
+          "core_hits": 0,
+          "frontage_hits": 0,
+          "projection_hits": 0
+        }
+      }
+    },
+    {
+      "city": "Madison",
+      "status": "REVIEWED_APPROVED",
+      "check": "approval_and_rounded_metrics",
+      "reviewed": 358573,
+      "added": 0,
+      "deleted": 0,
+      "sites": {
+        "core": 43
+      },
+      "regions": 2,
+      "arms": {
+        "old": {
+          "predicted": 357400,
+          "raw_missed": 4197,
+          "raw_extra": 3024,
+          "missed": 18,
+          "extra": 0,
+          "miss_rate": 5.019898319170713e-05,
+          "extra_rate": 0.0,
+          "iou": 0.9800302546757855,
+          "added_kept": 0,
+          "deleted_repainted": 0,
+          "added_missed_beyond": 0,
+          "deleted_repainted_beyond": 0,
+          "core_hits": 0
+        },
+        "tiles": {
+          "predicted": 357368,
+          "raw_missed": 4212,
+          "raw_extra": 3007,
+          "missed": 17,
+          "extra": 0,
+          "miss_rate": 4.7410150792167844e-05,
+          "extra_rate": 0.0,
+          "iou": 0.980034847060125,
+          "added_kept": 0,
+          "deleted_repainted": 0,
+          "added_missed_beyond": 0,
+          "deleted_repainted_beyond": 0,
+          "core_hits": 0
+        },
+        "blind": {
+          "predicted": 357423,
+          "raw_missed": 4197,
+          "raw_extra": 3047,
+          "missed": 18,
+          "extra": 0,
+          "miss_rate": 5.019898319170713e-05,
+          "extra_rate": 0.0,
+          "iou": 0.9799679221282008,
+          "added_kept": 0,
+          "deleted_repainted": 0,
+          "added_missed_beyond": 0,
+          "deleted_repainted_beyond": 0,
+          "core_hits": 0
+        },
+        "memo": {
+          "predicted": 357353,
+          "raw_missed": 4251,
+          "raw_extra": 3031,
+          "missed": 15,
+          "extra": 0,
+          "miss_rate": 4.183248599308927e-05,
+          "extra_rate": 0.0,
+          "iou": 0.979861948429774,
+          "added_kept": 0,
+          "deleted_repainted": 0,
+          "added_missed_beyond": 0,
+          "deleted_repainted_beyond": 0,
+          "core_hits": 0
+        }
+      }
+    },
+    {
+      "city": "Nevada City",
+      "status": "REVIEWED_EDITED",
+      "check": "overlay_bytes",
+      "reviewed": 167688,
+      "added": 1456,
+      "deleted": 26,
+      "sites": {
+        "core": 39
+      },
+      "regions": 17,
+      "arms": {
+        "old": {
+          "predicted": 170840,
+          "raw_missed": 2160,
+          "raw_extra": 5312,
+          "missed": 56,
+          "extra": 51,
+          "miss_rate": 0.00033395353275130006,
+          "extra_rate": 0.0002985249356122688,
+          "iou": 0.9568092485549133,
+          "added_kept": 1141,
+          "deleted_repainted": 24,
+          "added_missed_beyond": 56,
+          "deleted_repainted_beyond": 0,
+          "core_hits": 0
+        },
+        "tiles": {
+          "predicted": 171241,
+          "raw_missed": 2295,
+          "raw_extra": 5848,
+          "missed": 68,
+          "extra": 197,
+          "miss_rate": 0.00040551500405515005,
+          "extra_rate": 0.001150425423817894,
+          "iou": 0.9530760188087775,
+          "added_kept": 1147,
+          "deleted_repainted": 23,
+          "added_missed_beyond": 57,
+          "deleted_repainted_beyond": 0,
+          "core_hits": 0
+        },
+        "blind": {
+          "predicted": 170756,
+          "raw_missed": 2252,
+          "raw_extra": 5320,
+          "missed": 65,
+          "extra": 47,
+          "miss_rate": 0.00038762463622918754,
+          "extra_rate": 0.0002752465506336527,
+          "iou": 0.9562332377693517,
+          "added_kept": 1149,
+          "deleted_repainted": 24,
+          "added_missed_beyond": 54,
+          "deleted_repainted_beyond": 0,
+          "core_hits": 0
+        },
+        "memo": {
+          "predicted": 171095,
+          "raw_missed": 2216,
+          "raw_extra": 5623,
+          "missed": 57,
+          "extra": 367,
+          "miss_rate": 0.0003399169886932875,
+          "extra_rate": 0.0021450071597650428,
+          "iou": 0.9547691721818004,
+          "added_kept": 1148,
+          "deleted_repainted": 23,
+          "added_missed_beyond": 56,
+          "deleted_repainted_beyond": 0,
+          "core_hits": 0
+        }
+      }
+    }
+  ],
+  "region_missing_extra": {
+    "alley": {
+      "old": [
+        90,
+        0
+      ],
+      "tiles": [
+        0,
+        352
+      ],
+      "blind": [
+        0,
+        352
+      ],
+      "memo": [
+        0,
+        352
+      ]
+    },
+    "large_projection": {
+      "old": [
+        0,
+        212
+      ],
+      "tiles": [
+        20,
+        0
+      ],
+      "blind": [
+        23,
+        0
+      ],
+      "memo": [
+        4,
+        0
+      ]
+    },
+    "small_projection": {
+      "old": [
+        0,
+        12
+      ],
+      "tiles": [
+        0,
+        12
+      ],
+      "blind": [
+        0,
+        12
+      ],
+      "memo": [
+        0,
+        1
+      ]
+    },
+    "main_street": {
+      "old": [
+        0,
+        45
+      ],
+      "tiles": [
+        0,
+        50
+      ],
+      "blind": [
+        0,
+        43
+      ],
+      "memo": [
+        0,
+        364
+      ]
+    },
+    "broad_street": {
+      "old": [
+        0,
+        0
+      ],
+      "tiles": [
+        0,
+        138
+      ],
+      "blind": [
+        0,
+        0
+      ],
+      "memo": [
+        0,
+        0
+      ]
+    }
+  },
+  "sensitivity": [
+    {
+      "edge_pct": 5,
+      "tolerance_px": 15,
+      "macro": {
+        "old": {
+          "miss_rate": 0.003546763978433331,
+          "extra_rate": 0.0018999059937178347,
+          "iou": 0.9594437496213153
+        },
+        "tiles": {
+          "miss_rate": 0.002322400357498979,
+          "extra_rate": 0.0008193103862663324,
+          "iou": 0.9608320459217091
+        },
+        "blind": {
+          "miss_rate": 0.0012687416193858715,
+          "extra_rate": 0.0009571185966947632,
+          "iou": 0.9626232777490267
+        },
+        "memo": {
+          "miss_rate": 0.0020877509491692542,
+          "extra_rate": 0.0011477902564842157,
+          "iou": 0.9612677788864008
+        }
+      }
+    },
+    {
+      "edge_pct": 10,
+      "tolerance_px": 0,
+      "macro": {
+        "old": {
+          "miss_rate": 0.01445210331689376,
+          "extra_rate": 0.02180111409264737,
+          "iou": 0.9643897922416743
+        },
+        "tiles": {
+          "miss_rate": 0.014854167792174938,
+          "extra_rate": 0.022739042416018842,
+          "iou": 0.9630962868909889
+        },
+        "blind": {
+          "miss_rate": 0.014476846591267557,
+          "extra_rate": 0.02184128966358298,
+          "iou": 0.9643289657510068
+        },
+        "memo": {
+          "miss_rate": 0.01463338714948346,
+          "extra_rate": 0.02241584397561804,
+          "iou": 0.9636181445762008
+        }
+      }
+    },
+    {
+      "edge_pct": 10,
+      "tolerance_px": 10,
+      "macro": {
+        "old": {
+          "miss_rate": 0.0025953491291171612,
+          "extra_rate": 0.0045782165194810966,
+          "iou": 0.9643897922416743
+        },
+        "tiles": {
+          "miss_rate": 0.0027045193527553296,
+          "extra_rate": 0.0052163016043203485,
+          "iou": 0.9630962868909889
+        },
+        "blind": {
+          "miss_rate": 0.0025809838036664184,
+          "extra_rate": 0.004666592240757737,
+          "iou": 0.9643289657510068
+        },
+        "memo": {
+          "miss_rate": 0.0026257565348060067,
+          "extra_rate": 0.005322250633169791,
+          "iou": 0.9636181445762008
+        }
+      }
+    },
+    {
+      "edge_pct": 10,
+      "tolerance_px": 15,
+      "macro": {
+        "old": {
+          "miss_rate": 0.00029781452991495505,
+          "extra_rate": 0.00039733762104528426,
+          "iou": 0.9643897922416743
+        },
+        "tiles": {
+          "miss_rate": 0.00023934519227545572,
+          "extra_rate": 0.000847798476638823,
+          "iou": 0.9630962868909889
+        },
+        "blind": {
+          "miss_rate": 0.0002377996421593548,
+          "extra_rate": 0.0005405870630736054,
+          "iou": 0.9643289657510068
+        },
+        "memo": {
+          "miss_rate": 0.00019701572541626139,
+          "extra_rate": 0.001143279282031066,
+          "iou": 0.9636181445762008
+        }
+      }
+    },
+    {
+      "edge_pct": 10,
+      "tolerance_px": 20,
+      "macro": {
+        "old": {
+          "miss_rate": 0.00010746172306718197,
+          "extra_rate": 0.00017084782076678352,
+          "iou": 0.9643897922416743
+        },
+        "tiles": {
+          "miss_rate": 2.2579877433538985e-05,
+          "extra_rate": 0.00044929104818372664,
+          "iou": 0.9630962868909889
+        },
+        "blind": {
+          "miss_rate": 2.408035381224994e-05,
+          "extra_rate": 0.00038076249420202564,
+          "iou": 0.9643289657510068
+        },
+        "memo": {
+          "miss_rate": 6.301167312018415e-06,
+          "extra_rate": 0.0007682854105970905,
+          "iou": 0.9636181445762008
+        }
+      }
+    },
+    {
+      "edge_pct": 15,
+      "tolerance_px": 15,
+      "macro": {
+        "old": {
+          "miss_rate": 0.00016952715115111185,
+          "extra_rate": 0.0003653971863879644,
+          "iou": 0.966562761640433
+        },
+        "tiles": {
+          "miss_rate": 0.00010430298521771997,
+          "extra_rate": 0.0009420354534239154,
+          "iou": 0.9648267407238924
+        },
+        "blind": {
+          "miss_rate": 0.0001056297589370758,
+          "extra_rate": 0.0005453794696317208,
+          "iou": 0.9662228314393634
+        },
+        "memo": {
+          "miss_rate": 5.462574589933319e-05,
+          "extra_rate": 0.0005210718547736393,
+          "iou": 0.9662582428190487
+        }
+      }
+    }
+  ]
+}

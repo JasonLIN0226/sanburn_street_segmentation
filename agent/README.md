@@ -2,7 +2,7 @@
 
 把一张历史地图做成可以审核、修改和交付的街道掩码。工作台首先回答三件事。街道有没有选对，应该相通的路口有没有断开，掩码有没有盖到房屋或院子里。
 
-[启动与运行](docs/operations.md) · [三图实测](evaluation/sol-memory.md) · [技术栈](docs/tech-stack.md) · [工程依据](docs/industry.md) · [版本记录](CHANGELOG.md)
+[启动与运行](docs/operations.md) · [四版重评](evaluation/interior-review.md) · [技术栈](docs/tech-stack.md) · [工程依据](docs/industry.md) · [版本记录](CHANGELOG.md)
 
 ![在公开示例 Camden 第 16 图上检查路口和街道边界。](docs/workspace.png)
 
@@ -29,11 +29,11 @@ uv sync --frozen --python 3.12
 
 ## 现在怎样评估
 
-工作台的 **Reports → Street checks** 先显示图内路段、建筑和非道路抽查，再看交稿费用与时间。空白纸边的延伸长短不参与评分。**Archive** 保留原始纽约试点和指标库。
+工作台的 **Reports → Street checks** 直接对照四版首稿与近似历史人工审核稿。四边各排除 10%，容忍原图 15 像素的偏差。分别看漏画、多画和疑似建筑侵入。**Archive** 保留原始纽约试点和指标库。
 
-三张开发图的旧稿和 A04 在固定抽查中都通过了 60 段街道，152 个建筑内部框和 36 个非道路框没有命中。A04 的平均首稿费用从 $0.2452 降至 $0.1536，耗时从 121.0 秒降至 95.9 秒。只发基础切片更便宜，固定抽查也持平。抽查由 AI 助手选定，不能证明全图准确率或笔记带来了质量提升。[对照设计与局限](evaluation/sol-memory.md)
+三张开发图上，A04 的平均首稿费用从旧版 $0.2452 降至 $0.1536，耗时从 121.0 秒降至 95.9 秒。相同取景下，加笔记后漏画率从 0.024% 降到 0.020%，多画率从 0.054% 升到 0.114%。带笔记版避开了一个额外的疑似沿街结构，两组都重新画入了审核时删去的横巷。没有独立的逐栋标注，现有证据无法证明记忆稳定改善选路。[逐图重评](evaluation/interior-review.md) · [原始对照与固定抽查](evaluation/sol-memory.md)
 
-![三张开发图的内部街道、建筑和费用抽查摘要。](docs/street-checks.png)
+![四版首稿与历史审核的图内差异、建筑风险及成本。](docs/street-checks.png)
 
 ## 本地核验
 
@@ -44,6 +44,6 @@ uv run --frozen python scripts/verify_versions.py
 uv run --frozen python scripts/smoke_split.py
 ```
 
-[三分钟演示](docs/walkthrough.md) · [离线评分与抽查格式](evaluation/sol-memory.md#复现) · [历史试验](evaluation/README.md) · [CI](../.github/workflows/streetops.yml)
+[三分钟演示](docs/walkthrough.md) · [离线评分与抽查格式](evaluation/interior-review.md#参考来源与复现) · [历史试验](evaluation/README.md) · [CI](../.github/workflows/streetops.yml)
 
 默认关闭付费推理。安装包只带 [Camden 1885 年馆藏](https://hdl.loc.gov/loc.gmd/g3814cm.g3814cm_g054361885)的演示副本与公开统计。开发图、历史审核、实际模型回复、带图报告和凭据保留在本机。当前为单机开发试点，交付需要人工签收。[MIT](LICENSE)

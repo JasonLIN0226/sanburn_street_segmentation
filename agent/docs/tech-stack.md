@@ -8,7 +8,7 @@
 | 描边和出图 | [绘图提示](../streetops/policy/trace.txt) · [几何约束](../streetops/contracts.py) · [OpenCV 渲染](../streetops/render.py) | 模型给顶点和推断依据。原生分辨率上贴印线、合并街道、减去排除区。用最终掩码检查结果。 |
 | 作业和费用 | [Responses API](../streetops/provider.py) · [SQLite WAL](../streetops/store.py) · [worker](../streetops/worker.py) | HTTPX 计数，调用前预留，按实际 usage 分项结算。绘图可用 WebSocket 续接纠错。检查点和任务幂等防止对已确认的工作重复付费。 |
 | 人工交付 | [FastAPI](../streetops/api.py) · [Canvas](../streetops/web/workspace.js) · [交付校验](../streetops/artifacts.py) | 可选[视觉复核](../streetops/self_review.py)、人工画改和签收。版本绑定文件摘要，验证 LabelMe 和二值掩码一致。Rasterio 在原图存在地理参考时写 GeoTIFF。 |
-| 评估 | [图内抽查](../scripts/check_interiors.py) · [记录](../streetops/metrics.py) · [CI](../../.github/workflows/streetops.yml) | 抽查路段连通、建筑侵入和误选，独立记录交稿时间与费用。pytest、Playwright 和打包检查在禁止付费调用的环境运行。 |
+| 评估 | [历史审核对照](../scripts/review_interior.py) · [连通抽查](../scripts/check_interiors.py) · [记录](../streetops/metrics.py) · [CI](../../.github/workflows/streetops.yml) | 裁边后按原图尺度比较道路，另外抽查连通和建筑侵入，独立记录交稿时间与费用。pytest、Playwright 和打包检查在禁止付费调用的环境运行。 |
 
 ## 哪些信息会留下
 

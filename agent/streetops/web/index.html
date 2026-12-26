@@ -328,14 +328,17 @@
         <button data-close data-icon="close" class="icon" aria-label="Close reports"></button>
       </div>
       <section class="ev-body" id="interior" data-panel="interior">
-        <small>DEVELOPMENT STUDY · THREE SCANS</small>
-        <h3>Street coverage and building intrusion</h3>
-        <p class="review-note">Camden, Madison and Nevada City · Fixed samples from the original maps.
-          Uncertain lengths at the paper margin are excluded.</p>
+        <small>SOL · THREE DEVELOPMENT SCANS</small>
+        <h3>Where the drafts differ from review</h3>
+        <p class="review-note">Camden, Madison and Nevada City · Approximate human reviews of earlier drafts.
+          Each side is cropped by 10%. Differences within 15 source pixels are ignored.</p>
         <div id="street-results"></div>
-        <p class="review-note">A street needs a connected path and at least 90% coverage of its core.
-          A hit covers at least 10% of a sampled building interior or non-street area.
-          These assistant-selected samples do not establish map-wide accuracy.</p>
+        <p class="review-note">Missing uses reviewed street area. Extra uses predicted street area.
+          Rates give each sheet equal weight. Cost and time are per draft.</p>
+        <p class="review-note">All four avoided 127 sampled building interiors and 37 frontage samples.
+          The risk column counts overlaps with two protruding shapes. Their building status is uncertain.</p>
+        <p class="review-note">With identical views, both drafts redrew a deleted alley. The draft with notes
+          avoided one more projection but extended farther across the printed line on Main Street.</p>
       </section>
       <section class="ev-body" id="pilot" data-panel="pilot">
         <div class="ev-flex">

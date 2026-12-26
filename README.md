@@ -35,9 +35,11 @@ The default Initial path takes two generations for up to 12 tiles when the tool 
 | Mean submission to reviewable draft | 121.0 s | 95.9 s |
 | Model calls, three scans combined | 24 | 6 |
 
-Both workflows passed all 60 sampled interior street links and avoided all 152 sampled building interiors and 36 off-street regions. The checks omit ambiguous lengths in the paper margin. These are assistant-selected development samples. They cannot establish map-wide accuracy. A cheaper single-call control also tied on these checks, with differences outside the samples.
+All four configurations passed the 60 original street checks. [A second evaluation against historical human reviews](agent/evaluation/interior-review.md) found a removed alley that all three newer drafts drew back in. With identical views, adding notes reduced missed area from 0.024% to 0.020% but increased excess area from 0.054% to 0.114%, mostly along one street. Both rates ignore the outer 10% of each side and differences within 15 source pixels.
 
-[Matched controls and limitations](agent/evaluation/sol-memory.md) · [Frozen trial](agent/evaluation/trials/sol-a04.json) · [Offline checks](agent/scripts/check_interiors.py) · [Earlier pilots](agent/evaluation/README.md)
+The draft with notes avoided one more possible building projection. The references are reconstructed assisted reviews. Neither the three sheets nor the limited building samples establish a general quality gain from notes.
+
+[Matched controls and limitations](agent/evaluation/sol-memory.md) · [Frozen trial](agent/evaluation/trials/sol-a04.json) · [Offline grader](agent/scripts/review_interior.py) · [Earlier pilots](agent/evaluation/README.md)
 
 ## Inside the agent
 

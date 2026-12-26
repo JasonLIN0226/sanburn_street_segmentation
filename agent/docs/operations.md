@@ -16,7 +16,7 @@ uv run --frozen streetops serve --demo
 
 | 操作 | 验收方法 |
 |---|---|
-| Reports → Street checks | 默认查看三张开发图的图内连通、建筑与非道路抽查、每图估价及耗时。实际队列的运行费用另见 Workspace。 |
+| Reports → Street checks | 默认查看四版的[图内漏画、多画与疑似建筑侵入](../evaluation/interior-review.md)，以及每图估价和耗时。实际队列的运行费用另见 Workspace。 |
 | Reports → Archive → NY2 pilot | 默认显示 A03.1，并可展开四版对照。若正查看匹配的 A03 首稿，摘要跟随该稿。调整 5 / 10 / 15 / 20 px 只改变复核口径。只有展示匹配原图和掩码的 A03 首稿时才可点 Area 1–3，定位三个窗口。 |
 | Reports → Archive → Metric library | 筛选 45 项原始定义，展开中文判读和证据。 |
 | Reports → Workspace | 当前工作区的队列、计费和审批状态。启用付费功能时顶栏保留实时用量入口。 |

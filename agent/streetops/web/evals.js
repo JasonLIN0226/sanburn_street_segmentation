@@ -146,21 +146,25 @@ function reviewSummary(data, locate) {
   update()
 }
 export function showEvaluation(data, locate) {
-  const results = data.interior
-  const cells = [
-    ["Connected streets", (r) => r.streets_passed + " / " + r.streets],
-    ["Building hits", (r) => r.building_hits + " / " + r.buildings],
-    ["Other false coverage", (r) => r.nonstreet_hits + " / " + r.nonstreet],
-    ["API per draft", (r) => usd(r.usd / 3)],
-    ["Time per draft", (r) => sec(r.seconds / 3)],
-    ["Calls across 3 scans", (r) => r.calls],
-  ]
+  const labels = {
+    old: "A03.8.1",
+    tiles: "Tiles only",
+    blind: "Same views, no notes",
+    memo: "A04 with notes",
+  }
+  const percent = (v) => fixed(v * 100, 3) + "%"
   $("#street-results").innerHTML =
-    '<table aria-label="Sol interior checks"><thead><tr><th>Measure</th><th>Previous</th><th>' +
-    esc(results.name) + '</th></tr></thead><tbody>' +
-    cells.map(([label, value]) =>
-      "<tr><td>" + label + "</td><td>" + esc(value(results.old)) + "</td><td>" +
-      esc(value(results.draft)) + "</td></tr>").join("") + "</tbody></table>"
+    '<table aria-label="Sol interior checks"><thead><tr><th>Draft</th>' +
+    '<th>Missing</th><th>Extra</th><th>At risk</th><th>API</th><th>Time</th>' +
+    '</tr></thead><tbody>' +
+    Object.entries(labels).map(([key, name]) => {
+      const r = data.interior[key]
+      const values = [
+        name, percent(r.miss), percent(r.extra), r.hits + " / " + r.sites,
+        usd(r.usd), fixed(r.seconds, 1) + " s",
+      ]
+      return "<tr>" + values.map((v) => "<td>" + esc(v) + "</td>").join("") + "</tr>"
+    }).join("") + "</tbody></table>"
   reviewSummary(data, locate)
   const rows = data.metrics
   const dates = $("#ev-date")
