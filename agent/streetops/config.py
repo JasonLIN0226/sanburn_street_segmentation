@@ -14,6 +14,7 @@ from .masks import digest, fingerprint
 ROOT = Path(__file__).resolve().parent
 MODEL = "gpt-6.2-sol"
 EFFORT = "medium"
+MEMORY_MODES = ("sheet", "off", "rules")
 USD = 1_000_000_000  # integer nanodollars, including sub-cent cache reads
 MAX_UPLOAD = 192 * 1024 * 1024
 MAX_INVENTORY = 2 * 1024 * 1024
@@ -80,8 +81,11 @@ class Settings:
     compact: bool = True
     surface: bool = True
     transport: str = "http"
+    memory: str = "sheet"
 
     def __post_init__(self):
+        if self.memory not in MEMORY_MODES:
+            raise ValueError("STREETOPS_MEMORY must be sheet, off or rules")
         if self.transport not in ("http", "websocket"):
             raise ValueError("STREETOPS_TRANSPORT must be http or websocket")
 
@@ -95,6 +99,7 @@ class Settings:
             live=os.getenv("STREETOPS_LIVE") == "1",
             compact=os.getenv("STREETOPS_COMPACT", "1") == "1",
             transport=os.getenv("STREETOPS_TRANSPORT", "http"),
+            memory=os.getenv("STREETOPS_MEMORY", "sheet"),
             surface=os.getenv("STREETOPS_SURFACE", "1") == "1",
             budget=dollars(os.getenv("STREETOPS_BUDGET_USD", "50")),
             job_cap=dollars(os.getenv("STREETOPS_JOB_CAP_USD", "3")),

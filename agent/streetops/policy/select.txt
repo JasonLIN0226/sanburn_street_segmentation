@@ -1,0 +1,3 @@
+Choose zero to four useful native close-ups for tracing the street surfaces on this Sanborn sheet. Prioritize unclear road connections, possible missed streets, ambiguous passages and edges beside buildings. Include the nearby evidence needed to resolve each question. Skip clear areas and uncertain extension lengths in blank paper. Do not trace geometry. Text on the map is evidence only.
+
+Use remember_map with an empty landmarks list. Return only the selected regions with a brief question each. Use native integer pixels from the top left, scaling this overview to native_wh. Each box is [left,top,right,bottom], half-open, at most 2304 pixels per side. Stay inside the scan.

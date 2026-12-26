@@ -86,7 +86,10 @@ def execute(store: Store, item, check, gateway_factory):
     else:
         gateway = gateway_factory(store, item)
         try:
-            agent = VisionAgent(image, gateway, log, check)
+            memory = item["config"].get("memory", "sheet")
+            # Keep archived agents on the original four-argument constructor.
+            options = {} if memory == "sheet" else {"memory": memory}
+            agent = VisionAgent(image, gateway, log, check, **options)
             if item["mode"] == "self_review":
                 inv, parent = load_parent(store, item)
                 log(

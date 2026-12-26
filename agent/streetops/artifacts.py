@@ -178,6 +178,7 @@ def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=No
             config["effort"] = EFFORT
         if config["route"] == "compact":
             config["transport"] = store.settings.transport
+            config["memory"] = store.settings.memory
         if replay is not None:
             if len(replay) > MAX_INVENTORY:
                 raise ValueError("Replay inventory exceeds size limit")
@@ -380,6 +381,8 @@ def build_revision(
             "boundary_info": surface,
             "has_ink_center": center is not None,
         }
+        if "memory" in item["config"]:
+            meta["memory"] = item["config"]["memory"]
         if item["mode"] == "self_review":
             meta["parent_job"] = item["config"]["parent"]
             meta["parent_mask_sha256"] = item["config"]["parent_mask"]

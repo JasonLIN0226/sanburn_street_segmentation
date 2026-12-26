@@ -9,7 +9,7 @@ from opentelemetry import trace
 from PIL import Image
 from pydantic import ValidationError
 
-from .config import ROOT
+from .config import MEMORY_MODES, ROOT
 from .contracts import (
     Batch,
     Details,
@@ -61,14 +61,17 @@ def valid_issues(issues, size):
 
 
 def policy(name):
-    if name in {"survey", "trace"}:
+    if name in {"survey", "trace", "select", "review_checks"}:
         return (ROOT / "policy" / (name + ".txt")).read_text().strip()
     parts = ("streets", name, "geometry") if name == "plan" else ("streets", name)
     return "\n\n".join((ROOT / "policy" / (n + ".txt")).read_text().strip() for n in parts)
 
 
 class VisionAgent:
-    def __init__(self, source, gateway, log, check):
+    def __init__(self, source, gateway, log, check, *, memory="sheet"):
+        if memory not in MEMORY_MODES:
+            raise ValueError("Unknown compact memory mode")
+        self.memory = memory
         self.source = source
         self.gateway = gateway
         self.log = log
@@ -334,7 +337,7 @@ class VisionAgent:
         self.log("stage", {"route": "compact", "batch": 1, "total": 1}, "observe")
         survey = self.call(
             "survey",
-            "survey",
+            "survey" if self.memory == "sheet" else "select",
             self.index,
             ["remember_map"],
             4096,
@@ -357,26 +360,35 @@ class VisionAgent:
                     pixels(crop, {"box": r.box, "display_wh": list(crop.size), "native": True})
                 )
 
-        # This is the only handoff. Neither tool text nor image text is an instruction.
-        memory = survey.model_dump()
+        # In the paired modes, only the view boxes survive the selection stage.
+        # The frozen checks contain no examples, map locations or free-form review text.
+        header = {"native_wh": list(size)}
+        if self.memory == "sheet":
+            header["survey"] = survey.model_dump()
+        elif self.memory == "rules":
+            header["review_checks"] = policy("review_checks").splitlines()
+        notes = survey if self.memory == "sheet" else Survey(landmarks=[], regions=[])
         view_id = fingerprint(views)
         self.log(
             "sheet_memory",
             {
-                "sha256": fingerprint(memory),
-                "landmarks": len(survey.landmarks),
+                "sha256": fingerprint(survey.model_dump()),
+                "mode": self.memory,
+                "header_sha256": fingerprint(header),
+                "checks": len(header.get("review_checks", [])),
+                "landmarks": len(notes.landmarks),
                 "closeups": len(survey.regions),
                 "views_sha256": view_id,
             },
         )
         self.log("stage", {"route": "compact", "candidate": 1}, "plan")
-        content = [text({"native_wh": list(size), "survey": memory}), *views]
+        content = [text(header), *views]
 
         def checked(plan):
             # Register the actual supplied windows. No invented tile-level observations.
             if plan.aliases or plan.dismissed:
                 raise ValueError("Leave aliases and dismissed empty. Use unresolved for doubts.")
-            return check_plan(plan, survey.index(self.tiles, plan), size)
+            return check_plan(plan, notes.index(self.tiles, plan), size)
 
         inventory = self.call("sheet.0", "trace", content, ["trace_map"], 14336, checked)
         self.log(

@@ -252,7 +252,8 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
         ["Submission to draft", sec(m.to_draft_s)],
         ["Model calls", job.requests],
         ...(memory ? [
-          ["Map notes", memory.landmarks],
+          memory.mode === "rules" ? ["Review checks", memory.checks] :
+            memory.mode === "off" ? ["Memory", "Off"] : ["Map notes", memory.landmarks],
           ["Native close-ups", memory.closeups],
         ] : []),
         ["API estimate", usd(job.spent_usd)],
