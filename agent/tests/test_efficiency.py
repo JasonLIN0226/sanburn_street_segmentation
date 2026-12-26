@@ -285,3 +285,77 @@ def test_a07_discloses_the_boundary_between_receipts_and_offline_estimates():
         assert entry["mean_full_seconds"] * 3 == pytest.approx(
             total.get("with_survey_seconds", total["seconds"])
         )
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "accepted",
+        "prior_release",
+        "missing_rejection",
+        "wrong_tool",
+        "wrong_digest",
+        "not_validated",
+    ],
+)
+def test_repaired_survey_reuses_only_the_verified_second_reply(live, scan, inventory, condition):
+    from streetops.store import A07_SURVEY_WORKFLOW
+
+    class OneBadBox(Meter):
+        def request(self, req):
+            response = super().request(req)
+            if req.url.path.endswith("/input_tokens") or len(self.generated) != 1:
+                return response
+            data = response.json()
+            data["output"][0]["arguments"] = json.dumps(
+                dict(landmarks=[], regions=[dict(box=[0, 0, 2600, 80], question="Bad crop")])
+            )
+            return httpx.Response(200, json=data)
+
+    s = Store(replace(live.settings, compact=True, memory="lean"))
+    meter = OneBadBox(inventory)
+    donor = job(s, scan, "needs-repair")
+    assert run_one(s, donor, gateway_factory=meter.gateway) == "review"
+    assert len(meter.generated) == 3
+    assert "Bad crop" in str(meter.generated[1])
+    assert "Two banks" in str(meter.generated[2])
+    assert "Bad crop" not in str(meter.generated[2])
+    amount = s.amounts(donor)
+    assert amount["requests"] == 3 and amount["pending"] == 0
+    with s.connection(True) as con:
+        if condition == "prior_release":
+            con.execute(
+                "UPDATE jobs SET config=json_set(config,'$.workflow',?) WHERE id=?",
+                (A07_SURVEY_WORKFLOW, donor),
+            )
+        if condition == "missing_rejection":
+            con.execute("DELETE FROM events WHERE kind='tool_rejected' AND job=?", (donor,))
+        if condition == "wrong_tool":
+            con.execute(
+                "UPDATE events SET data=json_set(data,'$.tool','trace_map') WHERE kind='tool_valid' AND job=?",
+                (donor,),
+            )
+        if condition == "wrong_digest":
+            con.execute(
+                "UPDATE calls SET result=json_set(result,'$.arguments.landmarks',json('[]')) WHERE step='survey.1' AND job=?",
+                (donor,),
+            )
+        if condition == "not_validated":
+            con.execute(
+                "DELETE FROM events WHERE kind='tool_valid' AND json_extract(data,'$.step')='survey.1' AND job=?",
+                (donor,),
+            )
+    target = job(s, scan, "second")
+    status = run_one(s, target, gateway_factory=meter.gateway)
+    if condition == "wrong_digest":
+        assert status == "failed" and s.amounts(target)["requests"] == 0
+    else:
+        assert status == "review"
+        if condition in ("accepted", "prior_release"):
+            assert s.amounts(target)["requests"] == 1
+            assert meter.generated[2] == meter.generated[3]
+            e = next(e["data"] for e in s.events(target) if e["kind"] == "survey_reused")
+            assert e["validated_step"] == "survey.1"
+        else:
+            assert s.amounts(target)["requests"] == 2
+    assert s.amounts(donor) == amount

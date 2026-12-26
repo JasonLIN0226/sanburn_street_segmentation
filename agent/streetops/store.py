@@ -11,6 +11,10 @@ from contextlib import contextmanager
 from .config import MAX_CALLS, Settings
 from .masks import fingerprint, json_bytes
 
+# The previous release uses the same survey prompts, validators and receipt format.
+# Keep the migration explicit. Unknown workflows never qualify by recency alone.
+A07_SURVEY_WORKFLOW = "9c753f08ebd66c008dd1f70ba9907fb19f15f1c38fc964ccd02737688d7697a5"
+
 
 class Conflict(Exception):
     """The request refers to stale state or violates an execution precondition."""
@@ -328,24 +332,33 @@ class Store:
             pin = json.loads(event["data"]) if event else None
             if pin and pin["signature"] != signature:
                 raise Conflict("Survey input changed")
+            # Match the original request. A repair has a different prompt containing
+            # validation feedback. Only its final, validated arguments may be returned.
             row = con.execute(
-                """SELECT c.result, json_extract(e.data,'$.input_sha256') AS digest
+                """SELECT final.result, final.step, json_extract(e.data,'$.input_sha256') AS digest
                    FROM calls c JOIN jobs j ON j.id=c.job JOIN events e ON e.job=c.job
+                   JOIN calls final ON final.job=c.job AND final.state='done'
+                       AND final.step=json_extract(e.data,'$.step')
                    WHERE c.step='survey.0' AND c.state='done' AND c.signature=?
                      AND j.actor=? AND j.source=? AND j.id<>? AND j.mode='initial'
-                     AND json_extract(j.config,'$.workflow')=?
+                     AND json_extract(j.config,'$.workflow') IN (?,?)
                      AND json_extract(j.config,'$.route')='compact'
-                     AND e.kind='tool_valid' AND json_extract(e.data,'$.step')='survey.0'
-                     AND json_extract(e.data,'$.tool')='remember_map'
-                     AND ((? IS NULL AND j.state IN ('review','approved') AND c.ended>=?)
+                     AND e.kind='tool_valid' AND json_extract(e.data,'$.tool')='remember_map'
+                     AND (final.step='survey.0' OR
+                         (final.step='survey.1' AND EXISTS (
+                            SELECT 1 FROM events bad WHERE bad.job=j.id AND bad.kind='tool_rejected'
+                            AND bad.seq<e.seq AND json_extract(bad.data,'$.step')='survey.0'
+                         )))
+                     AND ((? IS NULL AND j.state IN ('review','approved') AND final.ended>=?)
                           OR json_extract(e.data,'$.input_sha256')=?)
-                   ORDER BY c.ended DESC LIMIT 1""",
+                   ORDER BY final.ended DESC LIMIT 1""",
                 (
                     signature,
                     item["actor"],
                     item["source"],
                     job,
                     cfg["workflow"],
+                    A07_SURVEY_WORKFLOW,
                     pin and pin["input_sha256"],
                     time.time() - 86400,
                     pin and pin["input_sha256"],
@@ -367,7 +380,11 @@ class Store:
                     job,
                     "worker",
                     "survey_reused",
-                    {"signature": signature, "input_sha256": row["digest"]},
+                    {
+                        "signature": signature,
+                        "input_sha256": row["digest"],
+                        "validated_step": row["step"],
+                    },
                 )
             return result
 
