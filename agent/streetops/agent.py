@@ -250,7 +250,17 @@ class VisionAgent:
             item.id.startswith("paired-stroke-")
             for item in revised.unresolved[len(checked.unresolved) :]
         )
-        self.log("print_verified", {"stopped_at_ink": tips, "paired_strokes": paired})
+        staggered = sum(
+            item.id.startswith("staggered-") for item in checked.unresolved[len(plan.unresolved) :]
+        )
+        self.log(
+            "print_verified",
+            {
+                "stopped_at_ink": tips - staggered,
+                "staggered_caps": staggered,
+                "paired_strokes": paired,
+            },
+        )
         return inventory
 
     def plan(self, revision, prior=None, qa=None):
@@ -453,7 +463,7 @@ class VisionAgent:
                     phase="plan",
                     detail_rounds_remaining=rounds,
                     known_road_ids=sorted({r for note in self.notes for r in note.roads}),
-                    task="Trace each visible bank to its own last point. Keep one-sided street frontages and supported crossings. Check every turn against the ink. Separate outward stubs from enclosed service access. Never project into unmarked paper. Account for every observed ID.",
+                    task="Trace every visible bank through its real turns. Two free tips in blank paper: join the actual tips with one cap, even if staggered. Do not square off a short arm. Preserve supported crossings and one-sided numbered frontages. Check enclosed access separately. Resolve each observed ID.",
                 )
             )
         )

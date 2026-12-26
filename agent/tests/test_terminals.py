@@ -120,7 +120,9 @@ def test_paper_tone_and_one_fleck_do_not_create_an_extension(mark):
     )
     draft = VisionAgent.traced_inventory(ctx, plan)
     assert [d["id"] for d in draft["unresolved"]] == ["paired-end-0", "paired-end-1"]
-    assert log == [("print_verified", {"stopped_at_ink": 1, "paired_strokes": 0})]
+    assert log == [
+        ("print_verified", {"stopped_at_ink": 1, "staggered_caps": 0, "paired_strokes": 0})
+    ]
 
 
 @pytest.mark.parametrize("case", ["exit", "other", "shared", "fixed", "full", "radius", "none"])
@@ -200,3 +202,117 @@ def test_unchanged_invalid_proposal_still_fails():
     plan.roads[0].polygon[1] = [-1, 500]
     with pytest.raises(ValueError, match="outside native"):
         agent.traced_inventory(plan)
+
+
+def stepped_end(turn=0, shift=0, reverse=False, mark=""):
+    _, plan, notes, point = ends(turn=turn)
+    a = np.full((760, 420), 213, np.uint8)
+    a[100:421, 98:103] = a[100:501, 228:233] = 35
+    if mark == "speck":
+        a[451:454, 99:102] = 31
+    if mark == "resume":
+        a[510:533, 99:102] = 75
+    if mark == "gap":
+        a[450:472, 99:102] = 125
+    if mark == "faint":
+        a[426:492, 99:102] = 167
+    if mark == "far":
+        a[513:554, 229:232] = 60
+    if mark == "crossbar":
+        a[485:487, 113:188] = 26
+    if mark == "single":
+        a[:, :140] = 224
+    if mark == "dashes":
+        a[430:434, 100] = a[460:464, 100] = 44
+    im = Image.fromarray(np.rot90(a, turn)).convert("RGB")
+    pts = [point(100, 100), point(100, 420), point(100, 500), point(230, 500), point(230, 100)]
+    if reverse:
+        pts.reverse()
+    pts = pts[shift:] + pts[:shift]
+    fixed = {
+        tuple(sorted((tuple(point(*u)), tuple(point(*v)))))
+        for u, v in [((100, 420), (100, 500)), ((100, 500), (230, 500)), ((100, 100), (230, 100))]
+    }
+    road = plan.roads[0]
+    road.polygon = pts
+    road.fixed_edges = [
+        i for i, v in enumerate(pts) if tuple(sorted((tuple(v), tuple(pts[(i + 1) % 5])))) in fixed
+    ]
+    if mark == "exit":
+        road.exits = [
+            Exit(
+                id="end",
+                evidence="Exit",
+                side="south",
+                endpoints=[point(100, 500), point(230, 500)],
+            )
+        ]
+    if mark == "shared":
+        plan.exclusions.append(
+            Exclusion(polygon=[[100, 420], [52, 398], [55, 457]], radius=0, evidence="Adjacent")
+        )
+    if mark == "other":
+        plan.exclusions.append(
+            Exclusion(polygon=[[115, 468], [137, 486], [110, 489]], radius=0, evidence="Obstacle")
+        )
+    if mark == "unmarked":
+        road.fixed_edges = [2, 4]
+    return im, plan, notes, point
+
+
+@pytest.mark.parametrize("turn", range(4))
+@pytest.mark.parametrize("shift", range(5))
+@pytest.mark.parametrize("reverse", [False, True])
+def test_free_tips_keep_unequal_lengths_in_either_ring_direction(turn, shift, reverse):
+    im, plan, notes, point = stepped_end(turn, shift, reverse)
+    initial = check_plan(plan, notes, im.size)
+    final, count = verify_terminals(im, plan)
+    assert count == 1 and final.unresolved[-1].id.startswith("staggered-")
+    assert initial == check_plan(plan, notes, im.size)
+    assert len(final.roads[0].polygon) == 4
+    assert point(100, 500) not in final.roads[0].polygon
+    road = final.roads[0]
+    spans = [sorted([road.polygon[i], road.polygon[(i + 1) % 4]]) for i in road.fixed_edges]
+    assert sorted(spans) == sorted(
+        [sorted([point(100, 420), point(230, 500)]), sorted([point(100, 100), point(230, 100)])]
+    )
+    check_plan(final, notes, im.size)
+    assert verify_terminals(im, final) == (final, 0)
+
+
+@pytest.mark.parametrize(
+    "mark",
+    [
+        "resume",
+        "gap",
+        "faint",
+        "far",
+        "crossbar",
+        "single",
+        "dashes",
+        "exit",
+        "shared",
+        "other",
+        "unmarked",
+    ],
+)
+def test_does_not_cut_a_crossing_a_protected_cap_or_returning_ink(mark):
+    image, plan, notes, _ = stepped_end(mark=mark)
+    check_plan(plan, notes, image.size)
+    assert verify_terminals(image, plan) == (plan, 0)
+
+
+def test_a_speck_is_not_a_printed_continuation():
+    image, plan, notes, _ = stepped_end(mark="speck")
+    logs = []
+    agent = VisionAgent(image, None, lambda kind, data: logs.append((kind, data)), lambda: None)
+    agent.notes = notes
+    result = agent.traced_inventory(plan)
+    assert logs == [("print_verified", dict(stopped_at_ink=0, staggered_caps=1, paired_strokes=0))]
+    assert len(result["roads"][0]["polygon"]) == 4
+    assert result["unresolved"][-1]["box"]
+    for stage in ["read", "grouped", "plan", "compact", "review"]:
+        prompt = policy(stage)
+        assert "do not extend the shorter line" in prompt
+        if stage in ("plan", "compact", "grouped"):
+            assert "single fixed cap" in prompt and "never to extend a free tip" in prompt

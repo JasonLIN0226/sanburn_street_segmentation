@@ -21,7 +21,7 @@ def verify(snapshot, previous):
     commit = snapshot["commit"]
     trial = snapshot["trial"]
     if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(
-        r"(?:ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72))", trial
+        r"(?:ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73))", trial
     ):
         raise ValueError("Invalid snapshot reference")
     git("merge-base", "--is-ancestor", previous, commit)
@@ -52,6 +52,7 @@ def verify(snapshot, previous):
         "boston-a037",
         "boston-a0371",
         "boston-a0372",
+        "boston-a0373",
     }:
         routes = {
             "compact": ("streets", "compact", "geometry"),
@@ -66,6 +67,7 @@ def verify(snapshot, previous):
             "boston-a037",
             "boston-a0371",
             "boston-a0372",
+            "boston-a0373",
         }:
             routes = {
                 "compact": ("streets", "compact", "access", "geometry"),

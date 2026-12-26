@@ -91,3 +91,65 @@ def test_cli_reproduces_native_png_boundary_diagnostic(tmp_path, monkeypatch, ca
     ink = cv2.imread(str(source), cv2.IMREAD_GRAYSCALE)
     assert result["proximity"] == proximity(ink, mask)
     assert result["probes"][0]["correct_sides"] == 101
+
+
+@pytest.mark.parametrize("direction", [-1, 1])
+@pytest.mark.parametrize("side", [-1, 1])
+def test_free_end_rejects_missing_and_overshot_streets_even_on_perfect_approaches(direction, side):
+    from scripts.audit_banks import audit_tips
+
+    gray = np.full((200, 380), 220, np.uint8)
+    x = np.arange(380)
+    incoming = (x - 190) * direction <= 0
+    gray[99:102, incoming] = 40
+    inside = (np.arange(200) - 100) * direction * side >= 0
+    tips = [["end", [190 - 100 * direction, 100], [190, 100], side]]
+    nominal = inside[:, None] & incoming[None, :]
+    for mask, expected in (
+        (nominal, (True, False)),
+        (nominal | inside[:, None], (True, True)),
+        (nominal & False, (False, False)),
+        (inside[:, None] & ~incoming[None, :], (False, True)),
+    ):
+        result = audit_tips(gray, mask, tips)
+        row = result["tips"][0]
+        assert (row["before"], row["beyond"]) == expected
+        assert row["ink_before"] and not row["ink_beyond"]
+        assert result["total"] == 1 and result["correct"] == int(expected == (True, False))
+    # One isolated pixel beyond the bank cannot decide the entire check.
+    nominal[100 + 4 * direction * side, 190 + 15 * direction] = True
+    assert audit_tips(gray, nominal, tips)["correct"] == 1
+
+
+@pytest.mark.parametrize(
+    "tips",
+    [
+        [],
+        [["a", [0, 2], [0, 3], 1]],
+        [["a", [15, 15], [99, 99], 1]],
+        [["a", [-1, 9], [50, 45], 1]],
+        [["a", [50, 10], [50, 70], 0]],
+        [["a", [50, 10], [50, 70], True]],
+    ],
+)
+def test_free_end_check_requires_on_scan_evidence(tips):
+    from scripts.audit_banks import audit_tips
+
+    gray = np.full((100, 100), 200, np.uint8)
+    with pytest.raises(ValueError):
+        audit_tips(gray, gray < 100, tips)
+
+
+def test_thick_ink_reports_ambiguous_insets_without_rescoring_a_miss():
+    from scripts.audit_banks import audit_tips
+
+    gray = np.full((120, 180), 232, np.uint8)
+    gray[45:59, :101] = 42
+    mask = np.zeros_like(gray, bool)
+    mask[59:, :101] = True
+    result = audit_tips(gray, mask, [["wide", [30, 50], [100, 50], 1]])
+    row = result["tips"][0]
+    assert row["ink_before"] and not row["ink_beyond"]
+    assert row["inset_ink"] == [[True] * 3, [False] * 3]
+    assert row["inset_street"] == [[False] * 3, [False] * 3]
+    assert not row["stops"] and result["correct"] == 0

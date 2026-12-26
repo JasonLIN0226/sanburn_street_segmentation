@@ -106,11 +106,74 @@ def audit(gray, mask, probes, windows=(), *, tolerance=15):
     )
 
 
+def audit_tips(gray, mask, tips, *, tolerance=15):
+    """A free end must have street on the inner side just before the tip, not beyond it.
+
+    A probe is [name, point_on_approach, observed_tip, street_side]. The last
+    two samples lie on either side of the printed end along the tangent. Take
+    the majority across three slightly inset pixels to avoid the bank itself.
+    Use only where both termini are visible and the background beyond is open.
+    """
+    if gray.ndim != 2 or gray.dtype != np.uint8 or mask.shape != gray.shape or mask.dtype != bool:
+        raise ValueError("Expected aligned grayscale uint8 scan and boolean mask")
+    if type(tolerance) is not int or not 1 <= tolerance <= max(mask.shape):
+        raise ValueError("Invalid native tolerance")
+    if not tips:
+        raise ValueError("Specify at least one free tip")
+    rows = []
+    for name, a, tip, side in tips:
+        coords = np.asarray([a, tip])
+        if (
+            coords.shape != (2, 2)
+            or coords.dtype.kind not in "iu"
+            or type(side) is not int
+            or side not in (-1, 1)
+        ):
+            raise ValueError("Expected two native points and a street side of -1 or +1")
+        _sample(gray, coords)
+        direction = coords[1].astype(float) - coords[0]
+        size = np.linalg.norm(direction)
+        if size < tolerance:
+            raise ValueError("Approach shorter than tolerance")
+        direction /= size
+        normal = side * np.array([-direction[1], direction[0]])
+        centers = coords[1] + np.array([-tolerance, tolerance])[:, None] * direction
+        inner = centers[:, None, :] + np.array([4, 6, 8])[None, :, None] * normal
+        votes = _sample(mask, inner)
+        before, beyond = (votes.sum(axis=1) >= 2).tolist()
+        # The three checks can all land in a thick stroke. Keep the frozen
+        # majority result and expose the samples so a miss can be inspected.
+        sample_ink = _sample(gray, inner) < 148
+        strip = centers[:, None, :] + np.arange(-5, 6)[None, :, None] * normal
+        ink_before, ink_beyond = (_sample(gray, strip).min(axis=1) < 148).tolist()
+        rows.append(
+            dict(
+                name=name,
+                before=before,
+                beyond=beyond,
+                stops=before and not beyond,
+                ink_before=ink_before,
+                ink_beyond=ink_beyond,
+                inset_street=votes.tolist(),
+                inset_ink=sample_ink.tolist(),
+            )
+        )
+    return dict(
+        tolerance_native_px=tolerance,
+        inward_native_px=[4, 6, 8],
+        correct=sum(row["stops"] for row in rows),
+        total=len(rows),
+        tips=rows,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("mask", type=Path)
-    parser.add_argument("spec", type=Path, help="JSON object with probes and optional windows")
+    parser.add_argument(
+        "spec", type=Path, help="JSON object with probes, optional windows and optional tips"
+    )
     parser.add_argument("--tolerance", type=int, default=15)
     args = parser.parse_args()
     spec = json.loads(args.spec.read_bytes())
@@ -131,6 +194,8 @@ def main():
     if ink is None:
         raise ValueError("Cannot read native grayscale source")
     result["proximity"] = proximity(ink, mask)
+    if "tips" in spec:
+        result["free_ends"] = audit_tips(gray, mask, spec["tips"], tolerance=args.tolerance)
     print(json.dumps(result, indent=2, allow_nan=False))
 
 

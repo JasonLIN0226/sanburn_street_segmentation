@@ -19,11 +19,15 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports** shows the New York development results. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## Current workflow · A03.7.2
+## Current workflow · A03.7.3
 
 The agent reads a large sheet four tiles at a time and can request up to five rounds of close-ups. It follows each printed street boundary to its own endpoint. At a confirmed street with only one side visible, a measured local width can constrain the opposite side. The missing edge is marked for review. A pair of lines pointing toward an empty margin no longer triggers an automatic extension.
 
-[Stroke tracing](agent/streetops/banks.py) searches for continuous ink between supported corners. A [terminal check](agent/streetops/terminals.py) catches a proposed cap beyond both visible line endings. The [Boston investigation](agent/evaluation/printed-banks.md) compares tool calls, sampled line segments and agreement with a historical assisted review across three development scans. The [version history](agent/CHANGELOG.md) lists full runs, the stopped pilot and earlier replays separately.
+[Stroke tracing](agent/streetops/banks.py) searches for continuous ink between supported corners. A [terminal check](agent/streetops/terminals.py) flags overruns and extra corners beyond unequal free ends. One fixed segment closes the polygon at the observed tips. It carries no claim that a cross-street line exists.
+
+On three Boston development sheets, [A03.7.3](agent/evaluation/reports/boston-a0373.json) passed all 12 sampled street segments and 15 of 16 endpoint checks. The previous live A03.6.1 passed 8 segments and 6 endpoints. Mean street IoU against a reconstructed assisted review fell from 92.71% to 89.28%. Open junctions and margins still require review. These selected examples do not measure independent accuracy.
+
+The [Boston investigation](agent/evaluation/printed-banks.md) compares tool calls, sampled line segments and agreement with a historical assisted review across three development scans. The [version history](agent/CHANGELOG.md) lists full runs, the stopped pilot and earlier replays separately.
 
 ## New York pilot · one map, four workflow versions
 

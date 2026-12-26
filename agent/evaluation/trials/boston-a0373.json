@@ -1,0 +1,63 @@
+{
+  "id": "boston-a0373",
+  "name": "A03.7.3",
+  "workflow": "a08c95b0269af781e6556e2dc6c7345e4884b55ff547803eeae638575e135c11",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "mode": "initial",
+  "route": "compact",
+  "transport": "websocket",
+  "surface": true,
+  "prompt_sha256": "61ed5cad4abe3e31f73e0d0dba76018d5607745385656801ec405cfc8002d398",
+  "sample": [
+    "13L",
+    "13R",
+    "14R"
+  ],
+  "scope": "Up to three new Initial drafts. Same reference, native stroke probes and low-ink windows. Never send previous replies, evaluation probes or labels to inference.",
+  "baseline": "359a079cc6f877df9b4259bab149329b7bed3c10022aac776d5c1c317e2f315b",
+  "review": "Historical assisted review reconstructed at width 1200. Macro IoU and boundary F1 at 15 native px. Score the first draft before edits. Retain failures in delivery, latency and estimated spend.",
+  "goal": "Preserve unequal free tips by closing at the measured endpoints. Distinguish a numbered frontage with an obscured side from an invented extra corner in blank paper. Check source-supported streets independently from endpoint overruns.",
+  "cap_usd_per_sheet": 1.4,
+  "max_rounds": 5,
+  "max_crops_per_round": 4,
+  "small_sheet_prompt_sha256": "69d459825ff56f9294e250cba933ab7cd551f3f8a3f3be4de361beee5187e890",
+  "previous": "67ca95b8f01bd977dd96bc764ebbdae5e41f31d167bfa8e040d9bcd6842d0b76",
+  "strategy": "New job for every input. Native source only. No previous replies or human references supplied to the model.",
+  "expansion": "Check 13R first. Continue if both School openings remain (at least 95 of 101 native sidedness checks on each bank), the four tips pass at least three stop checks, and spend and export are verified. At most one new job per scan. Report all submissions, including any failed ones.",
+  "live_sample": [
+    "13L",
+    "13R",
+    "14R"
+  ],
+  "parents": {},
+  "order": [
+    "13R",
+    "13L",
+    "14R"
+  ],
+  "line_audit": {
+    "samples_per_stroke": 101,
+    "strokes_per_sheet": 4,
+    "normal_offset_native_px": 15,
+    "rule": "Street on the marked side of the visible stroke, no street on the opposite side. Micro samples within each stroke. Macro average over strokes. Six low-ink regions beyond tips or in an open junction measured separately as occupancy only. Locations selected on inspected development sheets before this trial, not independent ground truth.",
+    "probes_sha256": "0c0e262b3db6457c8801e894d7825aed32f5620f80d19cd5699bc4775a8e5566",
+    "windows_sha256": "eb89194e6520956076b688d59e96c5331cdd8220b487950ba1ef15d56521ed35"
+  },
+  "development_pilot": "boston-a037",
+  "tip_audit": {
+    "sha256": "7b87adac82801ebe07f39f453db85359807fd3d449bcd2bf39d826270796c20d",
+    "counts": [
+      6,
+      6,
+      4
+    ],
+    "along_native_px": 15,
+    "inward_native_px": [
+      4,
+      6,
+      8
+    ],
+    "rule": "At 15 native pixels before and beyond each marked free tip, check the majority of three mask samples taken 4, 6 and 8 px inwards. Require street before, and no street beyond. Keep missed and overshot ends. Selected after A03.7.2 and frozen before A03.7.3. Development checks only."
+  }
+}
