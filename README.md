@@ -23,19 +23,21 @@ Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Shee
 
 The survey now has an optional spatial handoff. Each location points to an existing high-resolution view. The tracer checks the printed lines without seeing the survey's street or obstacle verdict. The default stays unchanged.
 
-On **three selected development sheets**, both versions used the same survey and identical images. Four previously missed features motivated the test. Three reached full reference coverage within 15 pixels. One remained partial. The new drafts also contained extra passages and a new building overlap.
+**The initial F1 gain did not carry over.** We first inspected three sheets with known omissions, then ran all seven remaining sheets from the same random ten. Each pair shared a validated survey and identical drawing views. Every A08 drawing was a new live call. The grader used reference labels only after the drafts were sealed.
 
-| Matched views | A07.1 | A08 |
+| A07.1 → A08 | Selected three | Remaining seven |
 |---|---:|---:|
-| Mean tolerant F1, documented extensions excluded | 96.85% | 98.37% |
-| Mean unbuffered IoU on that same area | 91.76% | 94.62% |
-| Road polygons with at least 90% coverage | 32/40 | 37/40 |
-| Three first drafts, including survey | $0.553 | $0.605 estimated |
-| Mean time to a first draft, including survey | 123.2 s | 144.9 s estimated |
+| Mean F1 within 15 px | 96.85% → 98.37% | 97.17% → 96.54% |
+| Mean unbuffered IoU | 91.76% → 94.62% | 92.70% → 91.36% |
+| Road polygons with at least 90% coverage | 32 → 37 of 40 | 68 → 73 of 85 |
+| First drafts including survey, USD | 0.553 → 0.605 | 1.184 → 1.240 |
+| Mean time including survey | 123.2 → 144.9 s | 102.8 → 118.0 s |
 
-The three new traces cost **$0.540** with survey reuse. Replacing the lookup with the original survey gives the estimates above. Trace inputs fell 1.34% while output tokens rose 27.04%. Two sheets cover the same district. This diagnostic does not establish performance in new cities.
+On the remaining seven, both agents correctly left one negative control empty. The other six all scored lower on F1. Seven of eight newly covered segments came from one sheet, where a wider polygon also crossed into buildings. Coverage alone can reward overdraw. We keep the spatial handoff opt-in.
 
-[Evaluation and limitations](agent/evaluation/evidence-memory.md) · [Paired measurements](agent/evaluation/reports/sol-a08.json) · [Reference-only exit grader](agent/scripts/grade_exits.py)
+The seven new drawings cost **$1.092** with survey reuse. The table estimates A08 first-run cost and time by replacing the lookup with the original survey. Quality averages exclude empty sheets and omit only documented terminal extensions. Cost and time include every sheet. One drawing per arm and several sheets from one city limit the conclusions.
+
+[Evaluation and limitations](agent/evaluation/evidence-memory.md) · [Seven follow-up pairs](agent/evaluation/reports/sol-a08-complement.json) · [Initial three](agent/evaluation/reports/sol-a08.json) · [Reference-only exit grader](agent/scripts/grade_exits.py)
 
 <details>
 <summary>A07.1 · What can a second run skip?</summary>

@@ -28,10 +28,16 @@ def scene():
     return gt
 
 
-def test_paired_report_separates_spend_from_estimates_and_recomputes_all_scopes():
+@pytest.mark.parametrize(
+    "report, n, views, nonempty",
+    [("sol-a08", 3, 48, 3), ("sol-a08-complement", 7, 110, 6)],
+)
+def test_paired_report_separates_spend_from_estimates_and_recomputes_all_scopes(
+    report, n, views, nonempty
+):
     root = Path(__file__).resolve().parents[1]
     folder = root / "evaluation"
-    data = json.loads((folder / "reports/sol-a08.json").read_bytes())
+    data = json.loads((folder / "reports" / f"{report}.json").read_bytes())
     versions = {r["name"]: r for r in json.loads((folder / "versions.json").read_bytes())}
     assert data["reference_sha256"] == V1_SHA256
     assert data["grader_sha256"] == digest(root / "scripts/grade_exits.py")
@@ -39,11 +45,14 @@ def test_paired_report_separates_spend_from_estimates_and_recomputes_all_scopes(
     assert data["baseline_workflow"] == versions["A07.1"]["source_only"]["workflow"]
     assert data["baseline_workflow"] == A071_SURVEY_WORKFLOW
     pairs = data["pairs"]
-    assert len(pairs) == 3 and len({p["case"] for p in pairs}) == 3
+    assert len(pairs) == n and len({p["case"] for p in pairs}) == n
+    assert sum(p["matched_request_views"] for p in pairs) == views
+    assert sum(p["scope"]["gt_pixels"] > 0 for p in pairs) == nonempty
     for pair in pairs:
-        assert pair["shared_survey"] and pair["matched_request_views"] == 16
+        assert pair["shared_survey"] and pair["matched_request_views"] in (15, 16)
         assert not pair["same_header"]
         before, after = pair["before"], pair["after"]
+        assert not before["survey_lookup"] and after["survey_lookup"]
         assert [c["step"] for c in before["calls"]] == ["survey.0", "sheet.0.0"]
         assert [c["step"] for c in after["calls"]] == ["sheet.0.0"]
         assert after["fresh_usd"] == pytest.approx(
@@ -62,6 +71,11 @@ def test_paired_report_separates_spend_from_estimates_and_recomputes_all_scopes(
                 == scope["full"]["reviewed"] - pair["scope"]["ignored"]
             )
             for q in scope.values():
+                if not q["reviewed"]:
+                    assert not pair["scope"]["gt_pixels"]
+                    assert q["predicted"] == q["extra"] == q["missed"] == 0
+                    assert q["tolerant_f1"] is None and q["iou"] is None
+                    continue
                 recall = 1 - q["missed"] / q["reviewed"]
                 precision = 1 - q["extra"] / q["predicted"]
                 assert q["tolerant_f1"] == pytest.approx(
@@ -75,11 +89,50 @@ def test_paired_report_separates_spend_from_estimates_and_recomputes_all_scopes(
         assert sum(a["covered_90"] for a in arms) == summary["passed"]
         for region, quality in summary["quality"].items():
             for key, value in quality.items():
-                assert value == pytest.approx(mean(a["quality"][region][key] for a in arms))
+                scored = [a["quality"][region] for a in arms if a["quality"][region]["reviewed"]]
+                assert len(scored) == nonempty
+                assert value == pytest.approx(mean(q[key] for q in scored))
         assert summary["spending"]["equivalent_usd"] == pytest.approx(
             sum(a["fresh_usd"] for a in arms)
         )
+        assert summary["time_mean"] == pytest.approx(mean(a["fresh_s"] for a in arms))
+        assert summary["spending"]["seconds"] == pytest.approx(sum(a["measured_s"] for a in arms))
     assert data["incremental_usd"] == pytest.approx(sum(p["after"]["measured_usd"] for p in pairs))
+
+
+def test_complement_preserves_paired_errors_and_separates_building_probe_groups():
+    reports = Path(__file__).resolve().parents[1] / "evaluation" / "reports"
+    initial = json.loads((reports / "sol-a08.json").read_bytes())
+    data = json.loads((reports / "sol-a08-complement.json").read_bytes())
+    assert data["settings"] == initial["settings"]
+    pairs = data["pairs"]
+    assert len({p["case"] for p in initial["pairs"] + pairs}) == 10
+    for p in pairs:
+        before, after = p["before"], p["after"]
+        assert before["road_polygons"] == after["road_polygons"]
+        assert after["covered_90"] - before["covered_90"] == p["gains"] - p["losses"]
+        for key, count in p["changes"].items():
+            assert before["quality"]["supported"][key] == count["persistent"] + count["recovered"]
+            assert after["quality"]["supported"][key] == count["persistent"] + count["new"]
+            assert 0 <= count["new_interior"] <= count["new"]
+    for sign, change in data["changes"].items():
+        for name, value in change.items():
+            assert value == sum(p["changes"][sign][name] for p in pairs)
+        pre = data["pre_snap"][sign]
+        assert 0 <= pre["new_in_sketch"] <= pre["already_in_sketch"] <= pre["new"] == change["new"]
+        assert pre["share"] == pytest.approx(pre["new_in_sketch"] / pre["new"])
+    for side, summary in data["aggregate"].items():
+        for key, value in summary["fixed"].items():
+            assert value == sum(p[side]["fixed"][key] for p in pairs)
+        fixed = data["building_checks"]["interior"]
+        assert fixed["n"] == summary["fixed"]["buildings"]
+        assert fixed[side] == summary["fixed"]["building_hits"]
+    t = data["transitions"]
+    assert t["road_gain"] == sum(p["gains"] for p in pairs)
+    assert t["road_lost"] == sum(p["losses"] for p in pairs)
+    for key in ("interior", "fronts", "prior"):
+        probes = data["building_checks"][key]
+        assert probes["after"] - probes["before"] == probes["new"] - probes["fixed"]
 
 
 def test_only_documented_extension_is_omitted_and_prediction_cannot_move_it():
