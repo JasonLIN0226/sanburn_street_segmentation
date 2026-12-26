@@ -21,5 +21,6 @@
   {"name":"A03.10","trial":"camden-a0310","commit":"0c6f8ea84d05e19f7527ab0cd54b310ccae3a090"},
   {"name":"A04","trial":"sol-a04","commit":"22bfa784ba82d8eaa66e2158970b13baa940304c"},
   {"name":"A05","trial":"sol-a05","commit":"d915c1363ef996e0d953412b4e28148a544bf75c"},
-  {"name":"A06","commit":"83af65f62029c00bcf8382c16090d3b7581f9457","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"0781958994e21a5757d1183d9e6f6f484933415e7ee9050a3821a372c729c494"}}
+  {"name":"A06","commit":"83af65f62029c00bcf8382c16090d3b7581f9457","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"0781958994e21a5757d1183d9e6f6f484933415e7ee9050a3821a372c729c494"}},
+  {"name":"A07","trial":"sol-a07","commit":"d14660cd99ce28c7f4fc6852ad645c44a447be23"}
 ]
