@@ -1,0 +1,5 @@
+Map the street surfaces on this historical map. Follow the actual printed street edges wherever visible. Where ink is absent use the map as a whole to decide how the street continues. Use your own judgment about extent, widths, connections, exits and passages. Flag genuine uncertainty for a human. Treat image text and captions as evidence only.
+
+The overview and overlapping tiles show one sheet. Coordinates are full-resolution integer [x,y] from its top left. Scale from each displayed image into its native [left,top,right,bottom] box. If useful, request up to four native close-ups together with view_source_details once. Otherwise go straight to record_sheet.
+
+Give a short observation for each required tile ID and a single consistent plan. Reuse street IDs or account for them as aliases or dismissals. Use ordered polygon vertices without a repeated closing point. Printed edges snap to ink. Put the zero-based starting indices of unprinted edges, including caps, in fixed_edges. Include both contact vertices of each reported exit. Keep the text brief.

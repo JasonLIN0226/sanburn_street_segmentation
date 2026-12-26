@@ -103,6 +103,9 @@ def trace_measures(job, events):
             for k in ("input_tokens", "cached_tokens", "cache_write_tokens", "output_tokens")
         },
     }
+    # Legacy call receipts did not record the provider's reasoning breakdown.
+    if model and all("reasoning_tokens" in x["usage"] for x in model):
+        result["reasoning_tokens"] = sum(x["usage"]["reasoning_tokens"] for x in model)
     transfers = [e["data"] for e in events if e["kind"] == "transfer"]
     # Missing instrumentation in historical jobs must not look like a zero-byte transfer.
     if transfers:
@@ -292,6 +295,8 @@ def public_job(store, job):
         "transport", "offline" if row["mode"] == "replay" else "http"
     )
     public["model"] = row["config"]["model"]
+    public["effort"] = row["config"].get("effort")
+    public["strategy"] = row["config"].get("strategy")
     public["route"] = row["config"].get("route", "replay" if row["mode"] == "replay" else "staged")
     events = store.events(job)
     money = store.amounts(job)

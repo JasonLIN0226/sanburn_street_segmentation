@@ -21,7 +21,7 @@ def verify(snapshot, previous):
     commit = snapshot["commit"]
     trial = snapshot["trial"]
     if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(
-        r"(?:camden-a039|ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73|8|81))",
+        r"(?:camden-a03(?:9|10)|ny2-a[0-9]{2}(?:-ws)?|boston-a03(?:2|3|31|4|5|51|6|61|7|71|72|73|8|81))",
         trial,
     ):
         raise ValueError("Invalid snapshot reference")
@@ -42,7 +42,20 @@ def verify(snapshot, previous):
     spec = evidence("trials")
     report = evidence("reports")["trial"]
     # Recompute the actual text sections for each historical route without importing old code.
-    if trial == "camden-a039":
+    if trial == "camden-a0310":
+        routes = {
+            "grouped": ("streets", "grouped", "access", "sketch"),
+            "compact": ("streets", "compact", "access", "geometry"),
+            "concise": ("concise",),
+            **{
+                name: ("streets", name)
+                for name in ("inspect_coverage", "propose_repairs", "check_repairs")
+            },
+        }
+        expected = spec["prompts"]
+        if report != spec or len({row["arm"] for row in spec["arms"]}) != len(spec["arms"]):
+            raise ValueError("Model comparison protocol mismatch")
+    elif trial == "camden-a039":
         stages = ("inspect_coverage", "propose_repairs", "check_repairs")
         routes = {name: ("streets", name) for name in stages}
         expected = spec["prompts"]
@@ -117,9 +130,20 @@ def verify(snapshot, previous):
         ) or path.match("policy/*.txt"):
             code[str(path)] = hashlib.sha256(blob("streetops/" + str(path))).hexdigest()
     body = dict(code=code, deps=deps, model=spec["model"], effort=spec["effort"])
-    result = hashlib.sha256(
-        json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
+
+    def fingerprint(values):
+        return hashlib.sha256(
+            json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
+
+    result = fingerprint(body)
+    if trial == "camden-a0310":
+        for arm in spec["arms"]:
+            values = dict(body, model=arm["model"], effort=arm["effort"])
+            if arm["strategy"] != "standard":
+                values["strategy"] = arm["strategy"]
+            if fingerprint(values) != arm["workflow"]:
+                raise ValueError(f"Model or strategy mismatch in {arm['arm']}")
     if (
         not spec["workflow"] == report["workflow"] == result
         or not spec["id"] == report["id"] == trial

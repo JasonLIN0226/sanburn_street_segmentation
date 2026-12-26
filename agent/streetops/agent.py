@@ -6,11 +6,12 @@ import hashlib
 import time
 
 from opentelemetry import trace
+from PIL import Image
 from pydantic import ValidationError
 
 from .alignment import align_tips
 from .banks import trace_banks
-from .config import ROOT
+from .config import ROOT, STRATEGIES
 from .contracts import (
     Batch,
     Details,
@@ -85,6 +86,8 @@ def valid_issues(issues, size):
 
 
 def policy(name):
+    if name == "concise":
+        return (ROOT / "policy" / "concise.txt").read_text().strip()
     parts = ("streets", name)
     if name in ("compact", "plan", "grouped"):
         parts += ("access", "sketch" if name == "grouped" else "geometry")
@@ -107,7 +110,10 @@ def detail_limit(tile_count):
 
 
 class VisionAgent:
-    def __init__(self, source, gateway, log, check):
+    def __init__(self, source, gateway, log, check, *, strategy="standard"):
+        if strategy not in STRATEGIES:
+            raise ValueError("Unknown inspection strategy")
+        self.strategy = strategy
         self.source = source
         self.gateway = gateway
         self.log = log
@@ -126,7 +132,7 @@ class VisionAgent:
         if role == "grouped":
             declared = ["record_source_batch", "view_source_details", "submit_roads"]
             allowed = names
-        elif role in ("plan", "compact") and "view_source_details" not in names:
+        elif role in ("plan", "compact", "concise") and "view_source_details" not in names:
             declared = [*names, "view_source_details"]
             allowed = names
         toolbox = REVIEW_TOOLS if role in REVIEW_TOOLS else TOOLBOX
@@ -473,12 +479,15 @@ class VisionAgent:
         """One context. Large sheets commit tile evidence before geometry."""
         rounds = detail_limit(len(self.tiles))
         ids = [t["id"] for t in self.tiles]
-        grouped = len(ids) > 8
+        grouped = len(ids) > 8 and self.strategy == "standard"
+        if self.strategy != "standard":
+            rounds = 1
         if grouped:
             role, finish = "grouped", "submit_roads"
             content, offset = self.grouped_source(rounds)
         else:
-            role, finish, offset = "compact", "record_sheet", 0
+            role = "concise" if self.strategy in ("concise", "preview") else "compact"
+            finish, offset = "record_sheet", 0
             self.log("stage", {"batch": 1, "total": 1, "route": "compact"}, "observe")
             content = [
                 *self.index,
@@ -491,7 +500,13 @@ class VisionAgent:
                 ),
             ]
             for tile in self.tiles:
-                content.extend(pixels(self.source.crop(tile["box"]), tile))
+                crop = self.source.crop(tile["box"])
+                caption = tile
+                if self.strategy == "preview":
+                    # Retain the native frame and the same detail tool. Only the first view shrinks.
+                    crop.thumbnail((832, 832), Image.Resampling.LANCZOS)
+                    caption = {**tile, "display_wh": list(crop.size)}
+                content.extend(pixels(crop, caption))
             content.append(source_breakpoint())
             image_hash = fingerprint(content)
 

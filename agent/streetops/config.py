@@ -14,6 +14,10 @@ from .masks import digest, fingerprint
 ROOT = Path(__file__).resolve().parent
 MODEL = "gpt-6.2-sol"
 EFFORT = "medium"
+# Standard short and long context tariffs have the same ratio in all five token buckets.
+MODEL_MULTIPLIERS = {MODEL: 1, "gpt-6.3-astra": 4}
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+STRATEGIES = ("standard", "joint", "concise", "preview")
 USD = 1_000_000_000  # integer nanodollars, including sub-cent cache reads
 MAX_UPLOAD = 192 * 1024 * 1024
 MAX_INVENTORY = 2 * 1024 * 1024
@@ -30,8 +34,15 @@ def dollars(value):
     return result
 
 
-def workflow_version():
+def validate_profile(model, effort, strategy="standard"):
+    if model not in MODEL_MULTIPLIERS or effort not in EFFORTS or strategy not in STRATEGIES:
+        raise ValueError("Unsupported model, reasoning effort or initial strategy")
+
+
+def workflow_version(*, model=MODEL, effort=EFFORT, strategy="standard"):
     from importlib.metadata import version
+
+    validate_profile(model, effort, strategy)
 
     files = [
         p
@@ -53,8 +64,9 @@ def workflow_version():
                     "websockets",
                 )
             },
-            "model": MODEL,
-            "effort": EFFORT,
+            "model": model,
+            "effort": effort,
+            **({"strategy": strategy} if strategy != "standard" else {}),
         }
     )
 

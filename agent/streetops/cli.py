@@ -12,7 +12,18 @@ import sys
 from pathlib import Path
 
 from . import artifacts
-from .config import USD, Settings, default_data, dollars, workflow_version
+from .config import (
+    EFFORT,
+    EFFORTS,
+    MODEL,
+    MODEL_MULTIPLIERS,
+    STRATEGIES,
+    USD,
+    Settings,
+    default_data,
+    dollars,
+    workflow_version,
+)
 from .evaluation import DEFAULT_REVIEW_PX, REVIEW_RADII, SOURCES, evaluate_manifest, evaluate_pair
 from .masks import digest, json_bytes
 from .metrics import public_job, summary
@@ -61,6 +72,15 @@ def parser():
     sr.add_argument("--confirm-paid", action="store_true")
     sr.add_argument("--idempotency-key", required=True)
     sr.add_argument("--cap-usd", type=dollars, required=True)
+    tx.add_argument(
+        "--strategy",
+        choices=STRATEGIES,
+        default="standard",
+        help="Initial only. joint, concise and preview opt in to a single batch with one optional detail round.",
+    )
+    for cmd in (tx, sr):
+        cmd.add_argument("--model", choices=tuple(MODEL_MULTIPLIERS), default=MODEL)
+        cmd.add_argument("--effort", choices=EFFORTS, default=EFFORT)
     cmds.add_parser("stats", help="Show per-mode outcomes and cost ledger")
     for cmd in ("inspect", "process", "cancel", "retry", "export"):
         sub = cmds.add_parser(cmd)
@@ -246,6 +266,8 @@ def execute(args):
             args.idempotency_key,
             cap=args.cap_usd,
             confirm=args.confirm_paid,
+            model=args.model,
+            effort=args.effort,
         )
         return {"job": job, "state": store.job(job)["state"]}
     if args.cmd == "submit":
@@ -258,6 +280,9 @@ def execute(args):
                 actor,
                 args.idempotency_key,
                 replay=args.replay.read_bytes() if args.replay else None,
+                model=args.model,
+                effort=args.effort,
+                strategy=args.strategy,
                 cap=args.cap_usd,
                 confirm=args.confirm_paid,
             )

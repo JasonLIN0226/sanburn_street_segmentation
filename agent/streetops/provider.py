@@ -15,7 +15,7 @@ import time
 import httpx
 from opentelemetry import trace
 
-from .config import EFFORT, MODEL
+from .config import EFFORT, MODEL, MODEL_MULTIPLIERS, validate_profile
 from .continuation import MissingParent, Parent, Refused, SheetSession, Unconfirmed, open_socket
 from .masks import fingerprint, json_bytes
 from .store import Limit, Store
@@ -28,8 +28,9 @@ class ProviderFailure(Exception):
     pass
 
 
-def cost(usage: dict) -> int:
-    """2026-12-25 standard GPT-6.2 Sol rates, in nanodollars. No fast tier or tools."""
+def cost(usage: dict, model=MODEL) -> int:
+    """Standard rates in nanodollars. Output already includes reasoning tokens."""
+    validate_profile(model, EFFORT)
     inp = usage["input_tokens"]
     out = usage["output_tokens"]
     details = usage.get("input_tokens_details") or {}
@@ -47,20 +48,21 @@ def cost(usage: dict) -> int:
         raise ValueError("Invalid provider usage")
     input_rate = 2 if inp > 272_000 else 1
     output_price = 15_000 if inp > 272_000 else 10_000
-    return (
+    return MODEL_MULTIPLIERS[model] * (
         input_rate * ((inp - read - write) * 2000 + read * 100 + short * 2500 + long * 5000)
         + out * output_price
     )
 
 
-def preflight(tokens, max_output):
+def preflight(tokens, max_output, model=MODEL):
+    validate_profile(model, EFFORT)
     if type(tokens) is not int or not 0 < tokens <= 272_000 or not 0 < max_output <= 32768:
         raise Limit("Input/output outside this deployment's standard short-context limits")
     # Reserve all input at the 12h write price, plus a small margin around the count.
     reserve = math.ceil(tokens * 1.02) + 64
     if reserve > 272_000:
         raise Limit("Insufficient margin to long-context pricing")
-    return reserve * 5000 + max_output * 10_000
+    return MODEL_MULTIPLIERS[model] * (reserve * 5000 + max_output * 10_000)
 
 
 def text(value):
@@ -120,6 +122,9 @@ class Gateway:
         self.store = store
         self.job = item["id"]
         self.token = item["lease"]
+        self.model = item["config"].get("model", MODEL)
+        self.effort = item["config"].get("effort", EFFORT)
+        validate_profile(self.model, self.effort)
         self.sleep = sleep
         self.client = httpx.Client(
             timeout=httpx.Timeout(480, connect=25, write=90, pool=15),
@@ -205,7 +210,7 @@ class Gateway:
         count_request = dict(body, input=[body["input"][0], {"role": "user", "content": counted}])
         start = time.monotonic()
         n = self._count(count_request)
-        amount = preflight(n, max_tokens)
+        amount = preflight(n, max_tokens, self.model)
         self.store.trace(
             self.job,
             self.token,
@@ -224,7 +229,7 @@ class Gateway:
         session = self.session
         if session and session.parent and step.startswith("sheet.") and step.endswith((".0", ".1")):
             extra, allowance = session.parent.followup(body, repair=step.endswith(".1"))
-            amount = preflight(allowance, max_tokens)
+            amount = preflight(allowance, max_tokens, self.model)
             self.store.trace(
                 self.job,
                 self.token,
@@ -310,7 +315,7 @@ class Gateway:
             }
         )
         body = {
-            "model": MODEL,
+            "model": self.model,
             "input": [
                 {"role": "developer", "content": [text(instructions)]},
                 {"role": "user", "content": content},
@@ -318,7 +323,7 @@ class Gateway:
             "tools": tools,
             "tool_choice": choice,
             "parallel_tool_calls": False,
-            "reasoning": {"effort": EFFORT},
+            "reasoning": {"effort": self.effort},
         }
         # A grouped sheet grows by multiple batches and tool results. Retain its
         # source marker and let the cache boundary follow each eligible turn.
@@ -341,10 +346,10 @@ class Gateway:
             prompt_cache_options=options,
         )
         with TRACER.start_as_current_span(
-            "chat " + MODEL, record_exception=False, set_status_on_exception=False
+            "chat " + self.model, record_exception=False, set_status_on_exception=False
         ) as span:
             span.set_attribute("gen_ai.operation.name", "chat")
-            span.set_attribute("gen_ai.request.model", MODEL)
+            span.set_attribute("gen_ai.request.model", self.model)
             span.set_attribute("gen_ai.provider.name", "openai")
             span.set_attribute("streetops.step", step)
             for attempt in range(3):
@@ -369,11 +374,11 @@ class Gateway:
                     continue
                 try:
                     if obj.get("service_tier") not in ("default", None) or not (
-                        obj["model"] == MODEL or obj["model"].startswith(MODEL + "-")
+                        obj["model"] == self.model or obj["model"].startswith(self.model + "-")
                     ):
                         raise ValueError("Unexpected pricing")
                     raw = obj["usage"]
-                    spent = cost(raw)
+                    spent = cost(raw, self.model)
                     d = raw.get("input_tokens_details") or {}
                     usage = {
                         "input_tokens": raw["input_tokens"],
@@ -384,7 +389,14 @@ class Gateway:
                             "ttl_30m_tokens", 0
                         ),
                         "model": obj["model"],
+                        "effort": self.effort,
                     }
+                    # Keep missing detail distinct from a provider-reported zero. The total
+                    # output is the billing field even on a truncated generation.
+                    detail = raw.get("output_tokens_details")
+                    reasoning = detail.get("reasoning_tokens") if isinstance(detail, dict) else None
+                    if type(reasoning) is int and 0 <= reasoning <= raw["output_tokens"]:
+                        usage["reasoning_tokens"] = reasoning
                     span.set_attribute("gen_ai.usage.input_tokens", raw["input_tokens"])
                     span.set_attribute("gen_ai.usage.output_tokens", raw["output_tokens"])
                 except (ValueError, KeyError, AttributeError, TypeError):

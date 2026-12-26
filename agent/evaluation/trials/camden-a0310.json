@@ -1,0 +1,210 @@
+{
+  "id": "camden-a0310",
+  "name": "A03.10",
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "workflow": "800b28abcb10a7addb7187607b50878d89fd2a189284e3fca75cdd0ce6f71373",
+  "previous": "1e78e589bc3c15416d414a72b903ae7954e72ff8da3e0dc6ee53e6b44998acec",
+  "prompts": {
+    "grouped": "85df32a5257d9a2664281d32c48a52269aed502380b967c0ae71255ed816a5ab",
+    "compact": "07252c8f1e285cdb79c4768cded029fffbf0d1d377a7168d8cff8992adecd01c",
+    "concise": "fa9085e91fcaa7523865fe30d39a37108801c7e4f71dcd139c99262dfbf2237f",
+    "inspect_coverage": "5af3b7186becd9d4fac97fd2b9a27f7be5abf192b04bc394b1d75d1a428e2ee8",
+    "propose_repairs": "007c004729e095f0e8ddee8dafc08d7e3bac68f928b513d3bcd31420dad0d8dc",
+    "check_repairs": "9842f9cc67e36acca290a0ba1fc97aa366dc36361bfc5db81eaec93889e05422"
+  },
+  "sample": [
+    "NJ_CAMDEN_1885_06_0015"
+  ],
+  "live_sample": [
+    "NJ_CAMDEN_1885_06_0015"
+  ],
+  "budget_usd": 9.5,
+  "project_cap_usd": 50,
+  "starting_spend_usd": 12.7304336,
+  "rates_usd_per_million": {
+    "columns": [
+      "regular",
+      "cached",
+      "write_30m",
+      "write_12h",
+      "output"
+    ],
+    "sol": [
+      2,
+      0.1,
+      2.5,
+      5,
+      10
+    ],
+    "astra": [
+      8,
+      0.4,
+      10,
+      20,
+      40
+    ]
+  },
+  "controls": "Use the frozen, unedited Camden A03.8.1 Sol medium draft with zero Boston edits and its A03.9 Sol medium visual review. Charge each historical job once. All new initial arms start from the same scan. Review-only arms use the exact same original draft. No prior responses, labels, issue locations or city-specific changes in prompts.",
+  "strategies": {
+    "standard": "Current 3 batches of 4 at native crop sizes, up to 5 detail rounds, Sketch vertex markers.",
+    "joint": "A03.1-style all 12 together, one optional detail round, Sheet contract, full current compact prompt.",
+    "concise": "Same as joint except for short instructions.",
+    "preview": "Same as concise, but limit initial source tiles to 832 px each on the long edge. Identical overview and native tool crops."
+  },
+  "design": "One invocation per arm in order, standard tier. No best-of sampling. Include failed attempts, tool corrections, usage and ledger spend. Initial generation uses WebSocket continuation when possible. Reviews are independent HTTP requests. No training or prompt tuning on the resulting masks.",
+  "stopping": "No automatic restart on uncertain charges. Each job is capped by remaining study credit including all pending reservations. Stop preview escalation past high if the preceding high tier did not deliver, used over 11000 output tokens per call or cost over $0.65. Do not start an arm if preflight credit is insufficient.",
+  "evaluation": "Development comparison on historical assisted 1200 x 1423 review reconstruction. IoU and boundary F1 at 15 native px, 10/20 sensitivity, missing and excess areas, coverage of five largest original missed components and five north exits, consistency on historic changes. No new labels used in inference. Same-price ceiling is the respective control plus 10%. Separate costs and elapsed times of generation, fixed-parent review and its cumulative pipeline. One run cannot establish a causal or deployment claim.",
+  "arms": [
+    {
+      "arm": "g-a-low",
+      "mode": "initial",
+      "strategy": "standard",
+      "model": "gpt-6.3-astra",
+      "effort": "low",
+      "workflow": "e4553cf3bd544be6fd377e35462ec01bf65b26a7ba76bd96f3bf9fb993733456",
+      "policy": "grouped",
+      "job_cap_usd": 5.25
+    },
+    {
+      "arm": "g-a-medium",
+      "mode": "initial",
+      "strategy": "standard",
+      "model": "gpt-6.3-astra",
+      "effort": "medium",
+      "workflow": "386cdc4cb67782f149b89da4ecd77201e492389e26432db2c8d49fa49fd3c0e6",
+      "policy": "grouped",
+      "job_cap_usd": 5.25
+    },
+    {
+      "arm": "g-s-low",
+      "mode": "initial",
+      "strategy": "standard",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "workflow": "9c6ac3b901316959679c02430e62f67ef2fe274c106d2dca69ab790919157e6b",
+      "policy": "grouped",
+      "job_cap_usd": 1.4
+    },
+    {
+      "arm": "j-s-medium",
+      "mode": "initial",
+      "strategy": "joint",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "workflow": "cb35ab5e6c9b50e912ebba427bf638b3d8022f5e4609735ff14ef2b5822a4f57",
+      "policy": "compact",
+      "job_cap_usd": 1.05
+    },
+    {
+      "arm": "c-s-medium",
+      "mode": "initial",
+      "strategy": "concise",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "workflow": "da24d4d71a098e7937d0cc3983330d718699f7208bc7891412578a59a330c286",
+      "policy": "concise",
+      "job_cap_usd": 1.05
+    },
+    {
+      "arm": "c-s-low",
+      "mode": "initial",
+      "strategy": "concise",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "workflow": "ea3b64ac86bd6112aee787ed75844681553fca8414954c204133530e711f6912",
+      "policy": "concise",
+      "job_cap_usd": 1.05
+    },
+    {
+      "arm": "c-a-low",
+      "mode": "initial",
+      "strategy": "concise",
+      "model": "gpt-6.3-astra",
+      "effort": "low",
+      "workflow": "63c9c4ba84c33752d0166f597026f7d404975abdb5b3562e0526df0886023467",
+      "policy": "concise",
+      "job_cap_usd": 3.6
+    },
+    {
+      "arm": "p-s-medium",
+      "mode": "initial",
+      "strategy": "preview",
+      "model": "gpt-6.2-sol",
+      "effort": "medium",
+      "workflow": "96661d442b9827a12f832f072b180dad656bc98dc12e1b75a84d7af28517e170",
+      "policy": "concise",
+      "job_cap_usd": 1.05
+    },
+    {
+      "arm": "p-a-low",
+      "mode": "initial",
+      "strategy": "preview",
+      "model": "gpt-6.3-astra",
+      "effort": "low",
+      "workflow": "abae8e15918fd36246abcc5910e483948515f634e37648593a4505c3e6f306e6",
+      "policy": "concise",
+      "job_cap_usd": 3.6
+    },
+    {
+      "arm": "p-a-medium",
+      "mode": "initial",
+      "strategy": "preview",
+      "model": "gpt-6.3-astra",
+      "effort": "medium",
+      "workflow": "e450fb015beb414df6e1a25a1f6a7c676b8211aa217c532061d66479b2731b38",
+      "policy": "concise",
+      "job_cap_usd": 3.6
+    },
+    {
+      "arm": "p-a-high",
+      "mode": "initial",
+      "strategy": "preview",
+      "model": "gpt-6.3-astra",
+      "effort": "high",
+      "workflow": "e2b7887ea4f690e7a992acb9e725d10c8f342e416a0528ff40ae5f76f91f16c2",
+      "policy": "concise",
+      "job_cap_usd": 3.6
+    },
+    {
+      "arm": "p-a-xhigh",
+      "mode": "initial",
+      "strategy": "preview",
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "workflow": "69beeff3ef20bc6f02cd0022bf431f2719f0e82415dfc07af327758b48ea07b0",
+      "policy": "concise",
+      "job_cap_usd": 3.6
+    },
+    {
+      "arm": "p-a-max",
+      "mode": "initial",
+      "strategy": "preview",
+      "model": "gpt-6.3-astra",
+      "effort": "max",
+      "workflow": "54d80c2413d051661e6d0a9945f4f5a9895e1c17dcad56581fb06a9b80a41174",
+      "policy": "concise",
+      "job_cap_usd": 3.6
+    },
+    {
+      "arm": "r-a-low",
+      "mode": "self_review",
+      "strategy": "standard",
+      "model": "gpt-6.3-astra",
+      "effort": "low",
+      "workflow": "e4553cf3bd544be6fd377e35462ec01bf65b26a7ba76bd96f3bf9fb993733456",
+      "policy": "review",
+      "job_cap_usd": 2
+    },
+    {
+      "arm": "r-s-low",
+      "mode": "self_review",
+      "strategy": "standard",
+      "model": "gpt-6.2-sol",
+      "effort": "low",
+      "workflow": "9c6ac3b901316959679c02430e62f67ef2fe274c106d2dca69ab790919157e6b",
+      "policy": "review",
+      "job_cap_usd": 1.05
+    }
+  ]
+}

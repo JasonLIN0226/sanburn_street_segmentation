@@ -86,7 +86,9 @@ def execute(store: Store, item, check, gateway_factory):
     else:
         gateway = gateway_factory(store, item)
         try:
-            agent = VisionAgent(image, gateway, log, check)
+            agent = VisionAgent(
+                image, gateway, log, check, strategy=item["config"].get("strategy", "standard")
+            )
             if item["mode"] == "self_review":
                 inv, parent = load_parent(store, item)
                 log(
