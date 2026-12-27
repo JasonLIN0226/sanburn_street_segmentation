@@ -19,7 +19,22 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports → Street checks** shows A05. Archive keeps the earlier note comparison and the New York pilot. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## What did three more iterations buy?
+## Which street errors did five more iterations fix?
+
+**For supervised batches using A08, try A14 first.** It narrows an overdrawn mask at a printed façade and can recover a through street with two verified openings. These checks add no model calls. A17 had the highest eligible development score. It used the draft road network to review unresolved locations.
+
+| 14 previously evaluated sheets | F1 at 15 px | Missed | Extra | Segments ≥90% | USD for 14 | Mean time |
+|---|---:|---:|---:|---:|---:|---:|
+| A08 · Coordinate memory | 98.76% | 1.36% | 1.07% | 193/208 | 2.619 | 123.3 s |
+| A14 · Local geometry | 98.78% | 1.36% | 1.04% | 193/208 | 2.619 | 125.0 s |
+| A17 · Contextual review | 99.08% | 0.78% | 1.04% | 194/208 | 2.862 | 135.3 s |
+
+One extension near a sheet boundary accounted for **95.5%** of A17’s mean F1 gain over A08. All three still missed eight segments almost entirely and covered the same three of 408 fixed building windows. On seven more scans outside the project reference set, A08 and A17 produced identical masks. Compared with the previous A12 candidate, A17 cost 17.04% more on the regression set and had three additional building hits. The default stays unchanged.
+
+The first ten sheets served as development data. Costs and times above are first-run estimates, including reused stages. The reference consists of approved model-assisted masks. [Five hypotheses, measurements and failure analysis](agent/evaluation/network-review.md) · [Anonymous paired evidence](agent/evaluation/reports/sol-a13-a17.json) · [Settings and rollback](agent/docs/operations.md#切换-a13-至-a17)
+
+<details>
+<summary>A10–A12 · When does a second look pay off?</summary>
 
 On 14 held-out maps, **A11 reduced estimated first-run cost by 8.85% and time by 11.83%** against A08. It also selected more non-street area. A12 reviewed five maps and changed none. Keep A08 as the quality baseline. A11 is an option for teams that can check the draft before export. The default workflow is unchanged.
 
@@ -33,6 +48,8 @@ On 14 held-out maps, **A11 reduced estimated first-run cost by 8.85% and time by
 The original ten maps were used for development. The candidate and scoring rules were fixed before opening the holdout scores. All four workflows used the same per-map survey. Shared work is counted once per workflow. The reference is a project-approved set of model-assisted masks. One additional large map was used only to check routing.
 
 [Study and limitations](agent/evaluation/targeted-review.md) · [Anonymous paired results](agent/evaluation/reports/sol-a10-a12.json) · [Run settings](agent/docs/operations.md#切换-a10a11a12)
+
+</details>
 
 <details>
 <summary>A09 · Do short survey excerpts help?</summary>

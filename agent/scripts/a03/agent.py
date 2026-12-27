@@ -101,6 +101,9 @@ def detail_limit(tile_count):
 
 
 class VisionAgent(SharedAgent):
+    # This historical adapter uses the shared renderer but predates the optional guards.
+    guard = "off"
+
     def __init__(self, source, gateway, log, check, *, strategy="standard"):
         if strategy not in STRATEGIES:
             raise ValueError("Unknown inspection strategy")

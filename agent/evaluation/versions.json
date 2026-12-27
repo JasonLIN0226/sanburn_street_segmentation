@@ -28,5 +28,10 @@
   {"name":"A09","commit":"5db5660c1e477e751fde4d19296151e20736b34e","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"a32036011306f7c34443e7feb93860f6d873ff2ee54dfbdb93fd039b8a7df1a6"}},
   {"name":"A10","commit":"163fff75cf79557614ff6051da62f22bd8f7d25d","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"447a8fce766e966dd82a63e26966d9f4420841985e1bf6edbafd6e8eeec9242d"}},
   {"name":"A11","commit":"9998e75d2f78d90458752c7aa7ce2e8fdc94488f","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"cee37a890cd850fa1db29528a314ba807cbc7cd46d3a4f2f364eed9137e0f20e"}},
-  {"name":"A12","commit":"e9300da5d8588c624cdc7fe13b168b87027415d5","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"e92b3d2b0d5a997be6033deae30891c7abfa54b947307343eeed2edd143d031c"}}
+  {"name":"A12","commit":"e9300da5d8588c624cdc7fe13b168b87027415d5","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"e92b3d2b0d5a997be6033deae30891c7abfa54b947307343eeed2edd143d031c"}},
+  {"name":"A13","commit":"0301136da002e85f0cac9254fbb9cac8da2eb857","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"1790c69a08f8f89d6ff6e2d35c93329703134b4f4a61803c24c0e896a56ffc38"}},
+  {"name":"A14","commit":"242fa5291cf8ed6296ac64635b1ddea56b586fd5","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"af5bf4880340ae5678ac127dac3b625a98d215873fe37104049be23fcd24d7c4"}},
+  {"name":"A15","commit":"20c45807cf3dd9878a8933c4cbd307ceafd194ae","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"d9c0f91e37d84f849096a9f3cd7cf6b9f0eae5295dd187fc31be03150ca7f7e8"}},
+  {"name":"A16","commit":"b3764ae2faadfc09eb509f3a8266a4f500b18f4e","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"6cf48b8c77ee11ea3cdb6a33c9b74c34eee8ae57d70f28e2f7adfeb0045546a7"}},
+  {"name":"A17","commit":"195bd01974170bc059419b34a5da250ce8ec43da","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"6630236c0fe94ec26e2b203c747ca5a111497d74cd4ea9c144e28f4c586b4767"}}
 ]
