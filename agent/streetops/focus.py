@@ -11,7 +11,7 @@ from pydantic import Field
 from .config import NETWORK_GUARDS
 from .contracts import Exclusion, Model, function_tool
 from .masks import fingerprint
-from .provider import OPTIONAL_FAILURES, pixels, skipped, text
+from .provider import OPTIONAL_FAILURES, UnusableToolOutput, pixels, skipped, text
 from .render import _simple_change, alert
 from .self_review import _severs
 from .sketch import ATLAS_DESCRIPTION, Course, InferredStart, Sketch
@@ -219,7 +219,7 @@ def _reconcile(plan, region, paint, box):
         plan.exclusions.pop(matched)
 
 
-def _apply(plan, draft, paint, item, edit, validate):
+def _apply(plan, draft, paint, item, edit, validate, *, strict=False):
     """Limit each proposed footprint to its window, anchor and assigned operation."""
     x, y, u, v = item["box"]
     if any(not (x <= p[0] <= u and y <= p[1] <= v) for p in edit.polygon):
@@ -262,11 +262,45 @@ def _apply(plan, draft, paint, item, edit, validate):
             or _severs(draft[crop], (draft ^ change)[crop])
         ):
             raise ValueError("Unconfirmed or severing removal")
+        if strict:
+            from .topology import cut, protected_ports
+
+            ports = [line // STEP for line in protected_ports([r.model_dump() for r in plan.roads])]
+            if cut(
+                draft[crop],
+                (draft ^ change)[crop],
+                ports=ports,
+                origin=(crop[1].start, crop[0].start),
+                coarse=True,
+            ):
+                raise ValueError("Unsafe removal at a junction, loop or narrow neck")
         revised.exclusions.append(Exclusion(polygon=road.polygon, radius=0, evidence=edit.evidence))
     validate(revised)
-    if len(revised.exclusions) < len(plan.exclusions):
-        return revised, _draft(revised, draft.shape)
-    return revised, draft ^ change
+    updated = (
+        _draft(revised, draft.shape)
+        if len(revised.exclusions) < len(plan.exclusions)
+        else draft ^ change
+    )
+    if strict:
+        from .topology import NEIGHBORS, decks
+
+        # Exclusion reconciliation can restore more than the proposed patch.
+        # Check the actual change, including contact with a separate deck.
+        bridges = list(decks([r.model_dump() for r in plan.roads]))
+        if bridges:
+            protected = np.zeros_like(updated)
+            for ring in bridges:
+                _fill(protected, ring, 1)
+            if (cv2.dilate(updated ^ draft, NEIGHBORS) & protected).any():
+                raise ValueError("Cannot infer a connection across a deck")
+    if strict and add:
+        from .topology import expansion
+
+        left, top, w, h = cv2.boundingRect(draft ^ updated)
+        crop = np.s_[max(0, top - 48) : top + h + 48, max(0, left - 48) : left + w + 48]
+        if expansion(draft[crop], updated[crop]):
+            raise ValueError("Unstable connection or swallowed block")
+    return revised, updated
 
 
 def focus(agent, plan, survey, validate, guide):
@@ -309,7 +343,8 @@ def focus(agent, plan, survey, validate, guide):
                 ids = {edit.target for edit in edits}
                 if len(ids) != len(edits) or not ids.issubset(range(1, len(items) + 1)):
                     raise ValueError("Invalid targets")
-            except ValueError:
+            except (KeyError, TypeError, ValueError):
+                skipped(agent, step, UnusableToolOutput())
                 for d in decisions:
                     d["outcome"] = "rejected"
             else:
@@ -319,7 +354,15 @@ def focus(agent, plan, survey, validate, guide):
                     d = decisions[edit.target - 1]
                     try:
                         previous = len(plan.exclusions)
-                        plan, draft = _apply(plan, draft, paint, d, edit, validate)
+                        plan, draft = _apply(
+                            plan,
+                            draft,
+                            paint,
+                            d,
+                            edit,
+                            validate,
+                            strict=agent.guard == "reconstruct",
+                        )
                         if len(plan.exclusions) < previous:
                             d["reconsidered"] = True
                     except ValueError:

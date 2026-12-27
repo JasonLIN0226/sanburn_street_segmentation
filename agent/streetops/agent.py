@@ -583,7 +583,8 @@ class VisionAgent:
                 from .render import padded_box
 
                 phase = time.monotonic()
-                mask, changes = limit_frontage(self.source, mask, inv, self.check)
+                strict = self.guard == "reconstruct"
+                mask, changes = limit_frontage(self.source, mask, inv, self.check, strict=strict)
                 self.log(
                     "frontage", dict(seconds=round(time.monotonic() - phase, 4), changes=changes)
                 )
@@ -607,7 +608,9 @@ class VisionAgent:
                     from .passages import connect
 
                     phase = time.monotonic()
-                    mask, added, candidates = connect(self.source, mask, inv, self.check)
+                    mask, added, candidates = connect(
+                        self.source, mask, inv, self.check, strict=strict
+                    )
                     self.log(
                         "passages",
                         dict(
@@ -616,6 +619,15 @@ class VisionAgent:
                             candidates=candidates,
                         ),
                     )
+                    for q in candidates:
+                        if q.get("held"):
+                            alerts.append(
+                                alert(
+                                    "uncertain",
+                                    f"Possible crossing held ({q['held']}). Inspect both openings.",
+                                    padded_box(q["banks"], self.source.size),
+                                )
+                            )
                     for q in added:
                         alerts.append(
                             alert(
@@ -664,6 +676,26 @@ class VisionAgent:
                         edits=changes,
                     ),
                 )
+                for q in proposals:
+                    if (
+                        q.get("method") in ("bank_end", "stop_before_wall")
+                        and q.get("outcome") == "eligible"
+                    ):
+                        alerts.append(
+                            alert(
+                                "uncertain",
+                                "Only the supported prefix was offered. Inspect the remaining end.",
+                                padded_box(q["previous_polygon"], self.source.size),
+                            )
+                        )
+                    if q.get("outcome") == "held":
+                        alerts.append(
+                            alert(
+                                "uncertain",
+                                f"Local {q['action']} held ({q['reason']}). Check the original street and junction.",
+                                padded_box(q["polygon"], self.source.size),
+                            )
+                        )
                 for e in changes:
                     if e["outcome"] == "applied":
                         alerts.append(

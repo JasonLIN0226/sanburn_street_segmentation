@@ -16,8 +16,8 @@ from .contracts import Model, Point, function_tool
 from .focus import STEP, _inputs, _intrusions, _paint, _unexplained
 from .frontage import fit_enclosure
 from .masks import fingerprint
-from .provider import OPTIONAL_FAILURES, skipped
-from .stencil import PolygonEdit, _window, apply, cells
+from .provider import OPTIONAL_FAILURES, UnusableToolOutput, skipped
+from .stencil import Link, PolygonEdit, _window, apply, cells
 
 
 @dataclass
@@ -334,26 +334,26 @@ def _track(cap, fields, shape, issues):
     )
 
 
-def continuations(fields, mask, inventory, check):
+def continuations(fields, mask, inventory, check, *, with_caps=False):
     candidates = []
     for j, cap in enumerate(islice(_ends(inventory["roads"]), 512)):
         if j % 32 == 0:
             check()
         item = _track(cap, fields, mask.shape, inventory.get("unresolved", []))
         if item and _valid(item, mask):
-            candidates.append(item)
+            candidates.append((item, cap))
     picked = []
-    for q in sorted(candidates, key=lambda v: -v.score):
+    for q, cap in sorted(candidates, key=lambda v: -v[0].score):
         if any(
             cv2.intersectConvexConvex(np.int32(q.polygon), np.int32(r.polygon))[0]
             > 0.50 * min(cv2.contourArea(np.int32(e.polygon)) for e in (q, r))
-            for r in picked
+            for r, _ in picked
         ):
             continue
-        picked.append(q)
+        picked.append((q, cap))
         if len(picked) == 4:
             break
-    return picked
+    return picked if with_caps else [q for q, _ in picked]
 
 
 class Footprint(Model):
@@ -432,6 +432,7 @@ def _request(agent, fields, items):
             raise ValueError("Unknown footprint target")
     except (KeyError, TypeError, ValueError):
         agent.log("tool_rejected", dict(step=step, category="footprint"))
+        skipped(agent, step, UnusableToolOutput())
         return []
     agent.log(
         "tool_valid", dict(step=step, tool=name, input_sha256=fingerprint(response["arguments"]))
@@ -508,46 +509,96 @@ def _wall_options(agent, mask):
                 yield PolygonEdit("remove", e.evidence, poly)
 
 
-def _vote(agent, mask, inventory, proposals):
-    """Semantics can authorize or decline. Only the geometry tool can move vertices."""
-    adds = [PolygonEdit("add", q.kind, q.polygon) for q in proposals]
-    room = SLOTS - len(adds)
-    choices = adds + list(islice(_wall_options(agent, mask), room))
-    votes = review(agent, mask, [Option(e) for e in choices])
-    log, edits, frontages = [], [], set()
-    for i, (edit, v) in enumerate(zip(choices, votes, strict=True)):
-        q = (
-            asdict(proposals[i])
-            if i < len(adds)
-            else dict(kind=edit.evidence, polygon=edit.polygon)
+def _vote(agent, mask, inventory, proposals, *, strict=False):
+    """A vote only authorizes the exact, prechecked local footprint."""
+    checks, log, held = [], [], []
+    pixel_limit = cv2.countNonZero(mask) * 0.10 if strict else None
+    for entry in proposals:
+        if strict:
+            from .reconstruct import limit_fit, rebuild
+
+            proposal, cap = entry
+            agent.check()
+            fit = rebuild(agent.source, mask, proposal.polygon, cap, proposal.through)
+            fit = limit_fit(agent.source, mask, proposal.polygon, cap, fit, pixel_limit)
+            row = dict(asdict(proposal), method=fit.method, conflict_px=fit.conflict_px, auto=False)
+            if not fit.polygon:
+                held.append(dict(row, action="add", outcome="held", reason="obstructed"))
+                continue
+            edit = Link("add", proposal.kind, fit.polygon, fit.mouths, proposal.polygon)
+            row.update(polygon=edit.polygon, through=len(fit.mouths) == 2)
+            if fit.method != "original":
+                row["previous_polygon"] = proposal.polygon
+        else:
+            edit = PolygonEdit("add", entry.kind, entry.polygon)
+            row = asdict(entry)
+        checks.append((edit, row))
+    for edit in islice(_wall_options(agent, mask), SLOTS - len(checks)):
+        checks.append((edit, dict(kind=edit.evidence, polygon=edit.polygon)))
+    exclusions = [e["polygon"] for e in inventory["exclusions"]]
+    if strict and checks:
+        # Use the identical validators at publication. A previous accepted edit
+        # may have altered the local connectivity or consumed the area budget.
+        _, dry = apply(
+            mask,
+            [e for e, _ in checks],
+            inventory["roads"],
+            exclusions,
+            agent.check,
+            strict=True,
+            preview=True,
         )
-        approve = v["verdict"] in {"street", "building", "frontage"}
-        q.update(v, action=edit.action, auto=False, outcome="eligible" if approve else v["verdict"])
-        log.append(q)
+        available = []
+        for (edit, row), result in zip(checks, dry, strict=True):
+            if result["outcome"] == "eligible":
+                available.append((edit, row))
+            else:
+                held.append(
+                    dict(
+                        row,
+                        action=edit.action,
+                        auto=False,
+                        outcome="held",
+                        reason=result["outcome"],
+                    )
+                )
+        checks = available
+    votes = review(agent, mask, [Option(e) for e, _ in checks])
+    edits, frontages = [], set()
+    for (edit, row), vote in zip(checks, votes, strict=True):
+        approve = vote["verdict"] in {"street", "building", "frontage"}
+        row.update(
+            vote, action=edit.action, auto=False, outcome="eligible" if approve else vote["verdict"]
+        )
+        log.append(row)
         if approve:
-            if v["verdict"] == "frontage":
+            if vote["verdict"] == "frontage":
                 frontages.add(len(edits))
             edits.append(edit)
     out, records = apply(
-        mask,
-        edits,
-        inventory["roads"],
-        [e["polygon"] for e in inventory["exclusions"]],
-        agent.check,
-        frontages=frontages,
+        mask, edits, inventory["roads"], exclusions, agent.check, frontages=frontages, strict=strict
     )
-    return out, log, records
+    if strict:
+        for row, result in zip(
+            (r for r in log if r["outcome"] == "eligible"), records, strict=True
+        ):
+            if result["outcome"] != "applied":
+                row.update(outcome="held", reason=result["outcome"])
+    return out, log + held, records
 
 
 def complete(agent, mask, inventory, suggestions):
     if agent.guard == "footprints":
         return _visual(agent, mask, inventory)
-    if agent.guard in {"tangents", "arbiter"}:
+    if agent.guard in {"tangents", "arbiter", "reconstruct"}:
         if min(mask.shape) < 256 or not mask[::STEP, ::STEP].any():
             return mask, [], []
-        proposals = continuations(_fields(agent.source, mask), mask, inventory, agent.check)
-        if agent.guard == "arbiter":
-            return _vote(agent, mask, inventory, proposals)
+        strict = agent.guard == "reconstruct"
+        proposals = continuations(
+            _fields(agent.source, mask), mask, inventory, agent.check, with_caps=strict
+        )
+        if agent.guard in ("arbiter", "reconstruct"):
+            return _vote(agent, mask, inventory, proposals, strict=strict)
     else:
         proposals = discover(
             agent.source,

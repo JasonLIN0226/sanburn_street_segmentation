@@ -13,9 +13,9 @@ from .config import ROOT
 from .contracts import Model, function_tool
 from .frontage import fit_enclosure, shoulders
 from .masks import fingerprint
-from .provider import OPTIONAL_FAILURES, pixels, skipped, text
+from .provider import OPTIONAL_FAILURES, UnusableToolOutput, pixels, skipped, text
 from .render import padded_box
-from .stencil import PolygonEdit, _overlaps, _window, apply, cells, seams
+from .stencil import PolygonEdit, _overlaps, _window, apply, cells, footprint, seams
 
 SLOTS = 6
 
@@ -197,10 +197,8 @@ def views(image, mask, options, *, local=False):
         preview = scan.copy()
         preview.thumbnail((600, 600))
         road = mask[y:v, x:u]
-        change = np.zeros_like(road)
-        cv2.fillPoly(change, [ring - np.int32([x, y])], 255)
+        change = footprint(p, road, np.int32([x, y]))
         adding = p.action == "add"
-        change &= ~road if adding else road
         for field, tint, alpha in [
             (road, (7, 100, 250), 95),
             (change, (252, 107, 0) if adding else (228, 12, 132), 175),
@@ -215,14 +213,19 @@ def review(agent, mask, options):
     if not options:
         return []
     tool, step = "decide_polygons", "repair.0"
-    local = getattr(agent, "guard", None) in {"local_review", "bank_review", "arbiter"}
+    local = getattr(agent, "guard", None) in {
+        "local_review",
+        "bank_review",
+        "arbiter",
+        "reconstruct",
+    }
     schema = LocalVotes if local else Votes
     args = [function_tool(tool, schema, "Vote on every proposed street or building correction.")]
     agent.check()
     guide = (ROOT / "policy" / "adjudicate.txt").read_text().strip()
     if local:
         guide += "\n\n" + (ROOT / "policy" / "local_review.txt").read_text().strip()
-    if getattr(agent, "guard", None) == "arbiter":
+    if getattr(agent, "guard", None) in ("arbiter", "reconstruct"):
         guide += "\n\n" + (ROOT / "policy" / "continuations.txt").read_text().strip()
     try:
         answer = agent.gateway.call(
@@ -243,9 +246,9 @@ def review(agent, mask, options):
                     v.verdict in {"frontage", "building"} and q.edit.action != "remove"
                 ):
                     raise ValueError("Vote does not match proposed action")
-        except (KeyError, ValueError):
+        except (KeyError, TypeError, ValueError):
             agent.log("tool_rejected", dict(step=step, category="polygon"))
-            verdict = "invalid"
+            verdict = skipped(agent, step, UnusableToolOutput())
         else:
             agent.log(
                 "tool_valid",

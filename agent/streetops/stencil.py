@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from . import topology
 from .render import _simple_change
 
 
@@ -16,6 +17,14 @@ class PolygonEdit:
     action: Literal["add", "remove"]
     evidence: str
     polygon: list[list[int]]
+
+
+@dataclass(frozen=True)
+class Link(PolygonEdit):
+    """A reviewed extension cannot grow beyond its original envelope."""
+
+    mouths: list
+    envelope: list
 
 
 def _window(ring, shape):
@@ -59,37 +68,114 @@ def _intact(before, after):
     return bool(np.all(keep[1:] > 0))
 
 
-def _commit(mask, edit, exclusions, decks, limit):
+def _envelope(ring, shape, origin):
+    """Rasterize at fixed coordinates before slicing.
+
+    OpenCV clips lines to its target before sampling their slope. Rendering a long
+    diagonal separately in two crops can otherwise move pixels after review.
+    """
+    vertices = np.int32(ring)
+    x, y, w, h = cv2.boundingRect(vertices)
+    if not 0 < w * h <= 5_000_000:
+        raise ValueError("Invalid link envelope")
+    native = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(native, [vertices - np.int32([x, y])], 255)
+    plane = np.zeros(shape, np.uint8)
+    u, v = np.int32([x, y]) - origin
+    a, b = max(0, u), max(0, v)
+    c, d = min(shape[1], u + w), min(shape[0], v + h)
+    if a < c and b < d:
+        plane[b:d, a:c] = native[b - v : d - v, a - u : c - u]
+    return plane
+
+
+def footprint(edit, old, origin):
+    """One raster convention for the model preview, dry run and final write."""
+    fill = np.zeros(old.shape, np.uint8)
+    cv2.fillPoly(fill, [np.int32(edit.polygon) - origin], 255)
+    if isinstance(edit, Link):
+        if edit.polygon != edit.envelope:
+            fill &= _envelope(edit.envelope, old.shape, origin)
+    delta = (~old if edit.action == "add" else old) & fill
+    if isinstance(edit, Link):
+        # Fitted banks often leave one-pixel flecks behind the entrance. Never
+        # paint them. Multiple material fragments must fail the topology check.
+        n, labels, stats, _ = cv2.connectedComponentsWithStats(delta, connectivity=4)
+        if n > 2:
+            areas = stats[1:, cv2.CC_STAT_AREA]
+            largest = int(np.argmax(areas))
+            if areas.sum() - areas[largest] < min(64, areas[largest] * 0.01):
+                delta[labels != largest + 1] = 0
+    return delta
+
+
+def _commit(
+    mask, edit, exclusions, decks, limit, *, baseline=None, ports=(), write=True, frontage=False
+):
     area = _window(edit.polygon, mask.shape)
     if not area or edit.action not in {"add", "remove"}:
         return "invalid", 0
+    if isinstance(edit, Link) and (
+        edit.action != "add" or _window(edit.envelope, mask.shape) is None
+    ):
+        return "invalid", 0
     roi, origin = area
     old = mask[roi]
-    fill = np.zeros_like(old)
-    cv2.fillPoly(fill, [np.int32(edit.polygon) - origin], 255)
     adding = edit.action == "add"
-    delta = (~old if adding else old) & fill
+    delta = footprint(edit, old, origin)
+    strict = baseline is not None
+    if strict and write and not np.array_equal(delta, footprint(edit, baseline[roi], origin)):
+        return "overlap", 0
     count = cv2.countNonZero(delta)
     if not 64 <= count <= limit:
         return "area", 0
     if adding:
         if _overlaps(delta, origin, exclusions):
             return "excluded", 0
-        if (
-            cv2.connectedComponents(fill | old, connectivity=8)[0]
+        if strict:
+            if not isinstance(edit, Link):
+                return "mouth", 0
+            if decks and _overlaps(cv2.dilate(delta, topology.NEIGHBORS), origin, decks):
+                return "deck", 0
+            if reason := topology.join(old, old | delta, edit.mouths, origin):
+                return reason, 0
+        elif (
+            cv2.connectedComponents(delta | old, connectivity=8)[0]
             > cv2.connectedComponents(old, connectivity=8)[0]
         ):
             return "detached", 0
     else:
         if _overlaps(delta, origin, decks):
             return "deck", 0
-        if not _intact(old, old & ~fill):
+        if strict:
+            if reason := topology.cut(
+                old,
+                old & ~delta,
+                ports=ports,
+                origin=origin,
+                island=edit.evidence == "closed_ink" and not frontage,
+            ):
+                return reason, 0
+        elif not _intact(old, old & ~delta):
             return "break", 0
+    if not write:
+        return "eligible", count
     old[delta != 0] = 255 if adding else 0
     return "applied", count
 
 
-def apply(mask, edits, roads, exclusions, check=lambda: None, *, overrides=None, frontages=()):
+def apply(
+    mask,
+    edits,
+    roads,
+    exclusions,
+    check=lambda: None,
+    *,
+    overrides=None,
+    frontages=(),
+    strict=False,
+    preview=False,
+):
     """Apply a bounded transaction to a copy. A rejected polygon changes no pixels."""
     if mask.ndim != 2 or mask.dtype != np.uint8:
         raise ValueError("Expected a native byte mask")
@@ -97,7 +183,8 @@ def apply(mask, edits, roads, exclusions, check=lambda: None, *, overrides=None,
         return mask, []
     if len(edits) > 16:
         raise ValueError("Polygon edit limit exceeded")
-    out = mask.copy()
+    out = mask if preview else mask.copy()
+    ports = list(topology.protected_ports(roads)) if strict else ()
     remaining = cv2.countNonZero(mask) * 0.10
     decks = [
         r["polygon"]
@@ -107,6 +194,8 @@ def apply(mask, edits, roads, exclusions, check=lambda: None, *, overrides=None,
             for word in ("elevated", "bridge", "viaduct", "overpass", "deck")
         )
     ]
+    if strict:
+        decks = list(topology.decks(roads))
     elevated = [
         r["polygon"]
         for r in roads
@@ -129,7 +218,12 @@ def apply(mask, edits, roads, exclusions, check=lambda: None, *, overrides=None,
                 raise ValueError("Bad scope for exclusion review")
             active = [ring for j, ring in enumerate(exclusions) if j != permitted]
         protected = decks
-        if i in frontages and edit.action == "remove" and edit.evidence == "closed_ink":
+        if (
+            not strict
+            and i in frontages
+            and edit.action == "remove"
+            and edit.evidence == "closed_ink"
+        ):
             win = _window(edit.polygon, mask.shape)
             if win:
                 roi, origin = win
@@ -139,8 +233,19 @@ def apply(mask, edits, roads, exclusions, check=lambda: None, *, overrides=None,
                 # the ORIGINAL road. Islands or fully covered decks stay protected.
                 if cv2.countNonZero(area & ~mask[roi]) >= 0.20 * cv2.countNonZero(area):
                     protected = elevated
-        state, count = _commit(out, edit, active, protected, remaining)
-        remaining -= count
+        state, count = _commit(
+            out,
+            edit,
+            active,
+            protected,
+            remaining,
+            baseline=mask if strict else None,
+            ports=ports,
+            write=not preview,
+            frontage=i in frontages,
+        )
+        if not preview:
+            remaining -= count
         log.append(dict(**asdict(edit), outcome=state, pixels=count))
         if permitted is not None:
             log[-1]["reviewed_exclusion"] = permitted

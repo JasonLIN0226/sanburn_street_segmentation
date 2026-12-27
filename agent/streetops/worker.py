@@ -61,9 +61,15 @@ def execute(store: Store, item, check, gateway_factory):
     job, token = item["id"], item["lease"]
 
     skipped = []
+    locked = []
 
     def log(kind, data, stage=None):
         store.trace(job, token, kind, data, stage)
+        if item["config"].get("guard") == "reconstruct":
+            if kind == "discovery":
+                locked.extend(e["polygon"] for e in data["edits"] if e["outcome"] == "applied")
+            if kind == "passages":
+                locked.extend(e["banks"] for e in data["added"])
         if kind == "degraded":
             skipped.append(f"{data['step']} ({data['reason']})")
 
@@ -128,7 +134,14 @@ def execute(store: Store, item, check, gateway_factory):
         from .surface import inner_surface
 
         start = time.monotonic()
-        proposed, surface = inner_surface(image, mask, inventory, check)
+        proposed, surface = inner_surface(
+            image,
+            mask,
+            inventory,
+            check,
+            locked=locked,
+            strict=item["config"].get("guard") == "reconstruct",
+        )
         log(
             "boundary_checked",
             dict(surface, seconds=round(time.monotonic() - start, 4)),

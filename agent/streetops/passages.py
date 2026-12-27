@@ -186,7 +186,7 @@ def _contact(road, origin, a, b):
     return cv2.countNonZero(road & cap) >= 0.45 * cv2.countNonZero(cap)
 
 
-def connect(image, mask, inventory, check=lambda: None):
+def connect(image, mask, inventory, check=lambda: None, *, strict=False):
     """Only add an unbroken strip between two observed mouths. Respect all exclusions."""
     suggestions = passages(image, mask, inventory, check)
     accepted = []
@@ -221,6 +221,22 @@ def connect(image, mask, inventory, check=lambda: None):
         a, b, c, d = corners
         if not _contact(mask[roi], origin, a, d) or not _contact(mask[roi], origin, b, c):
             continue
+        if strict:
+            from .stencil import _overlaps, _window
+            from .topology import NEIGHBORS, decks, join
+
+            win = _window(q["banks"], mask.shape)
+            if not win:
+                continue
+            window, offset = win
+            trial = out[window].copy()
+            cv2.fillConvexPoly(trial, corners - offset, 255)
+            contact = cv2.dilate(trial ^ out[window], NEIGHBORS)
+            deck_overlap = _overlaps(contact, offset, decks(inventory["roads"]))
+            reason = "deck" if deck_overlap else join(out[window], trial, [[a, d], [b, c]], offset)
+            if reason:
+                q["held"] = reason
+                continue
         if not accepted:
             out = mask.copy()
         out[roi] |= region

@@ -387,7 +387,7 @@ def build_revision(
             "boundary_info": surface,
             "has_ink_center": center is not None,
         }
-        for key in ("memory", "street_policy", "trim_overlap"):
+        for key in ("memory", "street_policy", "trim_overlap", "guard"):
             if key in item["config"]:
                 meta[key] = item["config"][key]
         if item["mode"] == "self_review":

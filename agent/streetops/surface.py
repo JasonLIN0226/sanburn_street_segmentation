@@ -40,7 +40,7 @@ def trim_contiguous(out, eligible):
     return removed
 
 
-def inner_surface(image, mask, inventory, check=lambda: None):
+def inner_surface(image, mask, inventory, check=lambda: None, *, locked=(), strict=False):
     """Keep exit caps, inferred edges, narrow lanes and blank paper fixed."""
     check()
     gray = np.asarray(image.convert("L"))
@@ -61,6 +61,21 @@ def inner_surface(image, mask, inventory, check=lambda: None):
         for e in road["exits"]:
             if ends := e.get("endpoints"):
                 cv2.line(allow, *ends, 0, 11)
+    if strict:
+        from .topology import decks, protected_ports
+
+        for ends in protected_ports(inventory["roads"]):
+            cv2.line(allow, *ends, 0, 11)
+        for deck in decks(inventory["roads"]):
+            polygon = np.int32(deck)
+            cv2.fillPoly(allow, [polygon], 0)
+            cv2.polylines(allow, [polygon], True, 0, 11)
+    # Preserve reviewed deltas and their contact necks. A later cosmetic trim
+    # must not undo an approved junction or widen a building cut.
+    for ring in locked:
+        polygon = np.int32(ring)
+        cv2.fillPoly(allow, [polygon], 0)
+        cv2.polylines(allow, [polygon], True, 0, 15)
     cv2.bitwise_and(allow, cv2.compare(gray, 100, cv2.CMP_LT), dst=allow)
     out = mask.copy()
     passes = []
@@ -83,6 +98,8 @@ def inner_surface(image, mask, inventory, check=lambda: None):
         "after_components_holes": list(after),
         "fallback": before != after,
     }
+    if locked:
+        info["protected_edits"] = len(locked)
     if before != after:
         info["removed_px"] = 0
         return mask, info

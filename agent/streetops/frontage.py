@@ -3,6 +3,7 @@
 import cv2
 import numpy as np
 
+from . import topology as network
 from .surface import topology
 
 
@@ -84,7 +85,7 @@ def _wall(rgb, mask, a, b, sign, radius, paper):
     return np.int32(np.rint(cut))
 
 
-def limit_frontage(image, mask, inventory, check=lambda: None):
+def limit_frontage(image, mask, inventory, check=lambda: None, *, strict=False):
     """Only cut from a printed side. Revert the whole pass on topology changes."""
     if mask.shape != image.size[::-1] or mask.dtype != np.uint8:
         raise ValueError("Expected aligned street mask")
@@ -94,6 +95,8 @@ def limit_frontage(image, mask, inventory, check=lambda: None):
         return mask, []
     out = mask.copy()
     accepted = []
+    ports = list(network.protected_ports(inventory["roads"])) if strict else []
+    decks = list(network.decks(inventory["roads"])) if strict else []
     for road in inventory["roads"]:
         check()
         if "elevated" in (road.get("evidence", "") + " " + road.get("continuation", "")).lower():
@@ -120,6 +123,13 @@ def limit_frontage(image, mask, inventory, check=lambda: None):
             removed = cv2.countNonZero(crop) - cv2.countNonZero(candidate)
             if removed < 1024:
                 continue
+            if strict:
+                from .stencil import _overlaps
+
+                if (
+                    decks and _overlaps(crop ^ candidate, np.int32([left, top]), decks)
+                ) or network.cut(crop, candidate, ports=ports, origin=(left, top)):
+                    continue
             crop[:] = candidate
             accepted.append(dict(edge=i, label=road["id"], wall=cut[2:].tolist(), removed=removed))
     if not accepted or topology(out) != topology(mask):

@@ -310,7 +310,7 @@ def public_job(store, job):
     public["model"] = row["config"]["model"]
     public["effort"] = row["config"].get("effort")
     public["strategy"] = row["config"].get("strategy")
-    for key in ("memory", "street_policy", "trim_overlap"):
+    for key in ("memory", "street_policy", "trim_overlap", "guard"):
         if key in row["config"]:
             public[key] = row["config"][key]
     public["route"] = row["config"].get("route", "replay" if row["mode"] == "replay" else "staged")
