@@ -216,13 +216,15 @@ def review(agent, mask, options):
     if not options:
         return []
     tool, step = "decide_polygons", "repair.0"
-    local = getattr(agent, "guard", None) in {"local_review", "bank_review"}
+    local = getattr(agent, "guard", None) in {"local_review", "bank_review", "arbiter"}
     schema = LocalVotes if local else Votes
     args = [function_tool(tool, schema, "Vote on every proposed street or building correction.")]
     agent.check()
     guide = (ROOT / "policy" / "adjudicate.txt").read_text().strip()
     if local:
         guide += "\n\n" + (ROOT / "policy" / "local_review.txt").read_text().strip()
+    if getattr(agent, "guard", None) == "arbiter":
+        guide += "\n\n" + (ROOT / "policy" / "continuations.txt").read_text().strip()
     try:
         answer = agent.gateway.call(
             step, guide, list(views(agent.source, mask, options, local=local)), args, 1536

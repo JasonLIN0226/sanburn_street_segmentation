@@ -10,12 +10,14 @@ import numpy as np
 from PIL import Image
 from pydantic import Field
 
+from .adjudicate import SLOTS, Option, _symbol, review
 from .config import ROOT
 from .contracts import Model, Point, function_tool
 from .focus import STEP, _inputs, _intrusions, _paint, _unexplained
+from .frontage import fit_enclosure
 from .masks import fingerprint
 from .provider import UnusableToolOutput
-from .stencil import PolygonEdit, _window, apply
+from .stencil import PolygonEdit, _window, apply, cells
 from .store import Limit
 
 
@@ -492,13 +494,61 @@ def _visual(agent, mask, inventory):
     return out, proposals, records
 
 
+def _wall_options(agent, mask):
+    """Offer an actual closed printed cell, never a rectangle around just a color cue."""
+    for e in cells(agent.source, mask, agent.check):
+        if _symbol(e):
+            continue
+        poly = fit_enclosure(agent.source, e.polygon)
+        win = _window(poly, mask.shape)
+        if win:
+            roi, origin = win
+            conflict = np.zeros_like(mask[roi])
+            cv2.fillPoly(conflict, [np.int32(poly) - origin], 255)
+            if cv2.countNonZero(conflict & mask[roi]) >= 1024:
+                yield PolygonEdit("remove", e.evidence, poly)
+
+
+def _vote(agent, mask, inventory, proposals):
+    """Semantics can authorize or decline. Only the geometry tool can move vertices."""
+    adds = [PolygonEdit("add", q.kind, q.polygon) for q in proposals]
+    room = SLOTS - len(adds)
+    choices = adds + list(islice(_wall_options(agent, mask), room))
+    votes = review(agent, mask, [Option(e) for e in choices])
+    log, edits, frontages = [], [], set()
+    for i, (edit, v) in enumerate(zip(choices, votes, strict=True)):
+        q = (
+            asdict(proposals[i])
+            if i < len(adds)
+            else dict(kind=edit.evidence, polygon=edit.polygon)
+        )
+        approve = v["verdict"] in {"street", "building", "frontage"}
+        q.update(v, action=edit.action, auto=False, outcome="eligible" if approve else v["verdict"])
+        log.append(q)
+        if approve:
+            if v["verdict"] == "frontage":
+                frontages.add(len(edits))
+            edits.append(edit)
+    out, records = apply(
+        mask,
+        edits,
+        inventory["roads"],
+        [e["polygon"] for e in inventory["exclusions"]],
+        agent.check,
+        frontages=frontages,
+    )
+    return out, log, records
+
+
 def complete(agent, mask, inventory, suggestions):
     if agent.guard == "footprints":
         return _visual(agent, mask, inventory)
-    if agent.guard == "tangents":
+    if agent.guard in {"tangents", "arbiter"}:
         if min(mask.shape) < 256 or not mask[::STEP, ::STEP].any():
             return mask, [], []
         proposals = continuations(_fields(agent.source, mask), mask, inventory, agent.check)
+        if agent.guard == "arbiter":
+            return _vote(agent, mask, inventory, proposals)
     else:
         proposals = discover(
             agent.source,

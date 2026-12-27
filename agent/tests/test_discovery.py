@@ -164,3 +164,61 @@ def test_tangents_stop_before_a_tinted_block_and_ignore_blank_scans():
     assert not edits and not rings and out is mask
     mask.fill(0)
     assert complete(agent, mask, inv, [])[1:] == ([], [])
+
+
+def test_arbiter_adds_and_cuts_by_id_and_respects_exclusions(monkeypatch):
+    from streetops import discovery
+    from streetops.stencil import PolygonEdit
+
+    image, mask, inv = sample()
+    cell = PolygonEdit("remove", "closed_ink", [[82, 70], [126, 70], [126, 110], [82, 110]])
+    monkeypatch.setattr(discovery, "cells", lambda *x: iter([cell]))
+    monkeypatch.setattr(discovery, "fit_enclosure", lambda _, p: p)
+    votes = [
+        dict(target=2, verdict="building", fact="printed walls"),
+        dict(target=1, verdict="street", fact="both curbs join"),
+    ]
+
+    def answer(step, guide, content, tools, budget):
+        assert "actual end" in guide and "registered proposal" in repr(content)
+        assert step == "repair.0" and budget == 1536
+        assert "polygon" not in str(tools[0]["parameters"])
+        return dict(name="decide_polygons", arguments=dict(votes=votes))
+
+    agent = _agent(image, answer)
+    agent.guard = "arbiter"
+    out, p, e = complete(agent, mask, inv, [])
+    assert [a["action"] for a in e] == ["add", "remove"]
+    assert out[216, 320] and not out[90, 106] and mask[90, 106]
+    assert [a["verdict"] for a in p] == ["street", "building"]
+    assert [a["polygon"] for a in p] == [a["polygon"] for a in e]
+    inv["exclusions"] = [dict(polygon=[[320, 200], [367, 200], [367, 230], [320, 230]])]
+    out, _, e = complete(agent, mask, inv, [])
+    assert not out[216, 320] and e[0]["outcome"] == "excluded"
+    votes[0]["verdict"] = "street"
+    out, p, e = complete(agent, mask, inv, [])
+    assert out is mask and not e and all(v["outcome"] == "invalid" for v in p)
+
+
+def test_arbiter_abstention_and_budget_never_autorun_a_safe_looking_cap():
+    from streetops.store import Limit
+
+    image, mask, inv = sample()
+
+    def answer(*args):
+        raise Limit("cap")
+
+    agent = _agent(image, answer)
+    agent.guard = "arbiter"
+    out, p, e = complete(agent, mask, inv, [])
+    assert out is mask and p[0]["verdict"] == "budget" and not p[0]["auto"] and not e
+    agent.gateway.call = lambda *a: dict(
+        name="decide_polygons",
+        arguments=dict(votes=[dict(target=1, verdict="uncertain", fact="conflict")]),
+    )
+    out, p, e = complete(agent, mask, inv, [])
+    assert out is mask and not e and p[0]["outcome"] == "uncertain"
+    image, mask, inv = sample(walls=False)
+    agent.source = image
+    agent.gateway.call = lambda *a: (_ for _ in ()).throw(AssertionError("no option to review"))
+    assert complete(agent, mask, inv, [])[1:] == ([], [])
