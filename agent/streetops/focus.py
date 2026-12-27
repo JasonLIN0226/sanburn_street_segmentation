@@ -118,17 +118,19 @@ def _unexplained(draft, paint, issues):
         yield (1, min(area, 1000000)), "add", (int(x + u[i]) * STEP, int(y + v[i]) * STEP)
 
 
-def targets(image, plan, survey, *, revisit=False):
+def targets(image, plan, survey, *, strategy="focused"):
     """Select at most three localized checks, including at most one paint conflict."""
+    revisit = strategy in ("revisit", "network")
     w, h = image.size
     draft = _draft(plan, ((h + STEP - 1) // STEP, (w + STEP - 1) // STEP))
     if not draft.any() or min(w, h) < 256:
         return draft, None, []
     paint = _paint(image, draft)
     risks = [] if revisit else sorted(_intrusions(draft, paint), reverse=True)[:1]
-    risks.extend(sorted(_leads(draft, paint, survey), reverse=True))
+    if strategy != "network":
+        risks.extend(sorted(_leads(draft, paint, survey), reverse=True))
     if revisit:
-        # Mix different sources without forwarding earlier model judgments.
+        # Issue geometry can justify inspection. Keep the original verdict private.
         risks.extend(sorted(_unexplained(draft, paint, plan.unresolved), reverse=True))
     selected = []
     for _, action, (x, y) in risks:
@@ -147,12 +149,31 @@ def targets(image, plan, survey, *, revisit=False):
     return draft, paint, selected
 
 
-def _inputs(image, draft, items):
+def _inputs(image, draft, items, *, network=False):
+    def view(im, target, kind, box):
+        return pixels(im, dict(target=target, view=kind, box=box, display_wh=list(im.size)))
+
     yield text(dict(native_wh=list(image.size), targets=items))
+    # The overview conveys connectivity. Always retain an unpainted scan
+    # for each distinct search window, even when several leads share one.
+    seen = set()
+    if network:
+        overview = image.copy()
+        overview.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+        shade = Image.fromarray(draft * 110).resize(overview.size, Image.Resampling.NEAREST)
+        overview.paste((16, 110, 255), mask=shade)
+        yield from view(overview, 0, "draft network", [0, 0, *image.size])
     for item in items:
         a, b, c, d = item["box"]
+        if network:
+            if tuple(item["box"]) in seen:
+                continue
+            seen.add(tuple(item["box"]))
         source = image.crop(item["box"])
         source.thumbnail((1560, 1560), Image.Resampling.LANCZOS)
+        yield from view(source, item["target"], "scan", item["box"])
+        if network:
+            continue
         hint = source.copy()
         hint.thumbnail((700, 700))
         region = Image.fromarray(
@@ -160,11 +181,7 @@ def _inputs(image, draft, items):
         )
         shade = region.resize(hint.size, Image.Resampling.NEAREST)
         hint.paste((16, 110, 255), mask=shade)
-        for kind, im in (("scan", source), ("approximate draft", hint)):
-            yield from pixels(
-                im,
-                dict(target=item["target"], view=kind, box=item["box"], display_wh=list(im.size)),
-            )
+        yield from view(hint, item["target"], "approximate draft", item["box"])
 
 
 def _reconcile(plan, region, paint, box):
@@ -252,11 +269,11 @@ def _apply(plan, draft, paint, item, edit, validate):
     return revised, draft ^ change
 
 
-def focus(agent, plan, survey, validate, guide, *, revisit=False):
+def focus(agent, plan, survey, validate, guide):
     """One optional call on disagreements only. Keep the validated draft on abstention."""
     start = time.monotonic()
     agent.check()
-    draft, paint, items = targets(agent.source, plan, survey, revisit=revisit)
+    draft, paint, items = targets(agent.source, plan, survey, strategy=agent.guard)
     decisions = [dict(**q, outcome="declined") for q in items]
     if items:
         tool, step = "adjust_focus", "focus.0"
@@ -268,7 +285,11 @@ def focus(agent, plan, survey, validate, guide, *, revisit=False):
         agent.check()
         try:
             answer = agent.gateway.call(
-                step, guide, list(_inputs(agent.source, draft, items)), tools, 3584
+                step,
+                guide,
+                list(_inputs(agent.source, draft, items, network=agent.guard == "network")),
+                tools,
+                3584,
             )
         except (UnusableToolOutput, Limit) as exc:
             for d in decisions:

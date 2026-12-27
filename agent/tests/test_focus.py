@@ -215,9 +215,84 @@ def test_map_questions_are_positions_without_the_previous_opinion():
         ],
     )
     assert not targets(scan, plan, survey)[2]
-    draft, _, items = targets(scan, plan, survey, revisit=True)
+    draft, _, items = targets(scan, plan, survey, strategy="revisit")
     assert len(items) == 1
     q = items[0]
     assert 350 <= q["at"][0] <= 820 and 430 <= q["at"][1] <= 970
     assert set(q) == {"box", "target", "at", "action"} and q["action"] == "add"
     assert not any("ignore geometry" in p.get("text", "") for p in _inputs(scan, draft, items))
+
+
+@pytest.mark.parametrize("unresolved", [False, True])
+def test_network_rechecks_only_draft_questions_and_shares_one_overview(unresolved):
+    secret = "Prior uncertainty must stay outside the review."
+    steps = []
+    logs = []
+
+    class Inspect:
+        def call(self, step, guide, content, tools, cap, **kwargs):
+            steps.append(step)
+            if step == "survey.0":
+                return dict(name="remember_map", arguments=dict(landmarks=[lead()], regions=[]))
+            if step == "sheet.0.0":
+                issues = (
+                    [
+                        dict(id="west", box=[50, 200, 350, 510], evidence=secret),
+                        dict(id="east", box=[1100, 200, 1500, 510], evidence=secret),
+                    ]
+                    if unresolved
+                    else []
+                )
+                return dict(
+                    name="trace_map",
+                    arguments=dict(roads=[polygon(MAIN)], exclusions=[], unresolved=issues),
+                )
+            assert step == "focus.0" and cap == 3584
+            assert NOTE not in json.dumps(content) and secret not in json.dumps(content)
+            header, common, scan = [
+                json.loads(c["text"]) for c in content if c["type"] == "input_text"
+            ]
+            assert [q["target"] for q in header["targets"]] == [1, 2]
+            assert all(q["box"] == [0, 0, 1600, 1200] for q in header["targets"])
+            assert (
+                len(content) == 5 and len([c for c in content if c["type"] == "input_image"]) == 2
+            )
+            assert common == dict(
+                target=0, view="draft network", display_wh=[1024, 768], box=[0, 0, 1600, 1200]
+            )
+            assert scan["view"] == "scan" and scan["target"] == 1
+            assert "Rails within" in guide
+            return dict(name="adjust_focus", arguments=dict(edits=[]))
+
+    inv = VisionAgent(
+        blank(),
+        Inspect(),
+        lambda *e: logs.append(e),
+        lambda: None,
+        memory="atlas",
+        street_policy="evidence",
+        guard="network",
+    ).compact()
+    assert len(inv["roads"]) == 1
+    assert steps == ["survey.0", "sheet.0.0"] + (["focus.0"] if unresolved else [])
+    (review,) = [e[1] for e in logs if e[0] == "focus"]
+    assert [d["outcome"] for d in review["items"]] == (["declined"] * 2 if unresolved else [])
+
+
+def test_network_distinct_windows_keep_their_own_native_origins():
+    import numpy as np
+
+    from streetops.focus import _inputs
+
+    image = Image.new("RGB", (3500, 500), "ivory")
+    draft = np.zeros((125, 875), np.uint8)
+    boxes = [[0, 0, 1500, 500], [2000, 0, 3500, 500]]
+    items = [
+        dict(target=i + 1, box=b, at=[b[0] + 500, 250], action="add") for i, b in enumerate(boxes)
+    ]
+    request = list(_inputs(image, draft, items, network=True))
+    header, common, *scans = [json.loads(c["text"]) for c in request if c["type"] == "input_text"]
+    assert len(request) == 7 and common["target"] == 0
+    assert header == dict(targets=items, native_wh=[3500, 500])
+    assert [c["box"] for c in scans] == boxes
+    assert [c["target"] for c in scans] == [1, 2]

@@ -492,15 +492,13 @@ class VisionAgent:
             plan, self.guard_alerts = guard(
                 self, plan, checked, policy("redraw", self.street_policy)
             )
-        if self.guard in ("focused", "revisit"):
+        if self.guard in ("focused", "revisit", "network"):
             from .focus import focus
 
-            guide = policy("focus", self.street_policy)
+            guide = policy("network" if self.guard == "network" else "focus", self.street_policy)
             if self.guard == "revisit":
                 guide += "\n\n" + (ROOT / "policy" / "revisit.txt").read_text().strip()
-            plan, alerts = focus(
-                self, plan, survey, checked, guide, revisit=self.guard == "revisit"
-            )
+            plan, alerts = focus(self, plan, survey, checked, guide)
             self.guard_alerts.extend(alerts)
         inventory = check_plan(plan, notes.index(windows, plan), size)
         self.log(
@@ -552,7 +550,7 @@ class VisionAgent:
                 mask, alerts, roads = render(
                     self.source, inv, self.check, trace_banks=True, trace_stats=trace_stats
                 )
-            if route == "compact" and self.guard in ("frontage", "passages", "revisit"):
+            if route == "compact" and self.guard in ("frontage", "passages", "revisit", "network"):
                 from .frontage import limit_frontage
                 from .render import padded_box
 
@@ -570,7 +568,7 @@ class VisionAgent:
                             label=item["label"],
                         )
                     )
-                if self.guard in ("passages", "revisit"):
+                if self.guard in ("passages", "revisit", "network"):
                     from .passages import connect
 
                     phase = time.monotonic()
