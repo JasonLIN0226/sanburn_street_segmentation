@@ -8,7 +8,7 @@ from PIL import Image
 
 from .contracts import Model, Text, function_tool
 from .masks import fingerprint
-from .provider import pixels, text
+from .provider import UnusableToolOutput, pixels, text
 from .render import alert, padded_box
 from .sketch import SKETCH_DESCRIPTION, InferredStart, Sketch, SketchRoad
 from .store import Limit
@@ -136,6 +136,10 @@ def guard(agent, plan, validate, guide):
             content = [text(target), *_views(scan, box)]
             try:
                 reply = agent.gateway.call(step, guide, content, tools, 3584)
+            except UnusableToolOutput:
+                # Only a known, settled cost can fall back. Uncertain charges,
+                # cancellations and lease errors must propagate to the worker.
+                outcome = "invalid"
             except Limit:
                 outcome = "budget"
             else:

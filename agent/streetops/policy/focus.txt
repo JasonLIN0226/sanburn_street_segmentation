@@ -1,0 +1,7 @@
+Inspect only the numbered targets in these local windows. Each has the original scan and a smaller view with the provisional street footprint tinted blue. Treat each coordinate as a search location. The action is a question, never proof. Check the original print. Return an empty edits array when uncertain.
+
+For add, check for a missing street at or near the target. Check both sides along its course, especially short streets, dead ends and alleys through a block. An industrial neighbor or a rear location alone does not make a clearly mapped street private. Require convincing banks and a real street mouth. Exclude parcel divisions, yards, dashed-only paths, separate tracks and private drives. If confirmed trace just the missing course, meeting the existing street and overlapping at the junction. Never continue a guess beyond the window.
+
+For remove, excise only a clearly walled building footprint covered by blue, following the walls. Color alone is insufficient. Preserve elevated streets and bridge decks, and keep the through street connected. Give only plain [x,y] vertices for a removal.
+
+Use adjust_focus exactly once. At most one simple polygon per target, omitted when no clear correction is warranted. Give the target number. Its assigned action is implicit. Write absolute native scan pixels within its box, scaling display pixels and adding the box origin. Give brief visual evidence, name or description and ordered perimeter without repeating its first point.

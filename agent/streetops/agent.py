@@ -105,7 +105,9 @@ class VisionAgent:
             raise ValueError("Atlas requires the evidence street policy")
         self.memory = memory
         self.street_policy = street_policy
-        if guard not in ("off", "geometry") or (guard != "off" and street_policy != "evidence"):
+        if guard not in ("off", "geometry", "focused") or (
+            guard != "off" and street_policy != "evidence"
+        ):
             raise ValueError("Unsupported guard configuration")
         self.guard = guard
         self.guard_alerts = []
@@ -492,6 +494,11 @@ class VisionAgent:
             plan, self.guard_alerts = guard(
                 self, plan, checked, policy("redraw", self.street_policy)
             )
+        if self.guard == "focused":
+            from .focus import focus
+
+            plan, alerts = focus(self, plan, survey, checked, policy("focus", self.street_policy))
+            self.guard_alerts.extend(alerts)
         inventory = check_plan(plan, notes.index(windows, plan), size)
         self.log(
             "observed",
@@ -521,6 +528,7 @@ class VisionAgent:
             raise ValueError("Unsupported inference route")
         initial = None
         if route == "compact":
+            self.guard_alerts = []
             initial = self.compact()
         else:
             self.read()
@@ -557,7 +565,9 @@ class VisionAgent:
                 },
             )
             if mode == "initial":
-                return inv, mask, [*alerts, *self.guard_alerts], roads, None
+                if route == "compact":
+                    alerts.extend(self.guard_alerts)
+                return inv, mask, alerts, roads, None
             qa = self.review(revision, inv, mask)
             reviews.append(qa)
             verdict = qa["verdict"]

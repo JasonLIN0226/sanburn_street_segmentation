@@ -11,6 +11,7 @@ from PIL import Image
 from streetops.agent import VisionAgent
 from streetops.artifacts import submit
 from streetops.config import Settings
+from streetops.provider import ProviderFailure, UnusableToolOutput
 from streetops.refine import _views, fault
 from streetops.store import Limit, Store
 from streetops.worker import run_one
@@ -64,6 +65,10 @@ class Reviewer:
             return dict(name="trace_map", arguments=self.draft)
         assert step.startswith("redraw.") and tools[0]["name"] == "redraw_street"
         assert len(content) == 3 and "elevated" in guide
+        if self.mode == "invalid-output":
+            raise UnusableToolOutput("No tool")
+        if self.mode == "unknown":
+            raise ProviderFailure("Uncertain charge")
         if self.mode == "limit":
             raise Limit
         patch = deepcopy(self.source["roads"][0])
@@ -92,6 +97,7 @@ class Reviewer:
     [
         ("clean", None),
         ("limit", "budget"),
+        ("invalid-output", "invalid"),
         ("wrong", "rejected"),
         ("moved", "rejected"),
         ("bad", "rejected"),
@@ -151,3 +157,17 @@ def test_guard_pinned_and_opt_in(tmp_path, monkeypatch, scan, inventory):
         Settings(tmp_path, guard="unknown")
     with pytest.raises(ValueError):
         VisionAgent(Image.open(BytesIO(scan)), None, None, None, guard="geometry")
+
+
+def test_unsettled_charge_stops_optional_repair(scan, inventory):
+    agent = VisionAgent(
+        Image.open(BytesIO(scan)),
+        Reviewer(inventory, "unknown"),
+        lambda *a: None,
+        lambda: None,
+        memory="evidence",
+        street_policy="evidence",
+        guard="geometry",
+    )
+    with pytest.raises(ProviderFailure, match="Uncertain"):
+        agent.compact()

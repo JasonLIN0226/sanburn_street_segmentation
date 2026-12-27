@@ -30,6 +30,10 @@ class ProviderFailure(Exception):
     pass
 
 
+class UnusableToolOutput(ProviderFailure):
+    """A completed, metered request produced no valid tool payload."""
+
+
 def cost(usage: dict) -> int:
     """2026-12-25 standard GPT-6.2 Sol rates, in nanodollars. No fast tier or tools."""
     inp = usage["input_tokens"]
@@ -459,8 +463,11 @@ class Gateway:
                         raise ValueError("Tool arguments must be an object")
                     fingerprint(result)
                 except (ValueError, KeyError, TypeError, RecursionError):
-                    self.store.settle(ref, "invalid", spent, usage)
-                    raise ProviderFailure(
+                    if not self.store.settle(ref, "invalid", spent, usage):
+                        raise ProviderFailure(
+                            "Charge above reservation. Inference disabled."
+                        ) from None
+                    raise UnusableToolOutput(
                         "Incomplete response or disallowed tool. Usage recorded."
                     ) from None
                 if not self.store.settle(ref, "done", spent, usage, result):

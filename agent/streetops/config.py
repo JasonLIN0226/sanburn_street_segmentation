@@ -89,8 +89,8 @@ class Settings:
     guard: str = "off"
 
     def __post_init__(self):
-        if self.guard not in ("off", "geometry"):
-            raise ValueError("STREETOPS_GUARD must be off or geometry")
+        if self.guard not in ("off", "geometry", "focused"):
+            raise ValueError("STREETOPS_GUARD must be off, geometry or focused")
         if self.guard != "off" and self.street_policy != "evidence":
             raise ValueError("STREETOPS_GUARD requires the evidence street policy")
         if self.memory == "atlas" and self.street_policy != "evidence":
