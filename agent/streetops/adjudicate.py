@@ -36,7 +36,69 @@ class Votes(Model):
     votes: list[Vote] = Field(min_length=1, max_length=SLOTS)
 
 
-def crossings(before, mask, cuts, check):
+def opposed(footprint, road):
+    """Sample both long faces independently. They may meet around a short tip."""
+    (x, y), (w, h), angle = cv2.minAreaRect(cv2.findNonZero(footprint))
+    if min(w, h) < 4 or max(w, h) < 2.2 * min(w, h):
+        return False
+    theta = np.deg2rad(angle + (90 if w < h else 0))
+    u = np.array([np.cos(theta), np.sin(theta)])
+    v = np.array([-u[1], u[0]])
+    spine = [x, y] + np.linspace(-0.40, 0.40, 35)[:, None] * max(w, h) * u
+    pts = np.int32(
+        np.rint(spine[None] + np.array([-1, 1])[:, None, None] * (min(w, h) / 2 + 7) * v)
+    )
+    if (pts < 0).any() or (pts >= road.shape[::-1]).any():
+        return False
+    contact = road[pts[..., 1], pts[..., 0]] != 0
+    return bool(contact.all(axis=0).mean() >= 0.8)
+
+
+def lateral_mouth(mask, banks):
+    """Extend a bounded pair up to a lateral junction. The image vote still decides."""
+    corners = np.float64(banks)
+    for a, b, c, d in ((0, 3, 1, 2), (1, 2, 0, 3)):
+        start, end = corners[a], corners[b]
+        along = start + end - corners[c] - corners[d]
+        unit = along / max(1, np.linalg.norm(along))
+        width = np.linalg.norm(end - start)
+        # Find one sustained opening bounded by a return. Never extend to
+        # the end of this search interval just because the scan is blank.
+        dist = np.arange(0, int(min(500, width * 2.8)), 2)
+        if len(dist) < 12:
+            continue
+        points = start + np.array([-0.18, -0.05, 0.2, 0.5, 0.8, 1.05, 1.18])[:, None] * (
+            end - start
+        )
+        rays = points[None] + dist[:, None, None] * unit
+        ij = np.int32(np.rint(rays))
+        if (ij < 0).any() or (ij >= mask.shape[::-1]).any():
+            continue
+        field = mask[ij[..., 1], ij[..., 0]] != 0
+        if field[:4, 2:5].any():
+            continue
+        side = field[:, :2].all(1) | field[:, 5:].all(1)
+        runs = np.flatnonzero(np.diff(np.int8(np.r_[False, side, False]))).reshape(-1, 2)
+        for lo, hi in runs:
+            if hi == len(dist) or (hi - lo) * 2 < 0.35 * width or lo * 2 > width * 1.5:
+                continue
+            if field[:hi, 2:5].mean() > 0.12:
+                break
+            corners[[a, b]] += dist[hi - 1] * unit
+            break
+    poly = np.int32(np.rint(corners))
+    return poly.tolist() if cv2.isContourConvex(poly) else banks
+
+
+class LocalVote(Vote):
+    verdict: Literal["street", "frontage", "building", "keep", "uncertain"]
+
+
+class LocalVotes(Model):
+    votes: list[LocalVote] = Field(min_length=1, max_length=SLOTS)
+
+
+def crossings(before, mask, cuts, check, *, local=False):
     """Localize a contradiction where a negative stroke clips through a road."""
     if not before:
         return
@@ -66,14 +128,16 @@ def crossings(before, mask, cuts, check):
                 footprint
             ):
                 continue
-            # At least two separate original approaches touch the disputed area.
+            # Look for independent approaches or local support along opposing faces.
             edge = cv2.dilate(footprint, np.ones((9, 9), np.uint8)) & mask[region] & ~footprint
             stats = cv2.connectedComponentsWithStats(edge, connectivity=8)[2]
-            if np.count_nonzero(stats[1:, cv2.CC_STAT_AREA] >= 100) >= 2:
+            if np.count_nonzero(stats[1:, cv2.CC_STAT_AREA] >= 100) >= 2 or (
+                local and opposed(footprint, mask[region])
+            ):
                 yield Option(PolygonEdit("add", "cross_cut", points), i)
 
 
-def approaches(mask, suggestions, cuts):
+def approaches(mask, suggestions, cuts, *, local=False):
     """Offer two supported banks with one mouth, even if the other end is uncertain."""
     for q in suggestions:
         if (
@@ -85,20 +149,19 @@ def approaches(mask, suggestions, cuts):
             or not cv2.isContourConvex(np.int32(q["banks"]))
         ):
             continue
-        win = _window(q["banks"], mask.shape)
+        banks = lateral_mouth(mask, q["banks"]) if local and not q["through"] else q["banks"]
+        win = _window(banks, mask.shape)
         if not win:
             continue
         roi, origin = win
-        local = mask[roi]
-        fill = np.zeros_like(local)
-        cv2.fillPoly(fill, [np.int32(q["banks"]) - origin], 255)
-        if cv2.countNonZero(fill & local) > 0.15 * cv2.countNonZero(fill):
+        crop = mask[roi]
+        fill = np.zeros_like(crop)
+        cv2.fillPoly(fill, [np.int32(banks) - origin], 255)
+        if cv2.countNonZero(fill & crop) > 0.15 * cv2.countNonZero(fill):
             continue
         blocked = [i for i, r in enumerate(cuts) if _overlaps(fill, origin, [r])]
         if len(blocked) <= 1:
-            yield Option(
-                PolygonEdit("add", "approach", q["banks"]), blocked[0] if blocked else None
-            )
+            yield Option(PolygonEdit("add", "approach", banks), blocked[0] if blocked else None)
 
 
 def _symbol(edit):
@@ -108,19 +171,25 @@ def _symbol(edit):
     return radius < 80 and cv2.contourArea(cv2.convexHull(points)) > 0.78 * np.pi * radius**2
 
 
-def propose(image, mask, cuts, before, suggestions, check):
-    adds = [*crossings(before, mask, cuts, check), *approaches(mask, suggestions, cuts)]
+def propose(image, mask, cuts, before, suggestions, check, *, local=False):
+    adds = [
+        *crossings(before, mask, cuts, check, local=local),
+        *approaches(mask, suggestions, cuts, local=local),
+    ]
     remove = [Option(e) for e in cells(image, mask, check) if not _symbol(e)]
     return (adds[:3] + remove[:3] + adds[3:] + remove[3:])[:SLOTS]
 
 
-def views(image, mask, options):
+def views(image, mask, options, *, local=False):
     yield text(dict(targets=len(options)))
     for n, option in enumerate(options, 1):
         p = option.edit
         ring = np.int32(p.polygon)
         _, _, w, h = cv2.boundingRect(ring)
-        box = padded_box(p.polygon, image.size, max(270, min(780, max(w, h))))
+        pad = max(270, min(780, max(w, h)))
+        if local:
+            pad = max(500, min(1150, max(w, h))) if p.action == "add" else max(375, pad)
+        box = padded_box(p.polygon, image.size, pad)
         x, y, u, v = box
         scan = image.crop(box).convert("RGB")
         scan.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
@@ -146,12 +215,16 @@ def review(agent, mask, options):
     if not options:
         return []
     tool, step = "decide_polygons", "repair.0"
-    args = [function_tool(tool, Votes, "Vote on every proposed street or building correction.")]
+    local = getattr(agent, "guard", None) == "local_review"
+    schema = LocalVotes if local else Votes
+    args = [function_tool(tool, schema, "Vote on every proposed street or building correction.")]
     agent.check()
     guide = (ROOT / "policy" / "adjudicate.txt").read_text().strip()
+    if local:
+        guide += "\n\n" + (ROOT / "policy" / "local_review.txt").read_text().strip()
     try:
         answer = agent.gateway.call(
-            step, guide, list(views(agent.source, mask, options)), args, 1536
+            step, guide, list(views(agent.source, mask, options, local=local)), args, 1536
         )
     except (Limit, UnusableToolOutput) as exc:
         verdict = "budget" if isinstance(exc, Limit) else "invalid"
@@ -160,12 +233,12 @@ def review(agent, mask, options):
         try:
             if answer["name"] != tool:
                 raise ValueError("Unexpected review tool")
-            votes = sorted(Votes.model_validate(answer["arguments"]).votes, key=lambda v: v.target)
+            votes = sorted(schema.model_validate(answer["arguments"]).votes, key=lambda v: v.target)
             if [v.target for v in votes] != list(range(1, len(options) + 1)):
                 raise ValueError("Expected exactly one vote per polygon")
             for v, q in zip(votes, options, strict=True):
                 if (v.verdict == "street" and q.edit.action != "add") or (
-                    v.verdict == "building" and q.edit.action != "remove"
+                    v.verdict in {"frontage", "building"} and q.edit.action != "remove"
                 ):
                     raise ValueError("Vote does not match proposed action")
         except (KeyError, ValueError):
@@ -185,15 +258,28 @@ def inspect(agent, mask, inventory, cuts, before, suggestions):
         return mask, [], []
     roads = inventory["roads"]
     edits = list(islice(seams(agent.source, mask, roads), 6))
-    options = propose(agent.source, mask, cuts, before, suggestions, agent.check)
+    options = propose(
+        agent.source,
+        mask,
+        cuts,
+        before,
+        suggestions,
+        agent.check,
+        local=getattr(agent, "guard", None) == "local_review",
+    )
     votes = review(agent, mask, options)
     decisions = []
     overrides = {}
+    frontages = set()
     for option, v in zip(options, votes, strict=True):
         decisions.append({**asdict(option), **v})
-        if v["verdict"] in {"street", "building"}:
+        if v["verdict"] in {"street", "building", "frontage"}:
+            if v["verdict"] == "frontage":
+                frontages.add(len(edits))
             if option.exclusion is not None:
                 overrides[len(edits)] = option.exclusion
             edits.append(option.edit)
-    result, actions = apply(mask, edits, roads, cuts, agent.check, overrides=overrides)
+    result, actions = apply(
+        mask, edits, roads, cuts, agent.check, overrides=overrides, frontages=frontages
+    )
     return result, actions, decisions

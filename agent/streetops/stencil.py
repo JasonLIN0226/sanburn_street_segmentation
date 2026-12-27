@@ -89,7 +89,7 @@ def _commit(mask, edit, exclusions, decks, limit):
     return "applied", count
 
 
-def apply(mask, edits, roads, exclusions, check=lambda: None, *, overrides=None):
+def apply(mask, edits, roads, exclusions, check=lambda: None, *, overrides=None, frontages=()):
     """Apply a bounded transaction to a copy. A rejected polygon changes no pixels."""
     if mask.ndim != 2 or mask.dtype != np.uint8:
         raise ValueError("Expected a native byte mask")
@@ -107,6 +107,14 @@ def apply(mask, edits, roads, exclusions, check=lambda: None, *, overrides=None)
             for word in ("elevated", "bridge", "viaduct", "overpass", "deck")
         )
     ]
+    elevated = [
+        r["polygon"]
+        for r in roads
+        if any(
+            word in (r.get("evidence", "") + " " + r.get("continuation", "")).lower()
+            for word in ("elevated", "viaduct", "overpass")
+        )
+    ]
     log = []
     for i, edit in sorted(enumerate(edits), key=lambda pair: pair[1].action == "remove"):
         check()
@@ -120,7 +128,18 @@ def apply(mask, edits, roads, exclusions, check=lambda: None, *, overrides=None)
             ):
                 raise ValueError("Bad scope for exclusion review")
             active = [ring for j, ring in enumerate(exclusions) if j != permitted]
-        state, count = _commit(out, edit, active, decks, remaining)
+        protected = decks
+        if i in frontages and edit.action == "remove" and edit.evidence == "closed_ink":
+            win = _window(edit.polygon, mask.shape)
+            if win:
+                roi, origin = win
+                area = np.zeros_like(mask[roi])
+                cv2.fillPoly(area, [np.int32(edit.polygon) - origin], 255)
+                # A meaningful part of the same printed body must be outside
+                # the ORIGINAL road. Islands or fully covered decks stay protected.
+                if cv2.countNonZero(area & ~mask[roi]) >= 0.20 * cv2.countNonZero(area):
+                    protected = elevated
+        state, count = _commit(out, edit, active, protected, remaining)
         remaining -= count
         log.append(dict(**asdict(edit), outcome=state, pixels=count))
         if permitted is not None:

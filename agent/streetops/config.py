@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 MODEL = "gpt-6.2-sol"
 EFFORT = "medium"
 LEAN_MODES = ("lean", "evidence", "facts", "atlas", "concise")
-REVIEW_GUARDS = ("adjudicate",)
+REVIEW_GUARDS = ("adjudicate", "local_review")
 POLYGON_GUARDS = ("stencil", *REVIEW_GUARDS)
 GUARDS = (
     "off",

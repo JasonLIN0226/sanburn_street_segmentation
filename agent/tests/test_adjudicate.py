@@ -127,3 +127,78 @@ def test_only_single_cut_pale_passage_hypotheses_can_reopen():
         ("length", 40),
     ]:
         assert not list(approaches(mask, [{**q, field: value}], cuts))
+
+
+def test_half_cut_connected_around_the_tip_needs_local_contact_on_both_faces():
+    old = np.zeros((810, 830), np.uint8)
+    old[180:591, 50:792] = 255
+    cut = np.int32([[240, 104], [270, 104], [270, 429], [240, 429]])
+    draft = old.copy()
+    cv2.fillPoly(draft, [cut], 0)
+    assert not list(crossings([old], draft, [cut], lambda: None))
+    assert len(list(crossings([old], draft, [cut], lambda: None, local=True))) == 1
+    draft[180:430, :250] = 0
+    assert not list(crossings([old], draft, [cut], lambda: None, local=True))
+
+
+def test_lateral_mouth_stops_at_a_visible_return_and_ignores_open_paper():
+    from streetops.adjudicate import lateral_mouth
+
+    mask = np.zeros((1300, 1000), np.uint8)
+    mask[90:210, 100:870] = 255
+    banks = [[410, 206], [410, 650], [536, 650], [536, 206]]
+    assert lateral_mouth(mask, banks) == banks
+    mask[685:834, 110:410] = 255
+    proposal = lateral_mouth(mask, banks)
+    assert 828 <= proposal[1][1] < 834 and proposal[1][1] == proposal[2][1]
+    q = dict(
+        barrier=False,
+        support=0.93,
+        face=0.56,
+        tint=0.01,
+        length=444,
+        width=126,
+        banks=banks,
+        through=False,
+    )
+    assert len(list(approaches(mask, [q, q], [], local=True))) == 2
+    mask[685:1100, 110:410] = 255
+    assert lateral_mouth(mask, banks) == banks
+
+
+def test_frontage_vote_cannot_override_an_actual_elevated_span_or_interior():
+    mask = np.zeros((740, 960), np.uint8)
+    mask[210:511, 15:910] = 255
+    poly = [[15, 210], [909, 210], [909, 510], [15, 510]]
+    edge = PolygonEdit("remove", "closed_ink", [[100, 140], [236, 140], [236, 236], [100, 236]])
+    middle = PolygonEdit("remove", "closed_ink", [[130, 279], [245, 279], [245, 395], [130, 395]])
+    for evidence, edit, outcome in [
+        ("Bridge at far bank", edge, "applied"),
+        ("Elevated on approach", edge, "deck"),
+        ("Viaduct", edge, "deck"),
+        ("Deck to the west", middle, "deck"),
+    ]:
+        roads = [dict(evidence=evidence, polygon=poly)]
+        assert apply(mask, [edit], roads, [], frontages={0})[1][0]["outcome"] == outcome
+        assert apply(mask, [edit], roads, [])[1][0]["outcome"] == "deck"
+
+
+def test_local_guard_has_explicit_frontage_contract():
+    agent = fake(["frontage"])
+    agent.guard = "local_review"
+    mask = np.zeros((740, 960), np.uint8)
+    mask[204:481, 10:900] = 255
+    ImageDraw.Draw(agent.source).rectangle(
+        [652, 152, 780, 256], fill="#bd5041", width=4, outline="black"
+    )
+    inventory = dict(
+        roads=[
+            dict(
+                polygon=[[10, 204], [898, 204], [898, 480], [10, 480]],
+                evidence="bridge near the other end",
+            )
+        ]
+    )
+    result, edits, decisions = inspect(agent, mask, inventory, [], [], [])
+    assert edits[0]["outcome"] == "applied" and decisions[0]["verdict"] == "frontage"
+    assert not result[230, 718] and result[312, 718]
