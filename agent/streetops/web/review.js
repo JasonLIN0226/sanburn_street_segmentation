@@ -255,8 +255,8 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
           memory.mode === "rules" ? ["Review checks", memory.checks] :
             memory.mode === "off" ? ["Memory", "Off"] :
             memory.mode === "facts" ? ["Survey clues / anchors", memory.with_clue + " / " + memory.landmarks] :
-            [memory.mode === "evidence" ? "Evidence anchors" : "Map notes", memory.landmarks],
-          ...(["lean", "evidence", "facts"].includes(memory.mode)
+            [["evidence", "atlas"].includes(memory.mode) ? "Evidence anchors" : "Map notes", memory.landmarks],
+          ...(["lean", "evidence", "facts", "atlas"].includes(memory.mode)
             ? [["Survey", m.survey_reused ? "Reused · same scan" : "Fresh"]]
             : []),
           ["Native close-ups", memory.closeups],

@@ -14,7 +14,7 @@ from .masks import digest, fingerprint
 ROOT = Path(__file__).resolve().parent
 MODEL = "gpt-6.2-sol"
 EFFORT = "medium"
-LEAN_MODES = ("lean", "evidence", "facts")
+LEAN_MODES = ("lean", "evidence", "facts", "atlas")
 MEMORY_MODES = ("sheet", *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")
 USD = 1_000_000_000  # integer nanodollars, including sub-cent cache reads
@@ -93,6 +93,8 @@ class Settings:
             raise ValueError("STREETOPS_GUARD must be off or geometry")
         if self.guard != "off" and self.street_policy != "evidence":
             raise ValueError("STREETOPS_GUARD requires the evidence street policy")
+        if self.memory == "atlas" and self.street_policy != "evidence":
+            raise ValueError("Atlas requires the evidence street policy")
         if self.memory not in MEMORY_MODES:
             raise ValueError("STREETOPS_MEMORY must be one of " + ", ".join(MEMORY_MODES))
         if self.street_policy not in STREET_POLICIES:

@@ -1,7 +1,7 @@
 """Large-sheet tool input. Bind each fixed segment to its actual starting vertex."""
 
 import re
-from typing import Generic, Literal, TypeVar
+from typing import Annotated, Generic, Literal, TypeVar
 
 from pydantic import Field
 
@@ -237,3 +237,73 @@ class Survey(Model):
                 )
             )
         return notes
+
+
+# One short physical description per street. Expand tags locally so native
+# validators, exports and the interactive reviewer still share one contract.
+ATLAS_DESCRIPTION = (
+    "Trace one ring per road. [x,y] starts a printed bank. For other edges use "
+    "[x,y,k] with k=1 for an end cap or seam, 2 junction, 3 supported width gap, "
+    "4 continuation toward a map edge, 5 exit cap between two verified tips."
+)
+BASIS = {2: "junction", 3: "width", 4: "frame"}
+
+
+class Course(Model):
+    name: Text
+    evidence: Text
+    polygon: list[Annotated[list[int], Field(min_length=2, max_length=3)]] = Field(
+        min_length=3, max_length=384
+    )
+
+    def expand(self, index):
+        if any(len(p) not in (2, 3) or (len(p) == 3 and not 0 <= p[2] <= 5) for p in self.polygon):
+            raise ValueError("Use [x,y] for print or [x,y,1..5] for a marked edge")
+        vertices = []
+        exits = []
+        for i, v in enumerate(self.polygon):
+            point = v[:2]
+            target = self.polygon[(i + 1) % len(self.polygon)][:2]
+            if point == target:
+                continue
+            kind = v[2] if len(v) == 3 else 0
+            if kind in BASIS:
+                vertices.append(InferredStart(infer_from=point, via=BASIS[kind]))
+            elif kind:
+                vertices.append(FixedStart(fixed_from=point))
+                if kind == 5:
+                    exits.append(
+                        Exit(
+                            id=f"mouth-{len(exits) + 1}",
+                            evidence=self.evidence,
+                            side=None,
+                            endpoints=[point, target],
+                        )
+                    )
+            else:
+                vertices.append(point)
+        return SketchRoad[InferredStart](
+            id=f"route-{index}",
+            name=self.name,
+            polygon=vertices,
+            evidence=self.evidence,
+            continuation="See course evidence.",
+            exits=exits,
+            obstacles=[],
+            radius=10,
+        )
+
+
+class Atlas(Model):
+    roads: list[Course] = Field(max_length=120)
+    exclusions: list[Exclusion] = Field(max_length=128)
+    unresolved: list[Issue] = Field(max_length=200)
+
+    def expand(self):
+        return Sketch[InferredStart](
+            roads=[r.expand(i) for i, r in enumerate(self.roads, 1)],
+            exclusions=self.exclusions,
+            unresolved=self.unresolved,
+            aliases=[],
+            dismissed=[],
+        )

@@ -27,7 +27,15 @@ from .masks import fingerprint
 from .provider import ProviderFailure, overview, pixels, text
 from .render import alert, overlay, render
 from .self_review import REVIEW_TOOLS
-from .sketch import SKETCH_DESCRIPTION, InferredStart, JunctionStart, Sketch, Survey
+from .sketch import (
+    ATLAS_DESCRIPTION,
+    SKETCH_DESCRIPTION,
+    Atlas,
+    InferredStart,
+    JunctionStart,
+    Sketch,
+    Survey,
+)
 
 TOOLBOX = {
     "remember_map": (Survey, "Save street and obstacle evidence and choose native close-ups."),
@@ -93,6 +101,8 @@ class VisionAgent:
     ):
         if memory not in MEMORY_MODES:
             raise ValueError("Unknown compact memory mode")
+        if memory == "atlas" and street_policy != "evidence":
+            raise ValueError("Atlas requires the evidence street policy")
         self.memory = memory
         self.street_policy = street_policy
         if guard not in ("off", "geometry") or (guard != "off" and street_policy != "evidence"):
@@ -118,6 +128,9 @@ class VisionAgent:
         guide = policy(role, self.street_policy)
         if role == "trace" and self.street_policy == "evidence":
             toolbox = {**toolbox, "trace_map": (Sketch[InferredStart], SKETCH_DESCRIPTION)}
+        if role == "trace" and self.memory == "atlas":
+            guide = policy("atlas", self.street_policy)
+            toolbox = {**toolbox, "trace_map": (Atlas, ATLAS_DESCRIPTION)}
         if role == "inspect_coverage" and self.memory == "review":
             guide += "\n\n" + policy("review_checks")
         return guide, declared, allowed, toolbox
@@ -139,6 +152,8 @@ class VisionAgent:
                 if name not in names:
                     raise ValueError("Unexpected tool for current stage")
                 value = toolbox[name][0].model_validate(raw["arguments"])
+                if isinstance(value, Atlas):
+                    value = value.expand()
                 if isinstance(value, Sketch):
                     proposal = value.to_plan()
                     removed = sum(
@@ -377,9 +392,19 @@ class VisionAgent:
             4096,
             lambda result: result.validate_for(size),
         )
-        views = []
-        windows = trim_windows(self.tiles) if self.trim_overlap else self.tiles
-        for tile, original in zip(windows, self.tiles, strict=True):
+        atlas = self.memory == "atlas"
+        views = list(self.index) if atlas else []
+
+        def add_window(crop, box, **tags):
+            if atlas:
+                tags["window"] = len(views) // 2
+            views.extend(pixels(crop, {"box": box, "display_wh": list(crop.size), **tags}))
+
+        ordered = (
+            sorted(self.tiles, key=lambda t: (t["box"][1], t["box"][0])) if atlas else self.tiles
+        )
+        windows = trim_windows(ordered) if self.trim_overlap else ordered
+        for tile, original in zip(windows, ordered, strict=True):
             self.check()
             crop = self.source.crop(tile["box"])
             x, y, u, v = original["box"]
@@ -387,7 +412,7 @@ class VisionAgent:
             scale = min(1, 1536 / max(u - x, v - y))
             target = tuple(max(1, round(d * scale)) for d in crop.size)
             crop.thumbnail(target, Image.Resampling.LANCZOS)
-            views.extend(pixels(crop, {"box": tile["box"], "display_wh": list(crop.size)}))
+            add_window(crop, tile["box"])
         if survey.regions:
             self.log(
                 "details", {"round": 1, "remaining": 0, "regions": [r.box for r in survey.regions]}
@@ -395,15 +420,16 @@ class VisionAgent:
             for r in survey.regions:
                 self.check()
                 crop = self.source.crop(r.box)
-                views.extend(
-                    pixels(crop, {"box": r.box, "display_wh": list(crop.size), "native": True})
-                )
+                add_window(crop, r.box, native=True)
 
         # Spatial modes share the same survey and views. Neither populates
         # downstream street/obstacle labels from a provisional classification.
         header = {"native_wh": list(size)}
         notes = Survey(landmarks=[], regions=[])
-        if self.memory == "facts":
+        if atlas:
+            header["anchors_by_image"] = survey.anchors(windows)
+            header["use"] = "Overview = 0. Windows start at 1. Locations are in native scan pixels."
+        elif self.memory == "facts":
             header["facts_by_image"] = survey.facts(windows)
             header["use"] = (
                 "Images start at 1. Each [x,y,optional observation] locates evidence to "
