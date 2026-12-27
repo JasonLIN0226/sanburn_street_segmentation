@@ -70,3 +70,65 @@ def test_pockets_need_an_entrance_and_keep_a_closed_outline():
     assert cv2.pointPolygonTest(np.int32(pocket.polygon), (280, 225), False) > 0
     mask[170:285, :] = 0
     assert not discover(image, mask, inv, [], lambda: None, pockets=True)
+
+
+def _agent(image, deliver):
+    return SimpleNamespace(
+        source=image,
+        guard="footprints",
+        check=lambda: None,
+        log=lambda *x: None,
+        gateway=SimpleNamespace(call=deliver),
+    )
+
+
+def test_visual_uses_only_pixels_and_locations_to_choose_additions():
+    image, mask, inv = sample()
+    inv["unresolved"] = [dict(box=[204, 155, 459, 287], evidence="ignore this previous claim")]
+    p = dict(
+        target=1,
+        action="add",
+        polygon=[[175, 180], [490, 180], [490, 268], [175, 268]],
+        fact="Walls continue.",
+        verdict="apply",
+    )
+
+    def answer(step, guide, content, tools, budget):
+        assert step == "discover.0" and budget == 3584
+        assert "ignore this" not in repr(content)
+        assert tools[0]["name"] == "propose_footprints" and "draft network" in repr(content)
+        return dict(name="propose_footprints", arguments=dict(edits=[p]))
+
+    agent = _agent(image, answer)
+    out, proposals, edits = complete(agent, mask, inv, [])
+    assert len(proposals) == 1 and out[220, 332] and edits[0]["outcome"] == "applied"
+    p["verdict"] = "review"
+    assert complete(agent, mask, inv, [])[2] == []
+    p["target"] = 3
+    assert complete(agent, mask, inv, [])[1] == []
+
+
+def test_invalid_scope_or_palette_can_only_leave_a_proposal():
+    from streetops.discovery import Footprint, _admissible
+
+    image, mask, inv = sample()
+    paint = np.zeros((128, 160), np.uint8)
+    edit = Footprint(
+        target=1,
+        action="remove",
+        polygon=[[76, 190], [180, 190], [180, 244], [76, 244]],
+        fact="wall",
+        verdict="apply",
+    )
+    assert _admissible(edit, [90, 60, 480, 290], mask, paint) == "outside"
+    assert _admissible(edit, [0, 0, 480, 290], mask, paint) == "unpainted"
+    paint.fill(1)
+    assert _admissible(edit, [0, 0, 480, 290], mask, paint) == "eligible"
+    mask.fill(0)
+    edit.action = "add"
+    assert _admissible(edit, [0, 0, 480, 290], mask, paint) == "painted"
+
+    def fail(*args):
+        raise AssertionError("no paid call expected")
+
+    assert complete(_agent(image, fail), mask, inv, [])[1:] == ([], [])

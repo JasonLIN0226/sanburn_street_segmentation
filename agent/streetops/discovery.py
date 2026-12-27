@@ -2,13 +2,21 @@
 
 from dataclasses import asdict, dataclass
 from itertools import islice
+from types import SimpleNamespace
+from typing import Literal
 
 import cv2
 import numpy as np
 from PIL import Image
+from pydantic import Field
 
-from .focus import STEP, _paint
+from .config import ROOT
+from .contracts import Model, Point, function_tool
+from .focus import STEP, _inputs, _intrusions, _paint, _unexplained
+from .masks import fingerprint
+from .provider import UnusableToolOutput
 from .stencil import PolygonEdit, _window, apply
+from .store import Limit
 
 
 @dataclass
@@ -230,7 +238,146 @@ def discover(image, mask, inventory, suggestions, check, *, pockets=False):
     return selected
 
 
+class Footprint(Model):
+    target: int = Field(ge=1, le=4)
+    action: Literal["add", "remove"]
+    fact: str = Field(min_length=1, max_length=320)
+    verdict: Literal["apply", "review"]
+    polygon: list[Point] = Field(min_length=3, max_length=48)
+
+
+class Footprints(Model):
+    edits: list[Footprint] = Field(max_length=6)
+
+
+def _locations(fields, inventory, size):
+    """One slate for network gaps, independent projected ends and material conflicts."""
+    road, paint, _, _ = fields
+    issues = inventory.get("unresolved", [])
+    boxes = [SimpleNamespace(box=i.get("box")) for i in issues]
+    priorities = sorted(_unexplained(road, paint, boxes), reverse=True)
+    conflicts = sorted(_intrusions(road, paint), reverse=True)
+    ends = []
+    for cap in islice(_caps(inventory["roads"]), 512):
+        q = _project(cap, fields, issues)
+        if q:
+            ends.append((q.score, "add", np.mean(q.polygon, axis=0).astype(int).tolist()))
+    w, h = size
+    targets = []
+    for _, action, (x, y) in (
+        priorities[:2] + conflicts[:1] + sorted(ends, reverse=True) + priorities[2:]
+    ):
+        if any(np.hypot(x - f["at"][0], y - f["at"][1]) < 480 for f in targets):
+            continue
+        u = max(0, min(w - 3328, x - 1664))
+        v = max(0, min(h - 3328, y - 1664))
+        box = [u, v, min(w, u + 3328), min(h, v + 3328)]
+        targets.append(
+            dict(
+                target=len(targets) + 1,
+                at=[x, y],
+                box=box,
+                question="inspect walls" if action == "remove" else "inspect opening",
+            )
+        )
+        if len(targets) == 4:
+            break
+    return targets
+
+
+def _request(agent, fields, items):
+    name, step = "propose_footprints", "discover.0"
+    args = [
+        function_tool(
+            name,
+            Footprints,
+            "Trace supported additions and building removals from visible street evidence.",
+        )
+    ]
+    guide = "\n\n".join(
+        (ROOT / "policy" / p).read_text().strip() for p in ("evidence.txt", "footprints.txt")
+    )
+    agent.check()
+    try:
+        response = agent.gateway.call(
+            step, guide, list(_inputs(agent.source, fields[0], items, network=True)), args, 3584
+        )
+    except (Limit, UnusableToolOutput) as exc:
+        agent.log("footprint_skip", dict(reason="budget" if isinstance(exc, Limit) else "invalid"))
+        return []
+    agent.log("proposal", dict(step=step, tool=name))
+    try:
+        if response["name"] != name:
+            raise ValueError("Unexpected footprint tool")
+        answer = Footprints.model_validate(response["arguments"])
+        if any(e.target > len(items) for e in answer.edits):
+            raise ValueError("Unknown footprint target")
+    except (KeyError, TypeError, ValueError):
+        agent.log("tool_rejected", dict(step=step, category="footprint"))
+        return []
+    agent.log(
+        "tool_valid", dict(step=step, tool=name, input_sha256=fingerprint(response["arguments"]))
+    )
+    return answer.edits
+
+
+def _admissible(edit, window, mask, paint):
+    x, y, u, v = window
+    ring = edit.polygon
+    if not all(x <= a < u and y <= b < v for a, b in ring):
+        return "outside"
+    win = _window(ring, mask.shape)
+    if not win:
+        return "invalid"
+    roi, origin = win
+    local = mask[roi]
+    fill = np.zeros_like(local)
+    cv2.fillPoly(fill, [np.int32(ring) - origin], 1)
+    delta = (fill != 0) & ((local == 0) if edit.action == "add" else (local > 0))
+    if delta.sum() < 64:
+        return "empty"
+    ys, xs = np.nonzero(delta[::STEP, ::STEP])
+    if not len(xs):
+        return "empty"
+    fraction = paint[ys + origin[1] // STEP, xs + origin[0] // STEP].mean()
+    if edit.action == "remove" and fraction < 0.12:
+        return "unpainted"
+    if edit.action == "add" and fraction > 0.15:
+        return "painted"
+    return "eligible"
+
+
+def _visual(agent, mask, inventory):
+    if min(mask.shape) < 256 or not mask[::STEP, ::STEP].any():
+        return mask, [], []
+    fields = _fields(agent.source, mask)
+    items = _locations(fields, inventory, agent.source.size)
+    agent.log("search_windows", dict(items=items))
+    if not items:
+        return mask, [], []
+    proposals = []
+    edits = []
+    for edit in _request(agent, fields, items):
+        status = _admissible(edit, items[edit.target - 1]["box"], mask, fields[1])
+        if status == "eligible":
+            if edit.verdict == "apply":
+                edits.append(PolygonEdit(edit.action, "visual", edit.polygon))
+            else:
+                status = "review"
+        proposals.append(dict(**edit.model_dump(), kind="visual", outcome=status))
+    out, records = apply(
+        mask,
+        edits,
+        inventory["roads"],
+        [e["polygon"] for e in inventory["exclusions"]],
+        agent.check,
+    )
+    return out, proposals, records
+
+
 def complete(agent, mask, inventory, suggestions):
+    if agent.guard == "footprints":
+        return _visual(agent, mask, inventory)
     proposals = discover(
         agent.source, mask, inventory, suggestions, agent.check, pockets=agent.guard == "pockets"
     )
