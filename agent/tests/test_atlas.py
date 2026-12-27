@@ -118,3 +118,46 @@ def test_atlas_allows_an_empty_sheet(scan):
         guard="geometry",
     )
     assert not agent.compact()["roads"]
+
+
+def test_concise_only_changes_the_tracing_contract(tmp_path):
+    source = Image.new("RGB", (880, 900))
+    with pytest.raises(ValueError, match="evidence"):
+        Settings(tmp_path, memory="concise")
+    with pytest.raises(ValueError, match="evidence"):
+        VisionAgent(source, None, None, None, memory="concise")
+
+    def collect(mode):
+        requests = []
+
+        class Check:
+            def call(self, step, guide, content, tools, *args, **kwargs):
+                requests.append((step, guide, content, tools))
+                if step == "survey.0":
+                    return dict(
+                        name="remember_map",
+                        arguments=dict(
+                            landmarks=[dict(kind="street", evidence="tentative", at=[450, 455])],
+                            regions=[dict(box=[150, 250, 610, 800], question="possible opening")],
+                        ),
+                    )
+                proposal = trace([])
+                proposal["roads"] = []
+                if mode == "evidence":
+                    proposal.update(aliases=[], dismissed=[])
+                return dict(name="trace_map", arguments=proposal)
+
+        agent = VisionAgent(
+            source, Check(), lambda *a: None, lambda: None, memory=mode, street_policy="evidence"
+        )
+        assert not agent.compact()["roads"]
+        assert len(requests) == 2
+        return requests
+
+    base, short = collect("evidence"), collect("concise")
+    assert base[0] == short[0]
+    assert base[1][2] == short[1][2]
+    assert "tentative" not in short[1][2][0]["text"]
+    assert "exit cap" in short[1][3][0]["description"]
+    assert "infer_from" in base[1][1] and "infer_from" not in short[1][1]
+    assert base[1][1].split("Submit one")[0] == short[1][1].split("Submit one")[0]

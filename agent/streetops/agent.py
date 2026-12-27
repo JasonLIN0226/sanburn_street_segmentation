@@ -101,8 +101,8 @@ class VisionAgent:
     ):
         if memory not in MEMORY_MODES:
             raise ValueError("Unknown compact memory mode")
-        if memory == "atlas" and street_policy != "evidence":
-            raise ValueError("Atlas requires the evidence street policy")
+        if memory in ("atlas", "concise") and street_policy != "evidence":
+            raise ValueError(f"{memory} requires the evidence street policy")
         self.memory = memory
         self.street_policy = street_policy
         if guard not in GUARDS or (guard != "off" and street_policy != "evidence"):
@@ -128,8 +128,8 @@ class VisionAgent:
         guide = policy(role, self.street_policy)
         if role == "trace" and self.street_policy == "evidence":
             toolbox = {**toolbox, "trace_map": (Sketch[InferredStart], SKETCH_DESCRIPTION)}
-        if role == "trace" and self.memory == "atlas":
-            guide = policy("atlas", self.street_policy)
+        if role == "trace" and self.memory in ("atlas", "concise"):
+            guide = policy(self.memory, self.street_policy)
             toolbox = {**toolbox, "trace_map": (Atlas, ATLAS_DESCRIPTION)}
         if role == "inspect_coverage" and self.memory == "review":
             guide += "\n\n" + policy("review_checks")
@@ -440,7 +440,7 @@ class VisionAgent:
                 "inspect the whole map for others, including short unnamed streets. "
                 "Length or neighboring land use alone does not establish private access."
             )
-        elif self.memory == "evidence":
+        elif self.memory in ("evidence", "concise"):
             header["anchors_by_image"] = survey.anchors(windows)
             header["use"] = (
                 "Image numbers start at 1. Each native [x,y] points to pixels to recheck. "
