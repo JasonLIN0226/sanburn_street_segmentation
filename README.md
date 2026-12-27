@@ -19,7 +19,23 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports → Street checks** shows A05. Archive keeps the earlier note comparison and the New York pilot. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## A09 · Do short survey excerpts help?
+## What did three more iterations buy?
+
+On 14 held-out maps, **A11 reduced estimated first-run cost by 8.85% and time by 11.83%** against A08. It also selected more non-street area. A12 reviewed five maps and changed none. Keep A08 as the quality baseline. A11 is an option for teams that can check the draft before export. The default workflow is unchanged.
+
+| First draft | F1 at 15 px | Missed | Extra | Segments ≥90% | USD for 14 | Mean time |
+|---|---:|---:|---:|---:|---:|---:|
+| A08 · Coordinate memory | 98.76% | 1.36% | 1.07% | 193/208 | 2.619 | 123.3 s |
+| A10 · Geometric checks | 98.76% | 1.36% | 1.07% | 193/208 | 2.819 | 135.4 s |
+| A11 · Overview and compact drawing | 98.57% | 1.15% | 1.67% | 189/208 | 2.387 | 108.7 s |
+| A12 · Targeted visual review | 98.57% | 1.15% | 1.67% | 189/208 | 2.445 | 111.4 s |
+
+The original ten maps were used for development. The candidate and scoring rules were fixed before opening the holdout scores. All four workflows used the same per-map survey. Shared work is counted once per workflow. The reference is a project-approved set of model-assisted masks. One additional large map was used only to check routing.
+
+[Study and limitations](agent/evaluation/targeted-review.md) · [Anonymous paired results](agent/evaluation/reports/sol-a10-a12.json) · [Run settings](agent/docs/operations.md#切换-a10a11a12)
+
+<details>
+<summary>A09 · Do short survey excerpts help?</summary>
 
 The tracer receives locations with short observations such as a printed street name, width or nearby wall. A local filter drops tentative labels, questions and drawing instructions where it can. The tracer checks each clue against the scan. The excerpts can still contain judgments.
 
@@ -36,6 +52,8 @@ A09 gained three qualifying segments and lost eight against A08. F1 rose on five
 All three correctly left the empty control blank. Cost and time include it. A09 cost $1.564 with survey reuse. First-run estimates for A08 and A09 add the original survey cost and replace lookup time with measured survey time. Each version drew each sheet once.
 
 [Method, diagnostics and limitations](agent/evaluation/survey-observations.md) · [Anonymous paired results](agent/evaluation/reports/sol-a09.json) · [Configuration](agent/docs/operations.md)
+
+</details>
 
 <details>
 <summary>A08 · What should the tracer remember?</summary>

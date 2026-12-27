@@ -240,6 +240,11 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
   } else {
     const m = job.metrics
     const memory = job.events.findLast((e) => e.kind === "sheet_memory")?.data
+    const start = job.events.findLastIndex((e) => e.kind === "geometry_check")
+    const checks = start < 0 ? [] : job.events.slice(start)
+    const redraws = checks.filter((e) => e.kind === "geometry_decision").map((e) => e.data)
+    const focus = checks.findLast((e) => e.kind === "focus")?.data
+    const accepted = (items) => items.filter((q) => q.outcome === "accepted").length + " / " + items.length
     out.innerHTML =
       '<div class="intro"><h3>Execution trace</h3><span>' +
       job.events.length +
@@ -268,6 +273,11 @@ export function renderInspector(job, tab, view, acks, canReview, changed) {
       dl([
         ["Time in queue", sec(m.queue_s)],
         ["Rendering", sec(m.render_s)],
+        ...(redraws.length ? [["Redrawn / flagged", accepted(redraws)]] : []),
+        ...(focus ? [
+          ["Local edits / checks", focus.items.length ? accepted(focus.items) : "No targets"],
+          ["Local check time", sec(focus.seconds)],
+        ] : []),
         ["Model time", sec(m.api_s)],
         ...(m.transport
           ? [
