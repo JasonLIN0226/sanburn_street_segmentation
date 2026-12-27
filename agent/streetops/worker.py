@@ -23,7 +23,7 @@ from .provider import Gateway, ProviderFailure
 from .render import render
 from .scheduling import Temporary
 from .self_review import review_draft
-from .store import Conflict, LostLease, Store
+from .store import Conflict, LostLease, Store, local_contention
 
 LOGGER = logging.getLogger("streetops")
 TRACER = trace.get_tracer("streetops.worker")
@@ -259,10 +259,7 @@ def worker(store: Store, stop=None):
             try:
                 state = run_one(store)
             except sqlite3.OperationalError as exc:
-                if getattr(exc, "sqlite_errorcode", 0) & 255 not in (
-                    sqlite3.SQLITE_BUSY,
-                    sqlite3.SQLITE_LOCKED,
-                ):
+                if not local_contention(exc):
                     raise
                 LOGGER.warning("Worker waiting for local database lock")
                 stop.wait(random.uniform(delay, delay * 1.5))

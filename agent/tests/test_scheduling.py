@@ -372,3 +372,104 @@ def test_paid_invalid_tool_is_not_regenerated_on_automatic_recovery(live, scan, 
     live.control(job, "ops", "retry")
     assert run_one(live, job, gateway_factory=sim.gateway) == "review"
     assert len(sim.paid) == 3 and live.ledger()["pending"] == 0
+
+
+@pytest.mark.parametrize(
+    "code", [sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED, sqlite3.SQLITE_BUSY | 256]
+)
+def test_transient_open_lock_restarts_only_setup(tmp_path, monkeypatch, code):
+    from types import SimpleNamespace
+
+    from streetops import store
+
+    calls, waits = [], []
+    initialize = Store._initialize
+
+    def raced_open(db, timeout):
+        calls.append(timeout)
+        if len(calls) < 3:
+            error = sqlite3.OperationalError("concurrent WAL negotiation")
+            error.sqlite_errorcode = code
+            raise error
+        return initialize(db, timeout)
+
+    clock = SimpleNamespace(monotonic=lambda: sum(waits), sleep=waits.append)
+    monkeypatch.setattr(store, "time", clock)
+    monkeypatch.setattr(Store, "_initialize", raced_open)
+    db = Store(Settings(tmp_path))
+    assert len(calls) == 3 and len(waits) == 2
+    assert calls[0] == 15 and 0 < calls[2] < calls[1] < calls[0]
+    assert all(0 < wait <= 0.05 * 2**n for n, wait in enumerate(waits))
+    assert db.ledger()["requests"] == db.ledger()["pending"] == 0
+
+
+@pytest.mark.parametrize(
+    "code,attempts",
+    [
+        (sqlite3.SQLITE_BUSY, 7),
+        (sqlite3.SQLITE_READONLY, 1),
+        (sqlite3.SQLITE_CORRUPT, 1),
+        (sqlite3.SQLITE_IOERR, 1),
+    ],
+)
+def test_startup_never_spins_or_hides_persistent_storage_errors(
+    tmp_path, monkeypatch, code, attempts
+):
+    from types import SimpleNamespace
+
+    from streetops import store
+
+    waits = []
+    error = sqlite3.OperationalError("no database")
+    error.sqlite_errorcode = code
+
+    def locked(db, timeout):
+        raise error
+
+    clock = SimpleNamespace(monotonic=lambda: sum(waits), sleep=waits.append)
+    monkeypatch.setattr(store, "time", clock)
+    monkeypatch.setattr(Store, "_initialize", locked)
+    with pytest.raises(sqlite3.OperationalError) as failed:
+        Store(Settings(tmp_path))
+    assert failed.value is error and len(waits) == attempts - 1 and sum(waits) <= 15
+
+
+def test_busy_timeout_consumed_during_startup_is_not_granted_again(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from streetops import store
+
+    def timeout(db, remaining):
+        assert remaining == 15
+        exc = sqlite3.OperationalError("busy timeout")
+        exc.sqlite_errorcode = sqlite3.SQLITE_BUSY
+        raise exc
+
+    waits = []
+    times = iter((0.0, 0.0, 16.0))
+    monkeypatch.setattr(
+        store, "time", SimpleNamespace(monotonic=lambda: next(times), sleep=waits.append)
+    )
+    monkeypatch.setattr(Store, "_initialize", timeout)
+    with pytest.raises(sqlite3.OperationalError, match="busy timeout"):
+        Store(Settings(tmp_path))
+    assert not waits
+
+
+def test_concurrent_cold_open_observes_every_budget_cap(tmp_path):
+    import threading
+
+    barrier = threading.Barrier(4)
+
+    def open_store(cap):
+        barrier.wait(timeout=20)
+        return Store(Settings(tmp_path, budget=cap * USD))
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        stores = list(pool.map(open_store, (1, 4, 2, 3)))
+    for db in stores:
+        assert db.ledger()["budget"] == USD
+        with db.connection() as con:
+            assert con.execute("PRAGMA user_version").fetchone()[0] == 2
+            assert con.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+            assert con.execute("PRAGMA quick_check").fetchone()[0] == "ok"

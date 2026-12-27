@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import sqlite3
 import time
 import uuid
@@ -80,6 +81,14 @@ CREATE TABLE IF NOT EXISTS decisions(
 )
 
 
+def local_contention(error):
+    # Extended SQLite errors retain their primary code in the low byte.
+    return (getattr(error, "sqlite_errorcode", 0) & 255) in (
+        sqlite3.SQLITE_BUSY,
+        sqlite3.SQLITE_LOCKED,
+    )
+
+
 class Store:
     def __init__(self, settings: Settings):
         self.settings = settings
@@ -88,10 +97,27 @@ class Store:
         self.db = self.root / "streetops.sqlite3"
         self.cases = self.root / "cases"
         self.cases.mkdir(exist_ok=True, mode=0o700)
-        with self.connection() as con:
+        # WAL negotiation can report BUSY immediately, before SQLite starts
+        # its normal busy timeout. Retry only the idempotent open transaction,
+        # on a fresh connection, before a task or model call can be claimed.
+        deadline = time.monotonic() + 15
+        for attempt in range(7):
+            try:
+                self._initialize(max(0.0, deadline - time.monotonic()))
+                break
+            except sqlite3.OperationalError as error:
+                left = deadline - time.monotonic()
+                if not local_contention(error) or attempt == 6 or left <= 0:
+                    raise
+                time.sleep(min(left, random.uniform(0.025, 0.05) * 2**attempt))
+
+    def _initialize(self, timeout):
+        settings = self.settings
+        with self.connection(timeout=timeout) as con:
             if con.execute("PRAGMA user_version").fetchone()[0] not in (0, 1, 2):
                 raise RuntimeError("Unsupported database version")
-            con.execute("PRAGMA journal_mode=WAL")
+            if con.execute("PRAGMA journal_mode=WAL").fetchone()[0] != "wal":
+                raise RuntimeError("A WAL-capable local database is required")
             con.executescript("BEGIN IMMEDIATE;\n" + DDL)
             con.execute("INSERT OR IGNORE INTO settings VALUES ('budget',?)", (settings.budget,))
             con.execute(
@@ -99,8 +125,8 @@ class Store:
             )
 
     @contextmanager
-    def connection(self, write=False):
-        con = sqlite3.connect(self.db, timeout=15, isolation_level=None)
+    def connection(self, write=False, *, timeout=15):
+        con = sqlite3.connect(self.db, timeout=timeout, isolation_level=None)
         con.row_factory = sqlite3.Row
         try:
             con.execute("PRAGMA foreign_keys=ON")
