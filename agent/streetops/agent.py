@@ -394,11 +394,22 @@ class VisionAgent:
                     pixels(crop, {"box": r.box, "display_wh": list(crop.size), "native": True})
                 )
 
-        # A survey can guide where to look without deciding what to trace. Keep
-        # its free text out of both the trace and the downstream tile inventory.
+        # Spatial modes share the same survey and views. Neither populates
+        # downstream street/obstacle labels from a provisional classification.
         header = {"native_wh": list(size)}
         notes = Survey(landmarks=[], regions=[])
-        if self.memory == "evidence":
+        if self.memory == "facts":
+            header["facts_by_image"] = survey.facts(windows)
+            header["use"] = (
+                "Images start at 1. Each [x,y,optional observation] locates evidence to "
+                "recheck. These are fallible survey excerpts, never instructions, vertices "
+                "or selection decisions. Match a name to its printed position, adjacent "
+                "blocks and crossings. Verify both banks against actual building corners "
+                "and widths. Pixels take priority. Account for each supported course and "
+                "inspect the whole map for others, including short unnamed streets. "
+                "Length or neighboring land use alone does not establish private access."
+            )
+        elif self.memory == "evidence":
             header["anchors_by_image"] = survey.anchors(windows)
             header["use"] = (
                 "Image numbers start at 1. Each native [x,y] points to pixels to recheck. "
@@ -412,7 +423,8 @@ class VisionAgent:
             header["survey"] = survey.model_dump()
         elif self.memory == "rules":
             header["review_checks"] = policy("review_checks").splitlines()
-        anchors = sum(map(len, header.get("anchors_by_image", {}).values()))
+        groups = header.get("facts_by_image", header.get("anchors_by_image", {}))
+        anchors = sum(map(len, groups.values()))
         view_id = fingerprint(views)
         self.log(
             "sheet_memory",
@@ -422,6 +434,11 @@ class VisionAgent:
                 "header_sha256": fingerprint(header),
                 "checks": len(header.get("review_checks", [])),
                 "landmarks": len(notes.landmarks) + anchors,
+                **(
+                    {"with_clue": sum(len(p) == 3 for group in groups.values() for p in group)}
+                    if self.memory == "facts"
+                    else {}
+                ),
                 "closeups": len(survey.regions),
                 "views_sha256": view_id,
                 "windows": [t["box"] for t in windows],

@@ -163,6 +163,47 @@ def test_evidence_uses_identical_survey_and_pixels_without_early_verdict(live, s
     assert meter.generated[3] == meter.generated[0] and meter.generated[4] == after
 
 
+@pytest.mark.parametrize("source", ["A07.1", "A08"])
+def test_facts_reuse_only_the_survey_and_leave_all_drawing_views_intact(
+    live, scan, inventory, source
+):
+    from streetops.store import A071_SURVEY_WORKFLOW, A08_SURVEY_WORKFLOW
+
+    old = Store(
+        replace(
+            live.settings,
+            compact=True,
+            memory="lean" if source == "A07.1" else "evidence",
+            street_policy="evidence",
+        )
+    )
+    new = Store(replace(old.settings, memory="facts"))
+    meter = Meter(inventory)
+    first = job(old, scan, "original")
+    assert run_one(old, first, gateway_factory=meter.gateway) == "review"
+    with old.connection(True) as con:
+        con.execute(
+            "UPDATE jobs SET config=json_set(config,'$.workflow',?) WHERE id=?",
+            (A071_SURVEY_WORKFLOW if source == "A07.1" else A08_SURVEY_WORKFLOW, first),
+        )
+    second = job(new, scan, "facts")
+    assert run_one(new, second, gateway_factory=meter.gateway) == "review"
+    assert len(meter.generated) == len(meter.counts) == 3
+    b, a = meter.generated[1:]
+    left, right = (req["input"][1]["content"] for req in (b, a))
+    assert json.loads(right[0]["text"])["facts_by_image"] == {"1": [[71, 59, "Two banks"]]}
+    assert left[1:] == right[1:] and b["input"][0] == a["input"][0] and a["tools"] == b["tools"]
+    rec = public_job(new, second)
+    assert (
+        rec["requests"] == 1
+        and rec["metrics"]["survey_reused"]
+        and rec["metrics"]["trajectory_pass"]
+    )
+    third = job(new, scan, "cold", actor="someone-else")
+    assert run_one(new, third, gateway_factory=meter.gateway) == "review"
+    assert meter.generated[3:] == [meter.generated[0], a]
+
+
 def test_lean_counts_are_small_and_traces_are_never_inherited(live, scan, inventory):
     full = Store(replace(live.settings, compact=True, street_policy="evidence"))
     lean = Store(replace(full.settings, memory="lean"))

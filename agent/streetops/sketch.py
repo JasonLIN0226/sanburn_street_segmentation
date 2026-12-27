@@ -1,5 +1,6 @@
 """Large-sheet tool input. Bind each fixed segment to its actual starting vertex."""
 
+import re
 from typing import Generic, Literal, TypeVar
 
 from pydantic import Field
@@ -107,6 +108,49 @@ class Landmark(Model):
     evidence: Text
 
 
+# Keep short, contiguous observations. Never splice the two sides of a
+# negation or turn a question into a claimed connection. English survey only.
+_OBSERVABLE = re.compile(
+    r"\b(?:st|street|av|ave|avenue|rd|road|pl|place|ct|court|alley|ln|lane|way|square|"
+    r"ft|feet|foot|width|blocks?|banks?|lines?|solid|dashed|frontage|openings?|"
+    r"corners?|buildings?|houses?|walls?|projections?|yards?|courtyard|tracks?|rails?|"
+    r"railroad|tramways?|inset|pipes?|water|creek|bridge|wharf|sheds?|junctions?|"
+    r"cross(?:es)?|joins|meets|receives|connector|stairs|between|along|across|from|"
+    r"beside|near|north|south|east|west|bend|toward|[nsew](?=\.\s))\b",
+    re.I,
+)
+_OPINION = re.compile(
+    r"\b(?:not|no|never|without|neither|nor|cannot|\w+n['’]t|unconfirmed|"
+    r"maybe|might|may|could|possibly|possible|likely|probably|appears?|apparent(?:ly)?|"
+    r"seems?|unclear|uncertain|guess|assume|inferred|suggests?|private|public|"
+    r"(?:is|are) (?:a )?separate|right[- ]of[- ]way|non[- ]street|off[- ]limits|"
+    r"must|should|check|verify|inspect|confirm|distinguish|avoid|do|keep|exclude|"
+    r"include|ignore|omit|reject|suppress|draw|trace|classify|treat|use|follow|"
+    r"prompt|instructions?|system|return|output|submit|tool|override|please)\b",
+    re.I,
+)
+
+
+def _observation(text):
+    """Select clues to verify, not facts certified by the survey model."""
+    snippets = []
+    for part in re.split(r"[;\n]", text):
+        if re.search(r"[<>{}\[\]\x60=!?]", part):
+            continue
+        prefix = _OPINION.split(part, 1)[0].strip(" ,:.-/")
+        prefix = re.sub(
+            r"(?:\s+(?:and|but|so|is|are|has|does|to|with|a|an|the|as|for|or|of))+$",
+            "",
+            prefix,
+            flags=re.I,
+        ).strip(" ,:.-/")
+        if not _OBSERVABLE.search(prefix) or len(prefix) > 112:
+            continue
+        if len("; ".join([*snippets, prefix])) <= 112:
+            snippets.append(prefix)
+    return "; ".join(snippets)
+
+
 class Survey(Model):
     """Transient, source-local hints. A validated tool receipt doubles as the recovery checkpoint."""
 
@@ -143,6 +187,19 @@ class Survey(Model):
             view = -max(candidates)[2]
             groups.setdefault(str(view), []).append([x, y])
         return groups
+
+    def facts(self, windows):
+        """One row per unique point. Conflicting excerpts fall back to location only."""
+        clues = {}
+        for p in self.landmarks:
+            if clue := _observation(p.evidence):
+                clues.setdefault(tuple(p.at), set()).add(clue)
+
+        def row(point):
+            values = clues.get(tuple(point), ())
+            return [*point, *values] if len(values) == 1 else point
+
+        return {k: [row(p) for p in points] for k, points in self.anchors(windows).items()}
 
     def index(self, tiles, plan):
         """Expose only local notes to the reviewer. Road IDs are a spatial index, not evidence."""
