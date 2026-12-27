@@ -82,14 +82,19 @@ def _intrusions(draft, paint):
             yield (3, count), "remove", (int(x + u) * STEP, int(y + v) * STEP)
 
 
-def targets(image, plan, survey):
-    """Select at most three localized checks, including at most one paint conflict."""
-    w, h = image.size
-    draft = np.zeros(((h + STEP - 1) // STEP, (w + STEP - 1) // STEP), np.uint8)
+def _draft(plan, shape):
+    draft = np.zeros(shape, np.uint8)
     for r in plan.roads:
         _fill(draft, r.polygon, 1)
     for e in plan.exclusions:
         _fill(draft, e.polygon, 0)
+    return draft
+
+
+def targets(image, plan, survey):
+    """Select at most three localized checks, including at most one paint conflict."""
+    w, h = image.size
+    draft = _draft(plan, ((h + STEP - 1) // STEP, (w + STEP - 1) // STEP))
     if not draft.any() or min(w, h) < 256:
         return draft, None, []
     paint = _paint(image, draft)
@@ -132,6 +137,41 @@ def _inputs(image, draft, items):
             )
 
 
+def _reconcile(plan, region, paint, box):
+    """A prior negative decision about this same course must be revisable.
+
+    Remove at most one exclusion if the two shapes agree and doing so cannot
+    expose a different road away from the proposal. Keep ambiguous conflicts
+    for inspection. All comparisons use the same draft grid.
+    """
+    a, b, c, d = box
+    matched = None
+    blocked = np.zeros_like(region)
+    for i, e in enumerate(plan.exclusions):
+        blocked.fill(0)
+        _fill(blocked, e.polygon, 1)
+        common = cv2.countNonZero(blocked & region)
+        if not common:
+            continue
+        if (
+            matched is not None
+            or 2 * common <= cv2.countNonZero(blocked | region)
+            or any(not (a <= u <= c and b <= v <= d) for u, v in e.polygon)
+            or cv2.countNonZero(blocked & paint) > 0.03 * cv2.countNonZero(blocked)
+        ):
+            raise ValueError("Ambiguous or painted exclusion")
+        existing = np.zeros_like(region)
+        for road in plan.roads:
+            _fill(existing, road.polygon, 1)
+        collateral = existing & blocked & (1 - region)
+        rim = cv2.dilate(region, np.ones((3, 3), np.uint8))
+        if (collateral & ((1 - rim) | paint)).any():
+            raise ValueError("Would uncover an unrelated area")
+        matched = i
+    if matched is not None:
+        plan.exclusions.pop(matched)
+
+
 def _apply(plan, draft, paint, item, edit, validate):
     """Limit each proposed footprint to its window, anchor and assigned operation."""
     x, y, u, v = item["box"]
@@ -163,10 +203,7 @@ def _apply(plan, draft, paint, item, edit, validate):
     if add:
         if colored > 0.12 or not (region & draft).any():
             raise ValueError("Unconnected or colored addition")
-        for e in plan.exclusions:
-            _fill(region, e.polygon, 0)
-        if (change & (1 - region)).any():
-            raise ValueError("Conflicts with an exclusion")
+        _reconcile(revised, region, paint, item["box"])
         road.id = f"focus-{edit.target}"
         revised.roads.append(road)
     else:
@@ -180,6 +217,8 @@ def _apply(plan, draft, paint, item, edit, validate):
             raise ValueError("Unconfirmed or severing removal")
         revised.exclusions.append(Exclusion(polygon=road.polygon, radius=0, evidence=edit.evidence))
     validate(revised)
+    if len(revised.exclusions) < len(plan.exclusions):
+        return revised, _draft(revised, draft.shape)
     return revised, draft ^ change
 
 
@@ -217,11 +256,15 @@ def focus(agent, plan, survey, validate, guide):
                 for d in decisions:
                     d["outcome"] = "rejected"
             else:
-                for edit in edits:
+                # A verified removal always has the last word in this round.
+                for edit in sorted(edits, key=lambda e: items[e.target - 1]["action"] == "remove"):
                     agent.check()
                     d = decisions[edit.target - 1]
                     try:
+                        previous = len(plan.exclusions)
                         plan, draft = _apply(plan, draft, paint, d, edit, validate)
+                        if len(plan.exclusions) < previous:
+                            d["reconsidered"] = True
                     except ValueError:
                         d["outcome"] = "rejected"
                     else:

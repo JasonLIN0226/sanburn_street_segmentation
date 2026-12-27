@@ -161,3 +161,34 @@ def test_deduplicated_and_bounded_unanswered_points():
     _, _, questions = targets(blank(), plan, Survey(landmarks=ls, regions=[]))
     assert len(questions) == 3 and all(d["at"][1] != 629 for d in questions)
     assert len({tuple(d["at"]) for d in questions}) == 3
+
+
+@pytest.mark.parametrize("case", ["matched", "tiny", "paint", "adjacent", "elsewhere", "ambiguous"])
+def test_only_the_same_unpainted_course_can_supersede_an_exclusion(case):
+    import numpy as np
+
+    from streetops.contracts import Exclusion
+    from streetops.focus import _fill, _reconcile
+
+    blocked = [[765, 252], [842, 252], [842, 490], [765, 490]]
+    if case == "tiny":
+        blocked = [[770, 268], [778, 268], [778, 316], [770, 316]]
+    if case == "adjacent":
+        blocked = [[744, 252], [842, 252], [842, 539], [744, 539]]
+    ex = Exclusion(polygon=blocked, radius=3, evidence="Possible private passage.")
+    plan = Atlas(roads=[polygon(MAIN)], exclusions=[ex], unresolved=[]).expand().to_plan()
+    if case == "ambiguous":
+        plan.exclusions.append(ex)
+    area = np.zeros((300, 400), np.uint8)
+    _fill(area, [v[:2] for v in BRANCH], 1)
+    paint = np.zeros_like(area)
+    if case == "paint":
+        paint[74:104, 192:204] = 1
+    window = [0, 258 if case == "elsewhere" else 0, 1600, 1200]
+    if case == "matched":
+        _reconcile(plan, area, paint, window)
+        assert not plan.exclusions
+    else:
+        with pytest.raises(ValueError):
+            _reconcile(plan, area, paint, window)
+        assert plan.exclusions
