@@ -231,3 +231,73 @@ def test_empty_reference_and_inclusive_sheet_coordinates():
     a["polygon"][0][1] += 1
     with pytest.raises(ValueError, match="Invalid reference polygon"):
         support(gt, [a])
+
+
+def test_observation_memory_triples_preserve_the_controls_and_reconcile_their_costs():
+    from streetops.store import A08_SURVEY_WORKFLOW
+
+    root = Path(__file__).resolve().parents[1]
+    reports = root / "evaluation/reports"
+    data = json.loads((reports / "sol-a09.json").read_bytes())
+    prior = {}
+    for name, checksum in data["previous_reports_sha256"].items():
+        assert digest(reports / name) == checksum
+        baseline = json.loads((reports / name).read_bytes())
+        assert data["settings"] == dict(baseline["settings"], memory="facts")
+        prior.update({p["case"]: p for p in baseline["pairs"]})
+    versions = json.loads((root / "evaluation/versions.json").read_bytes())
+    (current,) = [v["source_only"] for v in versions if v["name"] == "A09"]
+    assert all(data[k] == v for k, v in current.items())
+    assert data["reference_sha256"] == V1_SHA256
+    assert data["grader_sha256"] == digest(root / "scripts/grade_exits.py")
+    assert data["baseline_workflow"] == A071_SURVEY_WORKFLOW
+    assert data["previous_workflow"] == A08_SURVEY_WORKFLOW
+    rows = data["triples"]
+    assert len(rows) == len(prior) == len({r["case"] for r in rows}) == 10
+    for row in rows:
+        control = prior[row["case"]]
+        assert row["shared_survey"] and row["excerpts"] <= row["anchors"]
+        for key in ("matched_request_views", "anchors", "scope"):
+            assert row[key] == control[key]
+        for new, old in [("before", "before"), ("middle", "after")]:
+            assert row[new]["calls"] == control[old]["calls"]
+            for k, v in control[old]["quality"]["supported"].items():
+                assert row[new]["quality"][k] == v
+        draft = row["after"]
+        assert draft["complete"] and draft["survey_lookup"] and not draft["cached"]
+        assert all(c["step"].startswith("sheet.") for c in draft["calls"])
+        price = sum(2 * c["tokens_in"] + 10 * c["tokens_out"] for c in draft["calls"]) / 1e6
+        assert draft["measured_usd"] == pytest.approx(price)
+        assert draft["fresh_usd"] == pytest.approx(row["before"]["calls"][0]["usd"] + price)
+        assert draft["fresh_s"] == pytest.approx(
+            row["before"]["survey_stage_s"] + draft["other_stages_s"]
+        )
+        for pair in ("before_after", "middle_after", "before_middle"):
+            src, dst = pair.split("_")
+            for sign in ("missed", "extra"):
+                delta = row["changes"][pair][sign]
+                assert delta["persistent"] + delta["recovered"] == row[src]["quality"][sign]
+                assert delta["persistent"] + delta["new"] == row[dst]["quality"][sign]
+                if dst == "after":
+                    assert row["changes"]["both"][sign]["new"] <= delta["new"]
+    for side, group in data["aggregate"].items():
+        positive = [r[side]["quality"] for r in rows if r[side]["quality"]["reviewed"]]
+        assert len(positive) == group["nonempty"] == 9
+        for key, value in group["quality"]["supported"].items():
+            assert value == pytest.approx(mean(q[key] for q in positive))
+        assert group["passed"] == sum(r[side]["covered_90"] for r in rows)
+        counts = data["selection_check"][side]
+        for k, v in counts.items():
+            assert v == sum(r[side]["selection_check"][k] for r in rows)
+        assert counts["drawn"] == data["geometry"][side]["polygons"]
+        assert 0 <= counts["gt_coverage_lt_10pct"] <= counts["gt_coverage_lt_50pct"]
+        assert counts["gt_coverage_lt_50pct"] + group["passed"] <= group["road_polygons"]
+        assert 0 <= counts["trace_precision_lt_10pct"] <= counts["trace_precision_lt_50pct"]
+        assert counts["trace_precision_lt_50pct"] <= counts["drawn"]
+        for k, v in group["fixed"].items():
+            assert v == sum(r[side]["fixed"][k] for r in rows)
+        assert group["time_mean"] == pytest.approx(mean(r[side]["fresh_s"] for r in rows))
+        assert group["spending"]["equivalent_usd"] == pytest.approx(
+            sum(r[side]["fresh_usd"] for r in rows)
+        )
+    assert data["incremental_usd"] == pytest.approx(sum(r["after"]["measured_usd"] for r in rows))

@@ -19,7 +19,26 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports → Street checks** shows A05. Archive keeps the earlier note comparison and the New York pilot. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## A08 · What should the tracer remember?
+## A09 · Do short survey excerpts help?
+
+The tracer receives locations with short observations such as a printed street name, width or nearby wall. A local filter drops tentative labels, questions and drawing instructions where it can. The tracer checks each clue against the scan. The excerpts can still contain judgments.
+
+All ten new drawings used the same surveys, ordered views, model and tools as the earlier runs. Only the memory format and its reading instructions changed. We sealed all ten drafts before loading the reference masks, then scored the three versions with the same [exit-aware grader](agent/scripts/grade_exits.py).
+
+| Survey passed to tracer | F1 at 15 px | Missed | Extra | Road segments ≥90% | First ten, USD | Mean time |
+|---|---:|---:|---:|---:|---:|---:|
+| A07.1 · Full notes | 97.06% | 4.33% | 1.45% | 100/125 | 1.737 | 108.9 s |
+| A08 · Coordinates | 97.15% | 4.16% | 1.44% | 110/125 | 1.846 | 126.1 s |
+| A09 · Coordinates and excerpts | 96.85% | 4.08% | 2.13% | 105/125 | 1.778 | 113.0 s |
+
+A09 gained three qualifying segments and lost eight against A08. F1 rose on five of nine street sheets, but a severe polygon failure pulled down the mean. A09 cleared all 262 fixed building checks. A separate exploratory review found new spill inside buildings in two areas. The feature stays opt-in.
+
+All three correctly left the empty control blank. Cost and time include it. A09 cost $1.564 with survey reuse. First-run estimates for A08 and A09 add the original survey cost and replace lookup time with measured survey time. Each version drew each sheet once.
+
+[Method, diagnostics and limitations](agent/evaluation/survey-observations.md) · [Anonymous paired results](agent/evaluation/reports/sol-a09.json) · [Configuration](agent/docs/operations.md)
+
+<details>
+<summary>A08 · What should the tracer remember?</summary>
 
 The survey now has an optional spatial handoff. Each location points to an existing high-resolution view. The tracer checks the printed lines without seeing the survey's street or obstacle verdict. The default stays unchanged.
 
@@ -38,6 +57,8 @@ On the remaining seven, both agents correctly left one negative control empty. T
 The seven new drawings cost **$1.092** with survey reuse. The table estimates A08 first-run cost and time by replacing the lookup with the original survey. Quality averages exclude empty sheets and omit only documented terminal extensions. Cost and time include every sheet. One drawing per arm and several sheets from one city limit the conclusions.
 
 [Evaluation and limitations](agent/evaluation/evidence-memory.md) · [Seven follow-up pairs](agent/evaluation/reports/sol-a08-complement.json) · [Initial three](agent/evaluation/reports/sol-a08.json) · [Reference-only exit grader](agent/scripts/grade_exits.py)
+
+</details>
 
 <details>
 <summary>A07.1 · What can a second run skip?</summary>

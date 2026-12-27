@@ -27,13 +27,24 @@ uv sync --frozen --python 3.12
 
 普通 Initial 不超过 12 块，正常生成两次。大图和 MAX 分阶段读取。默认保留[双实线规则](streetops/policy/streets.txt)。与 GT v1 对齐的[证据规则](streetops/policy/evidence.txt)允许连接有充分依据的短缺口和高架桥面。两套规则可独立于记忆策略选择。没有城市专用修补。
 
-## A08 · Evidence Memory
+## A09 · 把能回到原图核对的线索交给绘图模型
+
+`STREETOPS_MEMORY=facts` 在坐标旁附上街名、宽度或邻近墙线等短摘录，去掉勘察分类和裁图问题。模型仍须回看印刷线。摘录中的判断可能过滤不尽。
+
+原随机十图全部重新在线绘制。对比 A08，九张有街图中五张 F1 提高，平均 F1 从 97.15% 降至 96.85%。路段覆盖新达标 3 段，跌出 8 段。固定建筑框零命中，补查仍发现两处新增越墙。复用勘察实付 $1.564。估算首次处理十图 $1.778，平均每图 113 秒。A09 保留为可选方案。
+
+[三版对照与局限](evaluation/survey-observations.md) · [匿名实测数据](evaluation/reports/sol-a09.json) · [配置和回退](docs/operations.md#用同图记忆做可回退的验证)
+
+<details>
+<summary>A08 · Evidence Memory</summary>
 
 勘察可以指出去哪里看，绘图时再根据地图上的线决定那里是否属于街道。把 `STREETOPS_MEMORY` 从 `lean` 改成 `evidence` 就能测试。默认行为保持不变。
 
 原随机十图里，三张已知难例的容差 F1 从 96.85% 提高到 98.37%。在[其余七张配对复测](evaluation/reports/sol-a08-complement.json)中，两版都正确留空一张，六张有街图的平均 F1 从 97.17% 降到 96.54%。路段覆盖达标从 68/85 增到 73/85，新增达标集中在一张图，该图也新增了建筑侵入。七张首次费用从 $1.184 增至约 $1.240，平均耗时从 102.8 增至约 118.0 秒。A08 保留为可选方案。
 
 [评估方法和局限](evaluation/evidence-memory.md) · [实测与估算明细](evaluation/reports/sol-a08.json) · [配置和回退](docs/operations.md#用同图记忆做可回退的验证)
+
+</details>
 
 <details>
 <summary>A07.1 · 把同图复用和新图成本分开看</summary>
