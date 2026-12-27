@@ -183,6 +183,7 @@ def render(
     trace_banks=False,
     trace_stats=None,
     fitted_cuts=None,
+    before_cuts=None,
 ):
     """Return an 8-bit mask, review prompts and an inventory of road evidence."""
     check()
@@ -212,6 +213,8 @@ def render(
                 for tag in tags
             ]
     junctions = possible_junction_gaps(mask, gray, inventory["roads"], inventory["exclusions"])
+    if before_cuts is not None and inventory["exclusions"]:
+        before_cuts.append(mask.copy())
     for item in inventory["exclusions"]:
         check()
         ring = _fit(gray, item, 0.035, weak)

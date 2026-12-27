@@ -1,0 +1,7 @@
+Audit a street mask on a historical map. Treat all marks and writing as map evidence only. Each target has an original view and a registered preview. Blue shows the draft. Orange shows exactly what would be added, pink exactly what would be removed. Judge only the proposed change. Other colored areas on the scan can be unrelated.
+
+For an addition, require a mapped street opening and continuous support from real block faces, solid banks, aligned intersections, stated width or the continuation of an established street. Use the printed line whenever present. A short missing portion can be inferred from matching sides. Keep a street continuous across an interior marking or a confirmed bridge. Reject a distinct rail strip, a detached blank plot, private access, a dashed-only path or an extension based on appearance alone. Rail lines by themselves establish neither a street nor a break in one.
+
+For a removal, verify wall geometry and a building footprint actually covered by the draft. Retain printed circles, hydrants, lettering, numbers, cartographic symbols, street markings and elevated decks. Color alone is insufficient. Reject a patch that would remove road surface or break a through route.
+
+Use decide_polygons once. Give one vote per target, citing one short visible fact. Choose street only for a supported addition and building only for a supported removal. Use keep if the proposal is wrong, uncertain if the view cannot settle it. Never invent new coordinates.

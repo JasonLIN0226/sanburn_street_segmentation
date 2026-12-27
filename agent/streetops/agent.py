@@ -9,7 +9,15 @@ from opentelemetry import trace
 from PIL import Image
 from pydantic import ValidationError
 
-from .config import GUARDS, LEAN_MODES, MEMORY_MODES, POLYGON_GUARDS, ROOT, STREET_POLICIES
+from .config import (
+    GUARDS,
+    LEAN_MODES,
+    MEMORY_MODES,
+    POLYGON_GUARDS,
+    REVIEW_GUARDS,
+    ROOT,
+    STREET_POLICIES,
+)
 from .contracts import (
     Batch,
     Details,
@@ -548,6 +556,7 @@ class VisionAgent:
             ):
                 trace_stats = {}
                 cuts = [] if route == "compact" and self.guard in POLYGON_GUARDS else None
+                before = [] if cuts is not None and self.guard in REVIEW_GUARDS else None
                 mask, alerts, roads = render(
                     self.source,
                     inv,
@@ -555,6 +564,7 @@ class VisionAgent:
                     trace_banks=True,
                     trace_stats=trace_stats,
                     fitted_cuts=cuts,
+                    before_cuts=before,
                 )
             if route == "compact" and self.guard in (
                 "frontage",
@@ -606,8 +616,20 @@ class VisionAgent:
                 from .stencil import repair
 
                 phase = time.monotonic()
-                mask, edits = repair(self.source, mask, inv, cuts, self.check)
-                self.log("repair", dict(seconds=round(time.monotonic() - phase, 4), edits=edits))
+                decisions = []
+                if before is not None:
+                    from .adjudicate import inspect
+
+                    mask, edits, decisions = inspect(self, mask, inv, cuts, before, candidates)
+                    before.clear()
+                else:
+                    mask, edits = repair(self.source, mask, inv, cuts, self.check)
+                self.log(
+                    "repair",
+                    dict(
+                        seconds=round(time.monotonic() - phase, 4), edits=edits, decisions=decisions
+                    ),
+                )
                 for e in edits:
                     if e["outcome"] == "applied":
                         alerts.append(

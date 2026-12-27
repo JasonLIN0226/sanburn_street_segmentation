@@ -89,7 +89,7 @@ def _commit(mask, edit, exclusions, decks, limit):
     return "applied", count
 
 
-def apply(mask, edits, roads, exclusions, check=lambda: None):
+def apply(mask, edits, roads, exclusions, check=lambda: None, *, overrides=None):
     """Apply a bounded transaction to a copy. A rejected polygon changes no pixels."""
     if mask.ndim != 2 or mask.dtype != np.uint8:
         raise ValueError("Expected a native byte mask")
@@ -108,11 +108,23 @@ def apply(mask, edits, roads, exclusions, check=lambda: None):
         )
     ]
     log = []
-    for edit in sorted(edits, key=lambda e: e.action == "remove"):
+    for i, edit in sorted(enumerate(edits), key=lambda pair: pair[1].action == "remove"):
         check()
-        state, count = _commit(out, edit, exclusions, decks, remaining)
+        permitted = (overrides or {}).get(i)
+        active = exclusions
+        if permitted is not None:
+            if (
+                not 0 <= permitted < len(exclusions)
+                or edit.action != "add"
+                or edit.evidence not in {"cross_cut", "approach"}
+            ):
+                raise ValueError("Bad scope for exclusion review")
+            active = [ring for j, ring in enumerate(exclusions) if j != permitted]
+        state, count = _commit(out, edit, active, decks, remaining)
         remaining -= count
         log.append(dict(**asdict(edit), outcome=state, pixels=count))
+        if permitted is not None:
+            log[-1]["reviewed_exclusion"] = permitted
     return out, log
 
 
