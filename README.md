@@ -19,6 +19,14 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports → Street checks** shows A05. Archive keeps the earlier note comparison and the New York pilot. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
+## Handling interruptions and complex junctions
+
+A28 shares a queue, provider cooldown and live capacity across workers on one machine. Tasks rotate across operators. Uncertain charges wait for reconciliation. Skipped optional reviews require acknowledgement. In a four-process drill with a simulated provider, 24 jobs produced 24 distinct drafts under a shared two-slot limit.
+
+A29.3 can shorten a proposed street at a printed wall, protect a narrow branch and check each junction entrance. A proposed end without independent evidence stays visible to the reviewer without entering the mask. This option is off by default. On three selected development scans, mean interior F1 moved from 98.020% to 98.867%. One recovered street drove the gain. Mean excess coverage also increased slightly. On the 13 regression sheets where every required review was available, mean interior F1 stayed near 99.18%. The same 13 of 14 difficult building windows still showed overlap. Drafts with a skipped review are counted separately.
+
+[Enable local reconstruction](agent/docs/operations.md#启用局部重构) · [Fault drills and 37 archived scans](agent/evaluation/reliability.md) · [Aggregate results](agent/evaluation/reports/sol-a28-a29.json)
+
 ## Can the tool recover the full footprint of a missing street?
 
 A17 checked the provisional street network against close-ups. One improved sheet explained the entire 0.229 percentage point interior F1 gain over A14 across 14 regression sheets. A25 lets the model trace closed footprints using both views. A27 keeps A17, follows each side of a road and asks the model to vote on proposed extensions and wall cuts by ID. Both routes check edits locally and require human sign-off.

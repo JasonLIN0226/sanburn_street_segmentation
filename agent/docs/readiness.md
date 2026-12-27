@@ -32,11 +32,15 @@ flowchart LR
 | 一次成功是否稳定 | [Anthropic 的评估实践](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)区分单次尝试、重复成功和真实结果 | 版本指纹、配对的原图输入与签名、统一的离线计分口径 | 新批次分城市留出，高风险类型重复独立生成。报告同图多次均达标的比例，避免从缓存重放推断稳定性 |
 | 谁对最终结果负责 | [Intercom Fin 的自动化率](https://www.intercom.com/help/en/articles/13533623-fin-ai-agent-automation-rate)把成果放在全量会话中衡量，并关注人工接管 | [现有指标](../streetops/metrics.py)记录首稿签收、修订比例、已记录活跃工时和每张签收稿的 API 成本 | 制图必须人工签收。把无需改动的签收率、全量交付率与漏检率一起看，抽样复核已签收图 |
 | 怎么知道上线后退步 | [Amazon Bedrock AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations-types.html)分开处理离线比较与按比例抽样的线上评分 | 本地事件、OpenTelemetry、队列指标和离线报告。可查到单次调用和费用 | 按街区复杂度分层抽样，同步保留随机样本。建立告警责任人、版本灰度、暂停和回滚演练 |
-| 下游慢了或失联怎么办 | [Google Cloud 可靠性指南](https://docs.cloud.google.com/architecture/framework/perspectives/agentic-ai/reliability)要求测试依赖失效和降级路径 | [持久租约、预占和费用核对](../streetops/store.py)。[分进程冒烟测试](../scripts/smoke_split.py)验证并发重复提交、权限和审批前禁止导出 | 用实际负载定吞吐、P95、队列等待和故障恢复目标。测试进程被杀、节点丢失、备份恢复和经授权的多用户隔离 |
+| 下游慢了或失联怎么办 | [Google Cloud 可靠性指南](https://docs.cloud.google.com/architecture/framework/perspectives/agentic-ai/reliability)要求测试依赖失效和降级路径 | [共享限流、租约和账务隔离](../streetops/scheduling.py)。[多进程测试](../tests/test_worker_pool.py)验证并发和回执前后崩溃 | 用实际负载定吞吐、P95、队列等待和故障恢复目标。验证整机故障、异机恢复和经授权的多用户隔离 |
 
 这些是工程对照。项目使用自有 Python 编排、SQLite 和本地文件，表中引用的云服务并未接入。发布时遵循[运行手册](operations.md)中的网络、数据和权限边界。
 
 ## 这次实际演练了什么
+
+[A28–A29.3 验证记录](../evaluation/reliability.md)覆盖单机四进程竞争、回执前后进程中断、限流恢复、数据库升级副本和受约束的局部重构。默认在线额度、模型和已提交任务保持原配置。几何变化要在新任务显式启用。真实队列长期服务指标、跨主机容灾、多人审核工时和独立盲测仍待验证。
+
+### 历史基线
 
 [A27 的离线故障演练](../evaluation/reports/sol-a23-a27.json)使用一份真实开发任务的副本。测试库的预算和任务额度均为零，子进程禁用网络。先装入同图、同操作者、请求签名匹配的四条已结算记录。首个进程在候选裁决后、首稿提交前退出。只在副本中加速租约过期，再由新进程领取。
 

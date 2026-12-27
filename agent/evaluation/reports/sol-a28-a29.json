@@ -1,0 +1,903 @@
+{
+  "candidate_reach": {
+    "dev": {
+      "A27": {
+        "baseline_missed_weight": 1437612.45,
+        "blocked": 2,
+        "candidate_reach": 0.038918195,
+        "eligible": 7,
+        "extra_weight": 57896.66,
+        "reachable_weight": 55949.28
+      },
+      "A29.3": {
+        "baseline_missed_weight": 1437612.45,
+        "blocked": 7,
+        "candidate_reach": 0.198444902,
+        "eligible": 2,
+        "extra_weight": 5420.66,
+        "reachable_weight": 285286.86
+      },
+      "n": 10
+    },
+    "regression": {
+      "A27": {
+        "baseline_missed_weight": 783290.41,
+        "blocked": 0,
+        "candidate_reach": 5.007e-06,
+        "eligible": 4,
+        "extra_weight": 629438.85,
+        "reachable_weight": 3.92
+      },
+      "A29.3": {
+        "baseline_missed_weight": 783290.41,
+        "blocked": 4,
+        "candidate_reach": 0.0,
+        "eligible": 0,
+        "extra_weight": 0.0,
+        "reachable_weight": 0.0
+      },
+      "n": 14
+    }
+  },
+  "cold_start_patch": {
+    "copy_migration_equal": true,
+    "kinds": {
+      "fresh-review": 3,
+      "geometry-veto": 1,
+      "matched-review": 1,
+      "no-vote": 1,
+      "withheld-review": 1
+    },
+    "local_suite": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 1290
+    },
+    "matched": 7,
+    "packaged_mask_bitwise": true,
+    "workflow": "3f574ad8c8c181fee77919923468ffb8c98ad00089b7e54b2002511903211bef"
+  },
+  "complete": {
+    "all_with_probes": {
+      "A27": {
+        "building_hits": 4,
+        "buildings": 909,
+        "covered": 222,
+        "empty_no_f1": 1,
+        "extra": 0.009231785,
+        "f1": 0.990475728,
+        "hard_clear": 4,
+        "hard_hits": 13,
+        "hard_n": 17,
+        "iou": 0.967962285,
+        "miss": 0.00959283,
+        "n": 30,
+        "nonstreet": 16,
+        "nonstreet_hits": 0,
+        "review_s": 33.1924,
+        "review_usd": 0.061472,
+        "roads": 237,
+        "severe": 8,
+        "streets": 257,
+        "streets_passed": 253,
+        "with_f1": 18,
+        "with_probes": 30
+      },
+      "A29.3": {
+        "building_hits": 4,
+        "buildings": 909,
+        "covered": 223,
+        "empty_no_f1": 1,
+        "extra": 0.009287161,
+        "f1": 0.991884125,
+        "hard_clear": 4,
+        "hard_hits": 13,
+        "hard_n": 17,
+        "iou": 0.970670256,
+        "miss": 0.006797275,
+        "n": 30,
+        "nonstreet": 16,
+        "nonstreet_hits": 0,
+        "review_s": 26.0599,
+        "review_usd": 0.05178,
+        "roads": 237,
+        "severe": 8,
+        "streets": 257,
+        "streets_passed": 253,
+        "with_f1": 18,
+        "with_probes": 30
+      },
+      "f1_delta": {
+        "better": 3,
+        "mean_pp": 0.14084,
+        "unchanged": 12,
+        "worse": 3
+      },
+      "fixed_buildings": 0,
+      "fixed_hard": 0,
+      "gained_road": 1,
+      "kinds": {
+        "fresh-review": 3,
+        "geometry-veto": 3,
+        "matched-review": 3,
+        "no-vote": 21
+      },
+      "masks_changed": 10,
+      "n": 30,
+      "new_buildings": 0,
+      "new_hard": 0,
+      "new_misses": 0,
+      "new_weak": 0,
+      "pixel_equal": 20,
+      "recovered": 0
+    },
+    "legacy_no_score": {
+      "A27": {
+        "empty_no_f1": 0,
+        "n": 1,
+        "review_s": 0.0,
+        "review_usd": 0.0,
+        "with_f1": 0,
+        "with_probes": 0
+      },
+      "A29.3": {
+        "empty_no_f1": 0,
+        "n": 1,
+        "review_s": 0,
+        "review_usd": 0,
+        "with_f1": 0,
+        "with_probes": 0
+      },
+      "kinds": {
+        "no-vote": 1
+      },
+      "masks_changed": 0,
+      "n": 1,
+      "pixel_equal": 1
+    },
+    "spot_only": {
+      "A27": {
+        "building_hits": 2,
+        "buildings": 379,
+        "empty_no_f1": 0,
+        "n": 11,
+        "nonstreet": 16,
+        "nonstreet_hits": 0,
+        "review_s": 5.1643,
+        "review_usd": 0.013582,
+        "streets": 104,
+        "streets_passed": 101,
+        "with_f1": 0,
+        "with_probes": 11
+      },
+      "A29.3": {
+        "building_hits": 2,
+        "buildings": 379,
+        "empty_no_f1": 0,
+        "n": 11,
+        "nonstreet": 16,
+        "nonstreet_hits": 0,
+        "review_s": 5.1643,
+        "review_usd": 0.013582,
+        "streets": 104,
+        "streets_passed": 101,
+        "with_f1": 0,
+        "with_probes": 11
+      },
+      "fixed_buildings": 0,
+      "kinds": {
+        "matched-review": 1,
+        "no-vote": 10
+      },
+      "masks_changed": 2,
+      "n": 11,
+      "new_buildings": 0,
+      "new_misses": 0,
+      "pixel_equal": 9,
+      "recovered": 0
+    },
+    "v1_development": {
+      "A27": {
+        "building_hits": 0,
+        "buildings": 153,
+        "covered": 48,
+        "empty_no_f1": 1,
+        "extra": 0.006458672,
+        "f1": 0.986919039,
+        "hard_clear": 3,
+        "hard_hits": 0,
+        "hard_n": 3,
+        "iou": 0.959414308,
+        "miss": 0.019352417,
+        "n": 6,
+        "nonstreet": 0,
+        "nonstreet_hits": 0,
+        "review_s": 12.312,
+        "review_usd": 0.022704,
+        "roads": 51,
+        "severe": 0,
+        "streets": 45,
+        "streets_passed": 45,
+        "with_f1": 5,
+        "with_probes": 6
+      },
+      "A29.3": {
+        "building_hits": 0,
+        "buildings": 153,
+        "covered": 49,
+        "empty_no_f1": 1,
+        "extra": 0.006639787,
+        "f1": 0.99199827,
+        "hard_clear": 3,
+        "hard_hits": 0,
+        "hard_n": 3,
+        "iou": 0.969117836,
+        "miss": 0.009288417,
+        "n": 6,
+        "nonstreet": 0,
+        "nonstreet_hits": 0,
+        "review_s": 13.2447,
+        "review_usd": 0.027872,
+        "roads": 51,
+        "severe": 0,
+        "streets": 45,
+        "streets_passed": 45,
+        "with_f1": 5,
+        "with_probes": 6
+      },
+      "f1_delta": {
+        "better": 1,
+        "mean_pp": 0.507923,
+        "unchanged": 3,
+        "worse": 1
+      },
+      "fixed_buildings": 0,
+      "fixed_hard": 0,
+      "gained_road": 1,
+      "kinds": {
+        "fresh-review": 3,
+        "no-vote": 3
+      },
+      "masks_changed": 2,
+      "n": 6,
+      "new_buildings": 0,
+      "new_hard": 0,
+      "new_misses": 0,
+      "new_weak": 0,
+      "pixel_equal": 4,
+      "recovered": 0
+    },
+    "v1_regression": {
+      "A27": {
+        "building_hits": 2,
+        "buildings": 377,
+        "covered": 174,
+        "empty_no_f1": 0,
+        "extra": 0.010298367,
+        "f1": 0.991843685,
+        "hard_clear": 1,
+        "hard_hits": 13,
+        "hard_n": 14,
+        "iou": 0.971249969,
+        "miss": 0.005839143,
+        "n": 13,
+        "nonstreet": 0,
+        "nonstreet_hits": 0,
+        "review_s": 15.7161,
+        "review_usd": 0.025186,
+        "roads": 186,
+        "severe": 8,
+        "streets": 108,
+        "streets_passed": 107,
+        "with_f1": 13,
+        "with_probes": 13
+      },
+      "A29.3": {
+        "building_hits": 2,
+        "buildings": 377,
+        "covered": 174,
+        "empty_no_f1": 0,
+        "extra": 0.010305382,
+        "f1": 0.991840223,
+        "hard_clear": 1,
+        "hard_hits": 13,
+        "hard_n": 14,
+        "iou": 0.971267341,
+        "miss": 0.005839143,
+        "n": 13,
+        "nonstreet": 0,
+        "nonstreet_hits": 0,
+        "review_s": 7.6509,
+        "review_usd": 0.010326,
+        "roads": 186,
+        "severe": 8,
+        "streets": 108,
+        "streets_passed": 107,
+        "with_f1": 13,
+        "with_probes": 13
+      },
+      "difficult_window_history": {
+        "checked": 14,
+        "hit": 13,
+        "hits_per_sheet_sorted": [
+          3,
+          10
+        ],
+        "overlap_by_version": {
+          "A14": 13,
+          "A17": 13,
+          "A27": 13,
+          "A29.3": 13,
+          "GT v1": 0
+        }
+      },
+      "f1_delta": {
+        "better": 2,
+        "mean_pp": -0.000346,
+        "unchanged": 9,
+        "worse": 2
+      },
+      "fixed_buildings": 0,
+      "fixed_hard": 0,
+      "gained_road": 0,
+      "kinds": {
+        "geometry-veto": 3,
+        "matched-review": 2,
+        "no-vote": 8
+      },
+      "masks_changed": 6,
+      "n": 13,
+      "new_buildings": 0,
+      "new_hard": 0,
+      "new_misses": 0,
+      "new_weak": 0,
+      "pixel_equal": 7,
+      "recovered": 0
+    }
+  },
+  "description": "Controlled single-host reliability and bounded local geometry evaluation. Development diagnostics only. Held drafts are separate.",
+  "effort": "medium",
+  "generated": {
+    "rotated": {
+      "by_scenario": {
+        "T": {
+          "allowed": 128,
+          "expected_allow": 128
+        },
+        "close_loop": {
+          "allowed": 128,
+          "expected_allow": 128
+        },
+        "detached": {
+          "detached": 128,
+          "expected_block": 128
+        },
+        "extension": {
+          "allowed": 128,
+          "expected_allow": 128
+        },
+        "frontage": {
+          "allowed": 128,
+          "expected_allow": 128
+        },
+        "gap": {
+          "allowed": 128,
+          "expected_allow": 128
+        },
+        "intersection_corner": {
+          "allowed": 128,
+          "expected_allow": 128
+        },
+        "junction_pair": {
+          "allowed": 128,
+          "expected_allow": 128
+        },
+        "narrow_cut": {
+          "expected_block": 128,
+          "pinch": 128
+        },
+        "narrow_join": {
+          "expected_block": 128,
+          "pinch": 128
+        },
+        "open_loop": {
+          "expected_block": 128,
+          "loop": 128
+        },
+        "side_join": {
+          "expected_block": 128,
+          "side_join": 128
+        },
+        "split_cross": {
+          "break": 128,
+          "expected_block": 128
+        },
+        "unplanned_join": {
+          "expected_block": 128,
+          "side_join": 128
+        }
+      },
+      "repetitions": 128,
+      "results": {
+        "baseline": {
+          "safe": 896,
+          "safe_allowed": 896,
+          "unsafe": 896,
+          "unsafe_allowed": 640
+        },
+        "guarded": {
+          "safe": 896,
+          "safe_allowed": 896,
+          "unsafe": 896,
+          "unsafe_allowed": 0
+        }
+      },
+      "seed": 290028
+    },
+    "scans": {
+      "by_scenario": {
+        "central_block": {
+          "accepted_hits": 0,
+          "examples": 32,
+          "fitted_hits": 0,
+          "through": 0,
+          "unfitted_hits": 32,
+          "usable": 32
+        },
+        "clear": {
+          "accepted_hits": 0,
+          "examples": 32,
+          "fitted_hits": 0,
+          "through": 32,
+          "unfitted_hits": 0,
+          "usable": 32
+        },
+        "coloured_front": {
+          "accepted_hits": 0,
+          "examples": 32,
+          "fitted_hits": 0,
+          "through": 32,
+          "unfitted_hits": 32,
+          "usable": 32
+        },
+        "faded_front": {
+          "accepted_hits": 0,
+          "examples": 32,
+          "fitted_hits": 0,
+          "through": 32,
+          "unfitted_hits": 32,
+          "usable": 32
+        },
+        "ink_only": {
+          "accepted_hits": 0,
+          "examples": 32,
+          "fitted_hits": 0,
+          "through": 32,
+          "unfitted_hits": 0,
+          "usable": 32
+        }
+      },
+      "repetitions": 32,
+      "seed": 290029
+    },
+    "shoulders": {
+      "repetitions": 256,
+      "results": {
+        "neck_held": 256,
+        "neck_pinch": 256,
+        "neck_total": 256,
+        "shoulder_ok": 11,
+        "shoulder_pinch": 245,
+        "shoulder_recovered": 245,
+        "shoulder_total": 256
+      },
+      "seed": 290031
+    }
+  },
+  "guard": "reconstruct",
+  "model": "gpt-6.2-sol",
+  "offline": {
+    "audit": {
+      "accepted_shorter_cuts": 4,
+      "baseline_config_preserved": 37,
+      "frozen_optional_review": 6,
+      "held_outline_alerts": 1,
+      "labelme_bitwise_and_export_fence": 37,
+      "matched_prior_to_optional_step": 37,
+      "prior_steps": 107,
+      "reconstructed_end_review_crops": 3,
+      "same_all_requests_vs_29_2": 37,
+      "unchanged_pre_vs_29_2": 34,
+      "unchanged_vs_29_2": 34
+    },
+    "fresh_inference_requests_during_replay": 0,
+    "n": 37,
+    "outcome": {
+      "fresh-review": 3,
+      "geometry-veto": 3,
+      "matched-review": 3,
+      "no-vote": 22,
+      "withheld-review": 6
+    },
+    "worker_s": {
+      "mean": 27.3667,
+      "median": 28.3312,
+      "p95": 38.8681
+    }
+  },
+  "optional_unavailable": {
+    "all": {
+      "A27": {
+        "building_hits": 1,
+        "buildings": 140,
+        "covered": 84,
+        "empty_no_f1": 0,
+        "extra": 0.013111576,
+        "f1": 0.985307362,
+        "hard_clear": 9,
+        "hard_hits": 4,
+        "hard_n": 13,
+        "iou": 0.949377676,
+        "miss": 0.01619932,
+        "n": 6,
+        "nonstreet": 0,
+        "nonstreet_hits": 0,
+        "review_s": 22.3053,
+        "review_usd": 0.052186,
+        "roads": 96,
+        "severe": 2,
+        "streets": 48,
+        "streets_passed": 48,
+        "with_f1": 5,
+        "with_probes": 5
+      },
+      "A29.3": {
+        "building_hits": 1,
+        "buildings": 140,
+        "covered": 84,
+        "empty_no_f1": 0,
+        "extra": 0.013160901,
+        "f1": 0.984885714,
+        "hard_clear": 9,
+        "hard_hits": 4,
+        "hard_n": 13,
+        "iou": 0.949022762,
+        "miss": 0.016980913,
+        "n": 6,
+        "nonstreet": 0,
+        "nonstreet_hits": 0,
+        "roads": 96,
+        "severe": 2,
+        "streets": 48,
+        "streets_passed": 48,
+        "with_f1": 5,
+        "with_probes": 5
+      },
+      "f1_delta": {
+        "better": 1,
+        "mean_pp": -0.042165,
+        "unchanged": 0,
+        "worse": 4
+      },
+      "fixed_buildings": 0,
+      "fixed_hard": 0,
+      "gained_road": 0,
+      "kinds": {
+        "withheld-review": 6
+      },
+      "masks_changed": 5,
+      "n": 6,
+      "new_buildings": 0,
+      "new_hard": 0,
+      "new_misses": 0,
+      "new_weak": 0,
+      "pixel_equal": 1,
+      "recovered": 0
+    },
+    "v1_development": {
+      "A27": {
+        "building_hits": 0,
+        "buildings": 109,
+        "covered": 64,
+        "empty_no_f1": 0,
+        "extra": 0.013070776,
+        "f1": 0.983822338,
+        "hard_clear": 9,
+        "hard_hits": 1,
+        "hard_n": 10,
+        "iou": 0.94749178,
+        "miss": 0.019201986,
+        "n": 4,
+        "nonstreet": 0,
+        "nonstreet_hits": 0,
+        "review_s": 16.4572,
+        "review_usd": 0.037734,
+        "roads": 74,
+        "severe": 2,
+        "streets": 37,
+        "streets_passed": 37,
+        "with_f1": 4,
+        "with_probes": 4
+      },
+      "A29.3": {
+        "building_hits": 0,
+        "buildings": 109,
+        "covered": 64,
+        "empty_no_f1": 0,
+        "extra": 0.013128707,
+        "f1": 0.983297157,
+        "hard_clear": 9,
+        "hard_hits": 1,
+        "hard_n": 10,
+        "iou": 0.947045771,
+        "miss": 0.020178976,
+        "n": 4,
+        "nonstreet": 0,
+        "nonstreet_hits": 0,
+        "roads": 74,
+        "severe": 2,
+        "streets": 37,
+        "streets_passed": 37,
+        "with_f1": 4,
+        "with_probes": 4
+      },
+      "f1_delta": {
+        "better": 1,
+        "mean_pp": -0.052518,
+        "unchanged": 0,
+        "worse": 3
+      },
+      "fixed_buildings": 0,
+      "fixed_hard": 0,
+      "gained_road": 0,
+      "kinds": {
+        "withheld-review": 4
+      },
+      "masks_changed": 4,
+      "n": 4,
+      "new_buildings": 0,
+      "new_hard": 0,
+      "new_misses": 0,
+      "new_weak": 0,
+      "pixel_equal": 0,
+      "recovered": 0
+    },
+    "v1_regression": {
+      "A27": {
+        "building_hits": 1,
+        "buildings": 31,
+        "covered": 20,
+        "empty_no_f1": 0,
+        "extra": 0.013274778,
+        "f1": 0.991247461,
+        "hard_clear": 0,
+        "hard_hits": 3,
+        "hard_n": 3,
+        "iou": 0.956921259,
+        "miss": 0.004188658,
+        "n": 1,
+        "nonstreet": 0,
+        "nonstreet_hits": 0,
+        "review_s": 3.2309,
+        "review_usd": 0.00887,
+        "roads": 22,
+        "severe": 0,
+        "streets": 11,
+        "streets_passed": 11,
+        "with_f1": 1,
+        "with_probes": 1
+      },
+      "A29.3": {
+        "building_hits": 1,
+        "buildings": 31,
+        "covered": 20,
+        "empty_no_f1": 0,
+        "extra": 0.013289677,
+        "f1": 0.991239943,
+        "hard_clear": 0,
+        "hard_hits": 3,
+        "hard_n": 3,
+        "iou": 0.956930726,
+        "miss": 0.004188658,
+        "n": 1,
+        "nonstreet": 0,
+        "nonstreet_hits": 0,
+        "roads": 22,
+        "severe": 0,
+        "streets": 11,
+        "streets_passed": 11,
+        "with_f1": 1,
+        "with_probes": 1
+      },
+      "f1_delta": {
+        "better": 0,
+        "mean_pp": -0.000752,
+        "unchanged": 0,
+        "worse": 1
+      },
+      "fixed_buildings": 0,
+      "fixed_hard": 0,
+      "gained_road": 0,
+      "kinds": {
+        "withheld-review": 1
+      },
+      "masks_changed": 1,
+      "n": 1,
+      "new_buildings": 0,
+      "new_hard": 0,
+      "new_misses": 0,
+      "new_weak": 0,
+      "pixel_equal": 0,
+      "recovered": 0
+    }
+  },
+  "paid_steps": {
+    "detail_followup": {
+      "count_s": 2.4234,
+      "generation_s": 7.8064,
+      "requests": 2,
+      "usd": 0.014894
+    },
+    "first_review": {
+      "count_s": 6.2051,
+      "generation_s": 15.3193,
+      "requests": 3,
+      "usd": 0.027108
+    }
+  },
+  "paired_last_review": {
+    "A27": {
+      "building_hits": 0,
+      "buildings": 83,
+      "covered": 25,
+      "empty_no_f1": 0,
+      "extra": 0.009646208,
+      "f1": 0.980200307,
+      "hard_clear": 3,
+      "hard_hits": 0,
+      "hard_n": 3,
+      "iou": 0.944764857,
+      "miss": 0.029371402,
+      "n": 3,
+      "nonstreet": 0,
+      "nonstreet_hits": 0,
+      "review_s": 12.312,
+      "review_usd": 0.022704,
+      "roads": 28,
+      "severe": 0,
+      "streets": 23,
+      "streets_passed": 23,
+      "with_f1": 3,
+      "with_probes": 3
+    },
+    "A29.3": {
+      "building_hits": 0,
+      "buildings": 83,
+      "covered": 26,
+      "empty_no_f1": 0,
+      "extra": 0.009948067,
+      "f1": 0.988665692,
+      "hard_clear": 3,
+      "hard_hits": 0,
+      "hard_n": 3,
+      "iou": 0.960937404,
+      "miss": 0.012598068,
+      "n": 3,
+      "nonstreet": 0,
+      "nonstreet_hits": 0,
+      "review_s": 13.2447,
+      "review_usd": 0.027872,
+      "roads": 28,
+      "severe": 0,
+      "streets": 23,
+      "streets_passed": 23,
+      "with_f1": 3,
+      "with_probes": 3
+    },
+    "f1_delta": {
+      "better": 1,
+      "mean_pp": 0.846539,
+      "unchanged": 1,
+      "worse": 1
+    },
+    "fixed_buildings": 0,
+    "fixed_hard": 0,
+    "gained_road": 1,
+    "kinds": {
+      "fresh-review": 3
+    },
+    "masks_changed": 2,
+    "n": 3,
+    "new_buildings": 0,
+    "new_hard": 0,
+    "new_misses": 0,
+    "new_weak": 0,
+    "pixel_equal": 1,
+    "recovered": 0
+  },
+  "preceding_review_controls": {
+    "A29": {
+      "extra": 0.00976569,
+      "f1": 0.980141912,
+      "miss": 0.029371402,
+      "review_s": 15.3193,
+      "review_usd": 0.027108
+    },
+    "A29.1": {
+      "extra": 0.011101542,
+      "f1": 0.988081344,
+      "miss": 0.012598068,
+      "review_s": 13.2447,
+      "review_usd": 0.027872
+    },
+    "A29.2": {
+      "extra": 0.010053431,
+      "f1": 0.988614197,
+      "miss": 0.012598068,
+      "review_s": 13.2447,
+      "review_usd": 0.027872
+    }
+  },
+  "schedule": {
+    "cold_open": {
+      "baseline_threads": {
+        "busy": 1,
+        "opens": 200,
+        "rounds": 50,
+        "tightest_budget_rounds": 49
+      },
+      "fixed_processes": {
+        "opens": 100,
+        "passed": 25,
+        "processes": 4,
+        "rounds": 25,
+        "usd": 0
+      },
+      "fixed_threads": {
+        "busy": 0,
+        "opens": 800,
+        "rounds": 200,
+        "tightest_budget_rounds": 200
+      }
+    },
+    "package": {
+      "api_requests": 0,
+      "attempts": 1,
+      "concurrent_submissions": 4,
+      "unique_jobs": 1,
+      "verified_revision": 1
+    },
+    "process_loss": {
+      "settled": "two matched receipts, one draft",
+      "unsettled": "held, no second request"
+    },
+    "upgrade_copy": {
+      "all_rows_equal": true,
+      "manifest_checks": 554,
+      "tables": {
+        "calls": 601,
+        "decisions": 0,
+        "events": 17692,
+        "jobs": 557,
+        "revisions": 554,
+        "settings": 1
+      },
+      "versions": [
+        1,
+        2
+      ]
+    },
+    "worker_drill": {
+      "operators": 3,
+      "peak_live": 2,
+      "pending": 0,
+      "processes": 4,
+      "shared_limit": 2,
+      "simulated_provider": true,
+      "submitted": 24,
+      "unique_drafts": 24
+    }
+  },
+  "workflow": "731a0d961a0d8d3cb00dceef6db649f56c6d9cc6f028d0118b076c9269ef82fb"
+}

@@ -90,6 +90,23 @@ export STREETOPS_MEMORY=atlas STREETOPS_TRIM_OVERLAP=1 STREETOPS_GUARD=focused
 - 要回到 A08，保留 `evidence` 街道规则，改为 `STREETOPS_MEMORY=evidence STREETOPS_TRIM_OVERLAP=0 STREETOPS_GUARD=off` 并重启提交端。已入队任务保留原配置。历史实验使用各自提交的代码，切换当前配置不能复现模型随机采样。
 
 
+### 启用局部重构
+
+A28 的队列和故障处理随服务生效。启用 A29.3 的新图处理时，保持原账本、凭据和在线开关不动，在**提交端**设定以下变量并重启。提交端和 worker 需安装同一版本。只有普通 Initial 且基础切片不超过 12 张时才走这条路线，离线演示和 MAX 不会走这里。
+
+```sh
+export STREETOPS_STREET_POLICY=evidence STREETOPS_MEMORY=evidence
+export STREETOPS_COMPACT=1 STREETOPS_SURFACE=1 STREETOPS_TRIM_OVERLAP=0
+export STREETOPS_TRANSPORT=websocket STREETOPS_GUARD=reconstruct
+```
+
+- 在任务详情确认 `guard=reconstruct`，再看 `frontage`、`review_detail`、`discovery` 和 `boundary_checked`。没有触发原尺寸复核时可以没有 `review_detail`。遇到 `shorter_span`，放大核对墙两端有没有多涂或断路。
+- 遇到 `unconfirmed_end` 或语义复核不确定，先定位该提醒。首稿上橙色虚线只表示建议。按住空格核对原图，必要时用画笔修订。确认提醒不会自动把建议并入结果。新修订重新签收。
+- 遇到 `degraded`，先看跳过的步骤和原因。仅限已有有效输入的可选环节。检查受影响的路段、建筑和出口，明确确认所有提醒后才可签收。生成计费未确定时禁止跳过核对。
+- 关闭新几何只需把提交端改回 `STREETOPS_GUARD=arbiter` 并重启。选择 `off` 可关闭这组复核。新提交才应用新配置，不会改动既有任务、已付费记录或数据库版本。复现旧代码的试验应在独立离线工作区运行。
+
+[调度和重构的验证范围](../evaluation/reliability.md) · [调度升级与故障恢复](#a28-调度与故障隔离)
+
 ### 切换 A23 至 A27
 
 普通 Initial 走紧凑路线时，可以在新任务上试验。这里的设置保留 Sol medium、证据记忆、不裁重叠区和内缘处理，默认配置没有变化。超过 12 个基础切片或使用 MAX 时走原有分阶段路线。先按本手册配置权限、数据目录和预算，以下示例不自行开启在线计费。
@@ -226,6 +243,8 @@ stateDiagram-v2
 
 **升级时先排空旧工作流，停止旧进程并备份数据库和 cases。** 所有进程使用相同代码、依赖、调度上限和同一供应商项目。首次启动在事务内从 v1 新增调度表和索引并升至 v2。已签收的数据和费用记录保留。旧二进制拒绝 v2，回退前停止所有写入，保留新账本和所有未结费用，按备份流程演练恢复。不能用升级前备份覆盖升级后产生的新费用或新审批。禁止多主机共享 SQLite。
 
+多个进程首次同时打开数据库时，SQLite 切换到 WAL 日志模式可能立即报告占用。A29.3.1 针对 `SQLITE_BUSY` 和 `SQLITE_LOCKED` 使用新连接有限退避，最多七次打开，重试共享 15 秒等待预算。只重做幂等初始化，此时没有领取任务。只读、损坏或不支持 WAL 的存储会报错。持续被占用时先检查本机存储和写入进程，不能用新的空账本绕过问题。
+
 领取时先看可运行的任务，按提交者上次服务时间与任务创建时间中的较晚者排序，同一提交者内先进先出。未到期的任务不占 worker。临时故障最多自动延后两次，含人工重试共五次领取。多进程共享指数退避窗口与随机抖动，遵循供应商允许的最短等待。冷却结束后只有一个有效租约可以探测，收到有效计费回执才恢复。回放不受此限制。签名匹配的已完成步骤直接恢复。外部调用不能保证恰好一次。
 
 用 `streetops stats`、`GET /api/summary` 的 `scheduler` 和 `/metrics` 查看冷却、并发、待运行量、降级待审量。用 `streetops inspect JOB_ID` 查看 `scheduling` 和 `deferred` 事件。等待秒数是最早可领取时间，实际还要等待可用容量。`process` 只尝试领取一次，需要常驻 worker 才会自动唤醒。
@@ -327,7 +346,7 @@ uv run --frozen python scripts/snapshot.py "$HOME/StreetOps-snapshot"
 | `STREETOPS_KEY_FILE` | 由执行进程读取的现有 OpenAI 配置路径，也支持进程级环境变量。密钥不进作业、浏览器或 Git。 |
 | `STREETOPS_BUDGET_USD` 和 `STREETOPS_JOB_CAP_USD` | 本地默认总额 50、任务上限 3。数据库预算只会下调。试验文件可进一步降低单次额度。计量不覆盖其他项目或不同数据库里的调用。 |
 | `STREETOPS_MEMORY` | 普通 Initial 使用 `sheet` 保留本图笔记，`lean` 另启用验证过的勘察复用和轻量计数。`evidence` 沿用这两项，仅传位置索引和读图指引。`facts` 在同一批位置附加短摘录。`atlas` 保留全图方位与坐标索引，使用简写顶点。`concise` 保留完整视图，采用相同的简写编码。历史对照 `off` 只带图与定位，`rules` 加入通用检查，`review` 只在另行发起的自我复核里加载检查。 |
-| `STREETOPS_GUARD` | 默认 `off`。选择 `geometry` 做几何复核，或选 `focused` 叠加一次按需局部复核。`frontage`、`passages`、`revisit`、`network` 见 [A13 至 A17](#切换-a13-至-a17)。A23 至 A27 见[候选策略](#切换-a23-至-a27)。仅适用于 `evidence` 规则的普通紧凑首稿。 |
+| `STREETOPS_GUARD` | 默认 `off`。选择 `geometry` 做几何复核，或选 `focused` 叠加一次按需局部复核。`frontage`、`passages`、`revisit`、`network` 见 [A13 至 A17](#切换-a13-至-a17)。A23 至 A27 见[候选策略](#切换-a23-至-a27)。`reconstruct` 见[局部重构](#启用局部重构)。仅适用于 `evidence` 规则的普通紧凑首稿。 |
 | `STREETOPS_STREET_POLICY` | `solid` 延续双实线约束。`evidence` 用于对齐 GT v1，先确认街道，再按两端证据补短缺口，保留有印刷证据的桥面。人工复核的自动补画仍要求实线或真实路口。 |
 | `STREETOPS_TRIM_OVERLAP` | 默认为 `0`。设为 `1` 只调整普通 Initial 基础切片的多余重叠，保留 192 原图像素。独立于记忆模式，原尺寸放大图和最终掩码不会裁边。 |
 | `STREETOPS_COMPACT` 和 `STREETOPS_SURFACE` | 分别控制最多 12 块的读图与绘制流程和 Initial 内缘候选，提交时写入配置。存档回放不执行这两项变化。 |

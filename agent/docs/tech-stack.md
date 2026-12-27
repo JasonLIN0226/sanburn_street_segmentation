@@ -42,6 +42,15 @@ A09 及其后续版本兼容指定 A07、A07.1 和 A08 勘察指纹。原始回�
 
 [GT v1 和配对实验](../evaluation/efficiency.md) · [技术依据](industry.md) · [运行与回退](operations.md) · [历史 A04](../evaluation/sol-memory.md) · [历史 A05](../evaluation/review-memory.md)
 
+### A28 和 A29 怎样处理失败
+
+- [任务调度](../streetops/scheduling.py)只维护领取顺序、到期时间、共享并发和供应商状态。所有变更和[账本](../streetops/store.py)共用 SQLite 写事务。worker 释放被延后的任务，再处理其他可运行工作。限流期间仍可做离线回放。
+- [模型调用](../streetops/provider.py)区分发送前失败、明确拒绝和回执丢失。前两种只有在能证明还没有生成且故障可恢复时才自动退避。最后一种保留预占并停止。可选步骤跳过会留下必须确认的记录。
+- [局部重构](../streetops/reconstruct.py)从候选内减掉碰墙部分，在原图上找可核实的终点。[复核](../streetops/adjudicate.py)按需附带原尺寸原图和提案图，模型只能选择候选号。缺乏终点证据时保留首稿，复核员可以回到原图自行修改。
+- [拓扑校验](../streetops/topology.py)在局部检查路口入口、出口、闭环和宽度。对细支路同时检查保留下来的道路和收缩后消失的部分。[写入工具](../streetops/stencil.py)按同一个像素范围先试算再提交。上一笔修改改变当前提案时，不能沿用已经失效的投票。
+
+[实际演练和局限](../evaluation/reliability.md) · [启动和回退](operations.md#启用局部重构)
+
 ### A27 为什么先做多边形再表决
 
 A17 的全图预览给模型提供街道间的关系，配对原图局部保留细线。复核只接收待核位置，不传前一轮主观结论。A27 复用这一步，再把两类几何冲突交给一个工具处理。

@@ -43,5 +43,11 @@
   {"name":"A24","commit":"0bd5a3f2fc6deae95ef66324d2a3b1f814956dba","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"44987d918c342d1e58229932d791b0e39e3d8fad6ff0c3f832ffdfca2f6d934e"}},
   {"name":"A25","commit":"5393974272141b7722cb09e3bfb52d2bfd0c47bb","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"e2a2f0edbac3c8c4562105bb7afdb97ea57b155db7db4c424fde682bcc8fd638"}},
   {"name":"A26","commit":"61b8f2a14116215ecacc8bea3b876eda4d0987b4","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"623bab75fa6d5e4e016f04f88ed5522bf52d5ca553c46e15143fde550cf71728"}},
-  {"name":"A27","commit":"63e0bbc2d8962e14991ed2250aa3e80eb6336201","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"52e27f85da7b0d332f6c8d394535079706b13925cfd559860af1adf16118ed6d"}}
+  {"name":"A27","commit":"63e0bbc2d8962e14991ed2250aa3e80eb6336201","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"52e27f85da7b0d332f6c8d394535079706b13925cfd559860af1adf16118ed6d"}},
+  {"name":"A28","commit":"2d06149977473cef77608222e312aefd59175ea0","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"5fda681dc244e788461d69bc14bd4efe9b2e213d0b2b16c3d0ef63197b301282"}},
+  {"name":"A29","commit":"5c9fa042bcfebb5cb88a9c990794a81968c85eba","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"248c8679a46f7d3f52c6bd0f13f7ac1fa83ddba5f91d3a85e0d7429410d7106c"}},
+  {"name":"A29.1","commit":"1d0d744a1257c94233e943c921df8042dc721c8d","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"c3c1dd9bb9f98d19597cd2b5c7183b005aa0f98d089a7300ca01758f2171818d"}},
+  {"name":"A29.2","commit":"0442065a5546df27a4465421db0eddaa8e2714d8","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"9a8246e22bfd07e6de4fb1f9e33088e77b5503534804c0576b3e7a3aec2614a1"}},
+  {"name":"A29.3","commit":"fe788bd8b726595945d1c18ad6587462571e78f1","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"731a0d961a0d8d3cb00dceef6db649f56c6d9cc6f028d0118b076c9269ef82fb"}},
+  {"name":"A29.3.1","commit":"5915987bbd97a3b1510e015256d8a42f0978bba2","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"3f574ad8c8c181fee77919923468ffb8c98ad00089b7e54b2002511903211bef"}}
 ]
