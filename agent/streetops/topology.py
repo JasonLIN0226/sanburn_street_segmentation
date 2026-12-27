@@ -83,6 +83,21 @@ def _touches(delta, ports, origin):
     return bool(cv2.countNonZero(delta & ink))
 
 
+def _unsupported(pixels, core, kernel):
+    """Detect a long arm erased entirely by the width test.
+
+    A fully eroded branch leaves no second component to count. Allow a
+    second kernel radius for diagonal raster seams and tiny irregularities.
+    Only a run at least two clearance widths long can veto an edit.
+    """
+    remote = pixels & (1 - cv2.dilate(core, kernel, iterations=2))
+    minimum = 2 * kernel.shape[0]
+    if cv2.countNonZero(remote) < minimum:
+        return False
+    stats = cv2.connectedComponentsWithStats(remote, connectivity=8)[2]
+    return bool(np.any(stats[1:, 2:4] >= minimum))
+
+
 def cut(before, after, *, ports=(), origin=(0, 0), island=False, coarse=False):
     """Return the veto reason for a removal, or None. Preserve intact round trips."""
     old, new = np.uint8(before != 0), np.uint8(after != 0)
@@ -101,6 +116,8 @@ def cut(before, after, *, ports=(), origin=(0, 0), island=False, coarse=False):
     kernel = NEIGHBORS if coarse else CLEARANCE
     upstream, downstream = cv2.erode(old, kernel), cv2.erode(new, kernel)
     if not _nested(upstream, downstream, 4):
+        return "pinch"
+    if _unsupported(cv2.dilate(upstream, kernel) & new, downstream, kernel):
         return "pinch"
     # A thin bridge across a loop has an alternate route. Its street count may
     # stay constant while the eroded loop opens or two courtyards merge.
@@ -172,6 +189,8 @@ def join(before, after, ports, origin=(0, 0)):
     if cv2.connectedComponents(inner, connectivity=4)[0] != 2:
         return "pinch"
     upstream, combined = cv2.erode(old, CLEARANCE), cv2.erode(new, CLEARANCE)
+    if _unsupported(delta, combined, CLEARANCE):
+        return "pinch"
     for a, b in np.float64(ports):
         # Require a path *through this mouth*. A different arm of a loop
         # must not make a disconnected neck look reachable.
@@ -205,7 +224,9 @@ def expansion(before, after):
         n, labels = cv2.connectedComponents(proposed, connectivity=4)
         if np.unique(labels[base != 0]).size != n - 1:
             return "detached" if kernel is None else "pinch"
-        if kernel is not None and not ((proposed != 0) & (old == 0)).any():
+        if kernel is not None and (
+            not ((proposed != 0) & (old == 0)).any() or _unsupported(new - old, proposed, kernel)
+        ):
             return "pinch"
     if not _nested(_outside(old), _outside(new), 8, splits=old.size):
         return "island"

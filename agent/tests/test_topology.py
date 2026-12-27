@@ -247,3 +247,53 @@ def test_a_bridge_reference_needs_local_frontage_evidence(word, permitted):
         allow = permitted and test == edge and bool(options)
         assert (log[0]["outcome"] in ("applied", "eligible")) == allow
         assert np.array_equal(old, retained) == (not allow or bool(options.get("preview")))
+
+
+def test_reproducible_rotated_edit_drill():
+    from scripts.check_topology import measure
+
+    observed = measure(4)
+    assert len(observed["by_scenario"]) == 14
+    old, new = (observed["results"][key] for key in ("baseline", "guarded"))
+    assert old["unsafe_allowed"] > 0
+    assert new["safe"] == new["unsafe"] == 28
+    assert new["safe_allowed"] == new["safe"]
+    assert new["unsafe_allowed"] == 0
+
+
+def test_generated_scan_drill_keeps_usable_openings_and_avoids_walls():
+    from scripts.check_topology import scan_stress
+
+    scenarios = scan_stress(3)["by_scenario"]
+    assert len(scenarios) == 5
+    assert sum(row["unfitted_hits"] for row in scenarios.values()) == 9
+    for name, row in scenarios.items():
+        assert row["fitted_hits"] == row["accepted_hits"] == 0
+        assert row["examples"] == row["usable"] == 3
+        assert row["through"] == (0 if name == "central_block" else 3)
+
+
+def test_one_component_is_not_enough_if_a_whole_branch_disappears_at_scale():
+    # The wide remainder still has one connected core. The thin L-shaped
+    # residual loses the entire other arm of the street under erosion.
+    old = empty()
+    old[30:189, 24:275] = 255
+    after = old.copy()
+    after[30:187, 29:164] = 0
+    assert _intact(old, after)
+    assert cut(old, after) == "pinch"
+    before = empty()
+    before[60:124, 25:92] = 255
+    new = before.copy()
+    new[60:124, 92:180] = 255
+    new[18:60, 131:133] = 255
+    assert join(before, new, [[[92, 60], [92, 123]]]) == "pinch"
+
+
+def test_generated_shoulders_preserve_clearance_after_local_reconstruction():
+    from scripts.check_topology import shoulder_stress
+
+    rows = shoulder_stress(8)["results"]
+    assert rows["neck_held"] == rows["neck_total"] == 8
+    assert rows.get("shoulder_ok", 0) + rows["shoulder_recovered"] == rows["shoulder_total"]
+    assert "neck_recovered" not in rows

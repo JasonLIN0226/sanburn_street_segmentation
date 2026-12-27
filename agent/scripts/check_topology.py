@@ -103,9 +103,162 @@ def measure(count, seed=SEED):
     return dict(seed=seed, repetitions=count, results=dict(outcomes), by_scenario=dict(decisions))
 
 
+def scan_stress(count=32, seed=290029):
+    """Stress source-to-local-fit under oblique sampling, before vote and area cap.
+
+    A clear or flank-only opening should retain both ends. A central obstruction
+    permits only a supported prefix. Pixel contact is measured in the known
+    filled interior beyond the printed wall. No target reaches the fit function.
+    """
+    from PIL import Image
+
+    from streetops.reconstruct import rebuild
+    from streetops.stencil import Link, footprint
+
+    if count < 1:
+        raise ValueError("Use at least one repetition")
+    cv2.setNumThreads(1)
+    rng = np.random.default_rng(seed)
+    outcomes = defaultdict(Counter)
+    for _ in range(count):
+        angle = float(rng.uniform(-np.pi, np.pi))
+        u = np.array([np.cos(angle), np.sin(angle)])
+        v = np.array([-u[1], u[0]])
+        width = int(rng.integers(84, 145))
+        length = int(rng.integers(295, 339))
+        a = np.float64([320, 320]) - 0.5 * (u * length + v * width)
+        cap = (a, a + v * width, u, float(width))
+
+        def rect(x, y, dx, dy, a=a, u=u, v=v):
+            return np.int32(
+                np.rint(
+                    a
+                    + np.float64([[x, y], [x + dx, y], [x + dx, y + dy], [x, y + dy]])
+                    @ np.stack([u, v])
+                )
+            )
+
+        ring = rect(-12, 0, length + 24, width).tolist()
+        old = np.zeros((640, 640), np.uint8)
+        for station in (-80, length):
+            cv2.fillPoly(old, [rect(station, 0, 80, width)], 255)
+        side = rng.choice([True, False])
+        shift = int(rng.integers(98, 142))
+        w = int(rng.integers(44, 98))
+        depth = int(rng.uniform(0.10, 0.24) * width)
+        flank = rect(shift, -48 if side else width - depth, w, depth + 48)
+        central = rect(length - 101, width * 0.22, 56, width * 0.55)
+        for scenario, body, tone in (
+            ("clear", None, None),
+            ("ink_only", None, None),
+            ("coloured_front", flank, (221, 144, 113)),
+            ("faded_front", flank, (241, 232, 204)),
+            ("central_block", central, (224, 162, 117)),
+        ):
+            totals = outcomes[scenario]
+            totals["examples"] += 1
+            image = np.full((640, 640, 3), (245, 239, 225), np.uint8)
+            for y in (0, width):
+                p, q = rect(-75, y, length + 150, 0)[:2]
+                cv2.line(image, p, q, (44, 45, 45), 3)
+            if scenario == "ink_only":
+                cv2.polylines(image, [rect(shift, 0, 34, width)], True, (53, 51, 47), 1)
+                cv2.circle(image, (320, 320), 8, (45, 40, 40), -1)
+            if body is not None:
+                cv2.fillPoly(image, [body], tone)
+                cv2.polylines(image, [body], True, (39, 35, 34), 3)
+            fit = rebuild(Image.fromarray(image), old, ring, cap, True)
+            # Assess independently on the known synthetic building interior.
+            inside = np.zeros_like(old)
+            if body is not None:
+                cv2.fillPoly(inside, [body], 255)
+                inside = cv2.erode(inside, np.ones((9, 9), np.uint8))
+            original = footprint(Link("add", "tangent", ring, [], ring), old, np.int32([0, 0]))
+            totals["unfitted_hits"] += int((inside & original).any())
+            if not fit.polygon:
+                totals["held"] += 1
+                continue
+            edit = Link("add", "tangent", fit.polygon, fit.mouths, ring)
+            changed = footprint(edit, old, np.int32([0, 0]))
+            if (changed & ~original).any():
+                raise AssertionError("Proposal grew outside the envelope")
+            reason = topology.join(old, old | changed, fit.mouths)
+            totals["fitted_hits"] += int((inside & changed).any())
+            if reason:
+                totals["held"] += 1
+                totals["held_" + reason] += 1
+                continue
+            touched = bool((inside & changed).any())
+            totals["accepted_hits"] += int(touched)
+            totals["through"] += int(len(fit.mouths) == 2)
+            prefix_expected = scenario == "central_block"
+            usable = not touched and ((len(fit.mouths) == 1) == prefix_expected)
+            if prefix_expected:
+                py, px = np.nonzero(changed)
+                far = ((np.stack([px, py], axis=1) - a) @ u).max()
+                usable = usable and far < length - 101
+            totals["usable"] += int(usable)
+    return dict(seed=seed, repetitions=count, by_scenario=dict(outcomes))
+
+
+def shoulder_stress(count=256, seed=290031):
+    """Paired oblique frontage trims and two-pixel necks in the same local frame."""
+    from streetops.frontage import _shorter_cut
+
+    if count < 1:
+        raise ValueError("Use at least one repetition")
+    cv2.setNumThreads(1)
+    rng = np.random.default_rng(seed)
+    totals = Counter()
+    for _ in range(count):
+        matrix = cv2.getRotationMatrix2D((175, 175), float(rng.uniform(-180, 180)), 1)
+        width = int(rng.integers(80, 145))
+        y = int(rng.integers(77, 113))
+        x = int(rng.integers(70, 86))
+        mask = np.zeros((350, 350), np.uint8)
+        mask[65:232, x:265] = 255
+        mask[y : y + 9, x : x + 3] = 0
+        old = cv2.warpAffine(mask, matrix, (350, 350), flags=cv2.INTER_NEAREST)
+        for key, left, depth in (
+            ("shoulder", x + 10, int(rng.integers(135, 185))),
+            ("neck", 93, 230),
+        ):
+            proposed = mask.copy()
+            proposed[65:depth, left : left + width] = 0
+            new = cv2.warpAffine(proposed, matrix, (350, 350), flags=cv2.INTER_NEAREST)
+            endpoints = np.float64([[left, depth - 1, 1], [left + width - 1, depth - 1, 1]])
+            wall = np.rint(endpoints @ matrix.T).astype(int)
+            reason = topology.cut(old, new)
+            totals[key + "_total"] += 1
+            if not reason:
+                totals[key + "_ok"] += 1
+                continue
+            totals[key + "_" + reason] += 1
+            shorter = _shorter_cut(old, new, wall, (0, 0), ()) if reason == "pinch" else None
+            if shorter is None:
+                totals[key + "_held"] += 1
+                continue
+            fitted, _ = shorter
+            if (
+                np.any(fitted < new)
+                or np.any(fitted > old)
+                or np.array_equal(old, fitted)
+                or topology.cut(old, fitted)
+            ):
+                raise AssertionError("Invalid cut recovery")
+            totals[key + "_recovered"] += 1
+    return dict(seed=seed, repetitions=count, results=dict(totals))
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repetitions", type=int, default=64)
     p.add_argument("--seed", type=int, default=SEED)
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--scans", action="store_true", help="Run the oblique scan reconstruction drill"
+    )
+    mode.add_argument("--shoulders", action="store_true", help="Run paired trims and thin necks")
     args = p.parse_args()
-    print(json.dumps(measure(args.repetitions, args.seed), indent=2, sort_keys=True))
+    run = shoulder_stress if args.shoulders else scan_stress if args.scans else measure
+    print(json.dumps(run(args.repetitions, args.seed), indent=2, sort_keys=True))

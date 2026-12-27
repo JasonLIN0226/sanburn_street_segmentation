@@ -6,6 +6,8 @@ import numpy as np
 from . import topology as network
 from .surface import topology
 
+BANK_STEP = 4
+
 
 def _paper(rgb, mask):
     """Estimate this scan's paper cast from bright parts of the proposed streets."""
@@ -27,7 +29,7 @@ def _wall(rgb, mask, a, b, sign, radius, paper):
     inset = max(18, radius + 5)
     depth = min(480, length * 0.65)
     dist = np.arange(-inset, depth + 54, 2)
-    along = np.arange(4, length - 3, 4)
+    along = np.arange(BANK_STEP, length - 3, BANK_STEP)
     pts = a + along[:, None, None] * tangent + dist[None, :, None] * normal
     grid = np.float32(pts)
     stripe = cv2.remap(mask, grid, None, cv2.INTER_NEAREST) != 0
@@ -85,6 +87,30 @@ def _wall(rgb, mask, a, b, sign, radius, paper):
     return np.int32(np.rint(cut))
 
 
+def _shorter_cut(crop, candidate, wall, origin, ports):
+    """Keep an extra measured sample at each shoulder of a pinched cut.
+
+    A slanted line can leave a thin tooth at either end. Only shorten along
+    this same wall. Keep both the depth and all connectivity tests fixed.
+    """
+    a, b = np.float64(wall)
+    size = np.linalg.norm(b - a)
+    if size <= 2 * BANK_STEP:
+        return
+    axis = (b - a) / size
+    y, x = np.nonzero(crop != candidate)
+    stations = (x + origin[0] - a[0]) * axis[0] + (y + origin[1] - a[1]) * axis[1]
+    active = (stations >= BANK_STEP) & (stations <= size - BANK_STEP)
+    if active.all() or active.sum() < 1024:
+        return
+    fitted = crop.copy()
+    fitted[y[active], x[active]] = 0
+    if topology(crop) != topology(fitted) or network.cut(crop, fitted, ports=ports, origin=origin):
+        return
+    ends = np.rint([a + axis * BANK_STEP, b - axis * BANK_STEP]).astype(int)
+    return fitted, ends
+
+
 def limit_frontage(image, mask, inventory, check=lambda: None, *, strict=False):
     """Only cut from a printed side. Revert the whole pass on topology changes."""
     if mask.shape != image.size[::-1] or mask.dtype != np.uint8:
@@ -123,15 +149,27 @@ def limit_frontage(image, mask, inventory, check=lambda: None, *, strict=False):
             removed = cv2.countNonZero(crop) - cv2.countNonZero(candidate)
             if removed < 1024:
                 continue
+            wall, log = cut[2:], {}
             if strict:
                 from .stencil import _overlaps
 
-                if (
-                    decks and _overlaps(crop ^ candidate, np.int32([left, top]), decks)
-                ) or network.cut(crop, candidate, ports=ports, origin=(left, top)):
+                origin = np.int32([left, top])
+                if decks and _overlaps(crop ^ candidate, origin, decks):
+                    continue
+                reason = network.cut(crop, candidate, ports=ports, origin=origin)
+                if reason == "pinch":
+                    shorter = _shorter_cut(crop, candidate, wall, origin, ports)
+                    if shorter is None:
+                        continue
+                    log = dict(recovery="shorter_span", envelope=cut.tolist())
+                    candidate, wall = shorter
+                    removed = cv2.countNonZero(crop ^ candidate)
+                elif reason:
                     continue
             crop[:] = candidate
-            accepted.append(dict(edge=i, label=road["id"], wall=cut[2:].tolist(), removed=removed))
+            accepted.append(
+                dict(edge=i, label=road["id"], wall=wall.tolist(), removed=removed, **log)
+            )
     if not accepted or topology(out) != topology(mask):
         return mask, []
     return out, accepted

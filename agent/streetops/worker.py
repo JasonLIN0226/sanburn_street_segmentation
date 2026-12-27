@@ -70,6 +70,9 @@ def execute(store: Store, item, check, gateway_factory):
                 locked.extend(e["polygon"] for e in data["edits"] if e["outcome"] == "applied")
             if kind == "passages":
                 locked.extend(e["banks"] for e in data["added"])
+            if kind == "frontage":
+                # A later ink trim must not remove the shoulders recovered at a pinch.
+                locked.extend(e["envelope"] for e in data["changes"] if "envelope" in e)
         if kind == "degraded":
             skipped.append(f"{data['step']} ({data['reason']})")
 

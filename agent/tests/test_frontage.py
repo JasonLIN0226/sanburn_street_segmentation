@@ -90,3 +90,65 @@ def test_strict_automatic_frontage_requires_banks_even_near_a_bridge(evidence, p
         protected, edits = limit_frontage(Image.fromarray(rgb), mask, inv, strict=True)
         assert bool(edits) == (ink and permitted)
         assert not np.any(protected > mask)
+
+
+@pytest.mark.parametrize("turns", range(4))
+def test_shorten_a_pinched_wall_only_within_its_measured_span(turns):
+    from streetops.frontage import _shorter_cut
+    from streetops.topology import cut
+
+    # A slightly oblique shoulder makes a comb of small cores under erosion.
+    old = np.zeros((240, 240), np.uint8)
+    old[40:196, 30:211] = 255
+    old[57:67, 30:32] = 0
+    requested = old.copy()
+    requested[40:92, 37:159] = 0
+    wall = np.int32([[37, 91], [158, 91]])
+    for _ in range(turns):
+        old, requested = np.rot90(old), np.rot90(requested)
+        wall = np.stack([wall[:, 1], 239 - wall[:, 0]], axis=1)
+    origin = np.int32([81, 62])
+    assert cut(old, requested) == "pinch"
+    fitted, ends = _shorter_cut(old, requested, wall + origin, origin, [])
+    assert cut(old, fitted) is None
+    assert np.all(requested <= fitted) and np.all(fitted <= old)
+    assert 0 < np.count_nonzero(old ^ fitted) < np.count_nonzero(old ^ requested)
+    assert np.allclose(np.linalg.norm(ends - wall - origin, axis=1), 4)
+    assert _shorter_cut(old, requested, wall + origin, origin, [ends]) is None
+
+
+def test_shortening_does_not_relax_real_neck_or_break_checks():
+    from streetops.frontage import _shorter_cut
+    from streetops.topology import cut
+
+    old = np.zeros((240, 240), np.uint8)
+    old[30:180, 15:215] = 255
+    for depth, reason in [(177, "pinch"), (180, "break")]:
+        requested = old.copy()
+        requested[30:depth, 70:160] = 0
+        assert cut(old, requested) == reason
+        assert _shorter_cut(old, requested, [[70, depth], [159, depth]], (0, 0), []) is None
+
+
+def test_rejected_cut_only_retries_a_strictly_smaller_printed_frontage(monkeypatch):
+    from streetops import frontage
+    from streetops.topology import cut
+
+    rgb, mask, inv = scene()
+    # Preserve a two-pixel irregularity in the outside bank. Control only
+    # the wall coordinates. The crop, guards, transaction and log are real.
+    mask[77:87, 110:112] = 0
+    wall = np.int32([[117, 44], [239, 44], [239, 122], [117, 122]])
+    monkeypatch.setattr(
+        frontage, "_wall", lambda rgb, m, a, *rest: wall if a[1] == 60 and a[0] == 416 else None
+    )
+    full, raw = limit_frontage(Image.fromarray(rgb), mask, inv)
+    assert cut(mask, full) == "pinch"
+    safe, rows = limit_frontage(Image.fromarray(rgb), mask, inv, strict=True)
+    assert len(rows) == 1 and rows[0]["recovery"] == "shorter_span"
+    assert rows[0]["envelope"] == wall.tolist()
+    assert rows[0]["removed"] == np.count_nonzero(safe ^ mask) < raw[0]["removed"]
+    assert np.all(full <= safe) and np.all(safe <= mask) and cut(mask, safe) is None
+    inv["roads"][0]["exits"] = [{"endpoints": [[144, 88], [187, 88]]}]
+    blocked, edits = limit_frontage(Image.fromarray(rgb), mask, inv, strict=True)
+    assert np.array_equal(blocked, mask) and not edits
