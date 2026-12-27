@@ -124,6 +124,20 @@ export STREETOPS_GUARD=material
 
 [分组结果、阶段归因和限制](../evaluation/material.md)
 
+### 拦截重复走边
+
+A31 沿用上面的 A30 设置，在提交端启用 `trace_integrity` 后重启，对后续紧凑模式的初稿生效。切回 `material` 可以停用这项检查。历史归档、导入的标注和人工编辑不会被重写。
+
+```sh
+export STREETOPS_GUARD=trace_integrity
+```
+
+- 每条道路或排除区单独检查。坐标归一化并去掉零长度边之后，按方向检查所有线段，含最后一点到起点的闭合边。仅共用顶点、两条路共用边、同一条连接边反向返回都不会因为此规则被拦截。
+- 在任务事件里查 `tool_rejected` 与 `RepeatedEdge`。一次有效提交不增加调用。异常首稿占用原有的唯一纠错机会，保留原图和勘察，不把重复序列送回上下文。重提会产生费用，仍受单任务和总预算约束。若预算不足，或第二次提交仍无效，任务失败且无可用初稿。这个规则无法发现坐标完全合法的整条漏街。
+- A30 的一次独立测试暴露了输出循环。由此提出的 A31 只在开发组和人工构造的故障上检查，未重新使用那批测试图给 A31 评分。17 张开发图的首稿共 271 个道路轮廓、9 个排除区，未触发新规则。逐个在首条边之后加入反向再正向两段，280 次均被拦截。复核后清单的 283 个轮廓也逐一检查，原样均放行，注入后均拦截。两个阶段包含重复样本，不能相加当独立试验。
+- 本次代码也改进了两种模式的审核说明。旧的 `deck` 原因码涵盖两种保护区。另查 `material_checked` 的 `protected_by`，`prior_polygon` 表示与先前候选或改动冲突，`crossing` 是带跨越描述的道路保护区，两者可同时出现。它们均需要核实。解释字段只记录实际待删区域与保护区的交集，不放松写入限制。
+- [模拟测试](../tests/test_trace_integrity.py)覆盖重提成功、连续无效和余额不足。没有使用付费推理估计实际恢复率。须另取未用图幅，先锁定验证与随机测试，再判断是否值得默认启用。
+
 [调度和重构的验证范围](../evaluation/reliability.md) · [调度升级与故障恢复](#a28-调度与故障隔离)
 
 ### 切换 A23 至 A27
@@ -368,7 +382,7 @@ uv run --frozen python scripts/snapshot.py "$HOME/StreetOps-snapshot"
 | `STREETOPS_KEY_FILE` | 由执行进程读取的现有 OpenAI 配置路径，也支持进程级环境变量。密钥不进作业、浏览器或 Git。 |
 | `STREETOPS_BUDGET_USD` 和 `STREETOPS_JOB_CAP_USD` | 本地默认总额 50、任务上限 3。数据库预算只会下调。试验文件可进一步降低单次额度。计量不覆盖其他项目或不同数据库里的调用。 |
 | `STREETOPS_MEMORY` | 普通 Initial 使用 `sheet` 保留本图笔记，`lean` 另启用验证过的勘察复用和轻量计数。`evidence` 沿用这两项，仅传位置索引和读图指引。`facts` 在同一批位置附加短摘录。`atlas` 保留全图方位与坐标索引，使用简写顶点。`concise` 保留完整视图，采用相同的简写编码。历史对照 `off` 只带图与定位，`rules` 加入通用检查，`review` 只在另行发起的自我复核里加载检查。 |
-| `STREETOPS_GUARD` | 默认 `off`。选择 `geometry` 做几何复核，或选 `focused` 叠加一次按需局部复核。`frontage`、`passages`、`revisit`、`network` 见 [A13 至 A17](#切换-a13-至-a17)。A23 至 A27 见[候选策略](#切换-a23-至-a27)。`reconstruct` 见[局部重构](#启用局部重构)。`material` 见[建筑误涂和缺口](#检查大片建筑误涂和缺口)。仅适用于 `evidence` 规则的普通紧凑首稿。 |
+| `STREETOPS_GUARD` | 默认 `off`。选择 `geometry` 做几何复核，或选 `focused` 叠加一次按需局部复核。`frontage`、`passages`、`revisit`、`network` 见 [A13 至 A17](#切换-a13-至-a17)。A23 至 A27 见[候选策略](#切换-a23-至-a27)。`reconstruct` 见[局部重构](#启用局部重构)。`material` 见[建筑误涂和缺口](#检查大片建筑误涂和缺口)。`trace_integrity` 见[拦截重复走边](#拦截重复走边)。仅适用于 `evidence` 规则的普通紧凑首稿。 |
 | `STREETOPS_STREET_POLICY` | `solid` 延续双实线约束。`evidence` 用于对齐 GT v1，先确认街道，再按两端证据补短缺口，保留有印刷证据的桥面。人工复核的自动补画仍要求实线或真实路口。 |
 | `STREETOPS_TRIM_OVERLAP` | 默认为 `0`。设为 `1` 只调整普通 Initial 基础切片的多余重叠，保留 192 原图像素。独立于记忆模式，原尺寸放大图和最终掩码不会裁边。 |
 | `STREETOPS_COMPACT` 和 `STREETOPS_SURFACE` | 分别控制最多 12 块的读图与绘制流程和 Initial 内缘候选，提交时写入配置。存档回放不执行这两项变化。 |
