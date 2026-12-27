@@ -72,3 +72,21 @@ def test_no_cut_on_local_disconnection():
     mask[225:240, 416:580] = 255
     out, edits = limit_frontage(Image.fromarray(rgb), mask, inv)
     assert out is mask and not edits
+
+
+@pytest.mark.parametrize(
+    "evidence,permitted",
+    [
+        ("Approach ending near a bridge", True),
+        ("Iron bridge across the canal", False),
+        ("Deck", False),
+        ("Overpass", False),
+    ],
+)
+def test_strict_automatic_frontage_requires_banks_even_near_a_bridge(evidence, permitted):
+    for ink in (False, True):
+        rgb, mask, inv = scene(ink=ink)
+        inv["roads"][0]["evidence"] = evidence
+        protected, edits = limit_frontage(Image.fromarray(rgb), mask, inv, strict=True)
+        assert bool(edits) == (ink and permitted)
+        assert not np.any(protected > mask)

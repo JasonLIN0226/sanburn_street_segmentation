@@ -194,8 +194,6 @@ def apply(
             for word in ("elevated", "bridge", "viaduct", "overpass", "deck")
         )
     ]
-    if strict:
-        decks = list(topology.decks(roads))
     elevated = [
         r["polygon"]
         for r in roads
@@ -204,6 +202,9 @@ def apply(
             for word in ("elevated", "viaduct", "overpass")
         )
     ]
+    if strict:
+        decks = list(topology.decks(roads))
+        elevated = list(topology.decks(roads, explicit=True))
     log = []
     for i, edit in sorted(enumerate(edits), key=lambda pair: pair[1].action == "remove"):
         check()
@@ -219,8 +220,7 @@ def apply(
             active = [ring for j, ring in enumerate(exclusions) if j != permitted]
         protected = decks
         if (
-            not strict
-            and i in frontages
+            (i in frontages or (strict and preview))
             and edit.action == "remove"
             and edit.evidence == "closed_ink"
         ):
@@ -229,6 +229,8 @@ def apply(
                 roi, origin = win
                 area = np.zeros_like(mask[roi])
                 cv2.fillPoly(area, [np.int32(edit.polygon) - origin], 255)
+                # At preflight this is only an opportunity. A signed frontage
+                # decision is required before using the exception on write.
                 # A meaningful part of the same printed body must be outside
                 # the ORIGINAL road. Islands or fully covered decks stay protected.
                 if cv2.countNonZero(area & ~mask[roi]) >= 0.20 * cv2.countNonZero(area):

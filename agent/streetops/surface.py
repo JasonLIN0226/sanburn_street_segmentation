@@ -66,7 +66,7 @@ def inner_surface(image, mask, inventory, check=lambda: None, *, locked=(), stri
 
         for ends in protected_ports(inventory["roads"]):
             cv2.line(allow, *ends, 0, 11)
-        for deck in decks(inventory["roads"]):
+        for deck in decks(inventory["roads"], explicit=True):
             polygon = np.int32(deck)
             cv2.fillPoly(allow, [polygon], 0)
             cv2.polylines(allow, [polygon], True, 0, 11)

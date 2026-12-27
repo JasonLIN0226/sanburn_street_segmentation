@@ -215,3 +215,35 @@ def test_island_requires_clearance_and_explicit_building_semantics():
     unsafe = old.copy()
     unsafe[42:78, 112:136] = 0
     assert cut(old, unsafe, island=True) == "pinch"
+
+
+@pytest.mark.parametrize(
+    "word,permitted",
+    [
+        ("Approach, bridge at far end", True),
+        ("Bridge over the warehouses", False),
+        ("Elevated road", False),
+        ("Deck past intersection", False),
+        ("Viaduct", False),
+        ("Rail underpass", False),
+    ],
+)
+def test_a_bridge_reference_needs_local_frontage_evidence(word, permitted):
+    from streetops.stencil import PolygonEdit, apply
+
+    old = empty()
+    old[65:191, 22:295] = 255
+    roads = [dict(polygon=[[22, 65], [294, 65], [294, 190], [22, 190]], evidence=word)]
+    edge = PolygonEdit("remove", "closed_ink", [[87, 35], [136, 35], [136, 89], [87, 89]])
+    island = PolygonEdit("remove", "closed_ink", [[87, 95], [136, 95], [136, 131], [87, 131]])
+    for test, options in [
+        (edge, dict(preview=True)),
+        (edge, dict(frontages=[0])),
+        (edge, {}),
+        (island, dict(frontages=[0])),
+        (island, dict(preview=True)),
+    ]:
+        retained, log = apply(old, [test], roads, [], strict=True, **options)
+        allow = permitted and test == edge and bool(options)
+        assert (log[0]["outcome"] in ("applied", "eligible")) == allow
+        assert np.array_equal(old, retained) == (not allow or bool(options.get("preview")))

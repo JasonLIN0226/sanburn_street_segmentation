@@ -96,7 +96,7 @@ def limit_frontage(image, mask, inventory, check=lambda: None, *, strict=False):
     out = mask.copy()
     accepted = []
     ports = list(network.protected_ports(inventory["roads"])) if strict else []
-    decks = list(network.decks(inventory["roads"])) if strict else []
+    decks = list(network.decks(inventory["roads"], explicit=True)) if strict else []
     for road in inventory["roads"]:
         check()
         if "elevated" in (road.get("evidence", "") + " " + road.get("continuation", "")).lower():

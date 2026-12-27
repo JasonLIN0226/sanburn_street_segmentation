@@ -39,10 +39,21 @@ def _outside(road):
     return cv2.copyMakeBorder(1 - road, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)
 
 
-def decks(roads):
+def decks(roads, *, explicit=False):
+    """A reference to a distant bridge is not a local grade separation.
+
+    For passage connections and unverified cuts, protect any mention. An
+    independently established frontage can relax a bridge reference, never
+    a described deck, elevated span, or crossing above another feature.
+    """
     for road in roads:
         evidence = road.get("evidence", "") + " " + road.get("continuation", "")
-        if re.search(r"\b(bridge|elevated|deck|overpass|viaduct)\b", evidence, re.I):
+        grade = re.search(
+            r"\b(?:elevated|deck|overpass|viaduct|underpass|flyover|bridge (?:over|across|span))\b",
+            evidence,
+            re.I,
+        )
+        if grade or (not explicit and re.search(r"\bbridge\b", evidence, re.I)):
             yield road["polygon"]
 
 
