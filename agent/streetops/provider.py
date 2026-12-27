@@ -29,7 +29,7 @@ from .continuation import (
 )
 from .masks import fingerprint, json_bytes
 from .scheduling import RATE_CODES, Temporary, retry_after
-from .store import Limit, Store
+from .store import InvalidCheckpoint, Limit, Store
 
 ENDPOINT = "https://api.openai.com/v1/responses"
 TRACER = trace.get_tracer("streetops.model")
@@ -400,7 +400,11 @@ class Gateway:
         grouped = step.startswith("sheet.") and "record_source_batch" in declared
         options = {"mode": "implicit" if grouped else "explicit", "ttl": "30m"}
         signature = fingerprint([body, max_tokens, options])
-        cached = self.store.cached(self.job, step, signature)
+        try:
+            cached = self.store.cached(self.job, step, signature)
+        except InvalidCheckpoint:
+            self.store.trace(self.job, self.token, "invalid_reused", {"step": step})
+            raise UnusableToolOutput("Previous request unusable. Usage already recorded.") from None
         if cached is not None:
             if self.session and self.session.parent:
                 self.session.close()

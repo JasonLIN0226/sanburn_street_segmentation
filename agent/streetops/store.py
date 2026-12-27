@@ -31,6 +31,10 @@ class QueueFull(Conflict):
     """Retry the same idempotent request once a lane has capacity."""
 
 
+class InvalidCheckpoint(Conflict):
+    """A paid step already returned an unusable result in this recovery cycle."""
+
+
 class Limit(Conflict):
     pass
 
@@ -135,7 +139,13 @@ class Store:
                AND (mode='replay')=?""",
             (mode == "replay",),
         ).fetchone()[0]
-        if total >= self.settings.lane_limit:
+        lane = "replay_limit" if mode == "replay" else "live_limit"
+        limit = scheduling.ceiling(con, lane, self.settings.lane_limit, reset=not total, pin=True)
+        if mode != "replay":
+            scheduling.ceiling(
+                con, "live_slots", self.settings.live_slots, reset=not total, pin=True
+            )
+        if total >= limit:
             raise QueueFull("Task queue full. Retry later with the same idempotency key.")
 
     def submit(self, job, name, mode, actor, sha, size, config, cap, idem):
@@ -343,6 +353,19 @@ class Store:
         with self.connection() as con:
             return self._ledger(con)
 
+    @staticmethod
+    def _check_invalid(con, job, step):
+        # An explicit retry starts a new cycle. Lease expiry and automatic
+        # deferral do not grant permission to buy the same failed step again.
+        prior = con.execute(
+            """SELECT 1 FROM calls WHERE job=? AND step=? AND state='invalid'
+               AND ended>=COALESCE((SELECT MAX(at) FROM events
+                                     WHERE job=? AND kind='retry'),0) LIMIT 1""",
+            (job, step, job),
+        ).fetchone()
+        if prior:
+            raise InvalidCheckpoint("Previously billed invalid step. Explicit retry required.")
+
     def cached(self, job, step, signature):
         with self.connection() as con:
             row = con.execute(
@@ -350,6 +373,7 @@ class Store:
                 (job, step),
             ).fetchone()
             if row is None:
+                self._check_invalid(con, job, step)
                 return None
             if signature != row["signature"]:
                 raise Conflict("Checkpoint input changed")
@@ -438,6 +462,7 @@ class Store:
             if not self.settings.live or item["mode"] == "replay" or amount <= 0:
                 raise Limit("Model invocation not allowed")
             scheduling.check_gate(con, token, time.time())
+            self._check_invalid(con, job, step)
             total, charges, pending = con.execute(
                 """SELECT COUNT(*),COALESCE(SUM(COALESCE(spent,reserved)),0),
                      COUNT(*) FILTER (WHERE spent IS NULL) FROM calls WHERE job=?""",

@@ -328,3 +328,47 @@ def test_heartbeat_cannot_keep_a_wedged_attempt_forever(live):
     with pytest.raises(LostLease):
         live.reserve(job, lease, "trace", "x", 30)
     assert live.claim()["lease"] != lease
+
+
+def test_one_busy_lane_cannot_be_widened_by_a_misconfigured_worker(tmp_path, scan):
+    from streetops.store import QueueFull
+
+    first = Store(Settings(tmp_path, live=True, live_slots=1, lane_limit=2))
+    other = Store(replace(first.settings, live_slots=12, lane_limit=12))
+    one = post(first, scan, "one")
+    two = post(other, scan, "two")
+    with pytest.raises(QueueFull):
+        post(other, scan, "three")
+    assert other.claim(one)
+    assert not other.claim(two)
+    assert summary(other)["scheduler"]["live_slots"] == 1
+    assert summary(other)["scheduler"]["live_limit"] == 2
+    assert public_job(other, two)["scheduling"]["reason"] == "capacity"
+    first.control(one, "ops", "cancel")
+    first.control(two, "ops", "cancel")
+    post(other, scan, "three")
+    post(other, scan, "four")
+    assert other.claim() and other.claim()
+
+
+def test_paid_invalid_tool_is_not_regenerated_on_automatic_recovery(live, scan, inventory):
+    from streetops.store import InvalidCheckpoint
+
+    job = post(live, scan)
+    sim = Simulator(inventory, ["incomplete", "read", "plan"])
+    assert run_one(live, job, gateway_factory=sim.gateway) == "failed"
+    assert len(sim.paid) == 1
+    with live.connection(True) as con:
+        step = con.execute(
+            "SELECT step FROM calls WHERE job=? AND state='invalid'", (job,)
+        ).fetchone()[0]
+        # Same persisted receipt as a crash immediately before fail().
+        con.execute("UPDATE jobs SET state='running',lease_until=0 WHERE id=?", (job,))
+    assert run_one(live, job, gateway_factory=sim.gateway) == "failed"
+    assert any(e["kind"] == "invalid_reused" for e in live.events(job))
+    assert len(sim.paid) == 1
+    with pytest.raises(InvalidCheckpoint):
+        live.cached(job, step, "any")
+    live.control(job, "ops", "retry")
+    assert run_one(live, job, gateway_factory=sim.gateway) == "review"
+    assert len(sim.paid) == 3 and live.ledger()["pending"] == 0

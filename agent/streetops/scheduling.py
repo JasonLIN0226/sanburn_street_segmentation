@@ -99,6 +99,19 @@ def receipt(con, job, now):
     )
 
 
+def ceiling(con, key, configured, *, reset=False, pin=False):
+    """Keep a shared ceiling while a lane is busy, even across restarts.
+
+    A worker with a higher local limit cannot relax an active admission policy.
+    A drained lane adopts its submitter's configuration with the next batch.
+    """
+    row = con.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+    limit = configured if reset or not row else min(configured, row[0])
+    if pin and (not row or row[0] != limit):
+        con.execute("INSERT OR REPLACE INTO settings VALUES (?,?)", (key, limit))
+    return limit
+
+
 def _capacity(con, now):
     return con.execute(
         "SELECT count(*) FROM jobs WHERE state='running' AND mode!='replay' AND lease_until>?",
@@ -108,11 +121,10 @@ def _capacity(con, now):
 
 def select(con, settings, only, token, now):
     gate = _gate(con, now)
-    live = (
-        settings.live
-        and gate["phase"] in ("closed", "half_open")
-        and _capacity(con, now) < settings.live_slots
-    )
+    live = settings.live and gate["phase"] in ("closed", "half_open")
+    if live:
+        slots = ceiling(con, "live_slots", settings.live_slots, pin=True)
+        live = _capacity(con, now) < slots
     # FIFO per operator. One turn per backlogged operator. An idle operator earns no
     # credit before the creation time of its oldest eligible request.
     row = con.execute(
@@ -155,10 +167,23 @@ def snapshot(con, settings, now):
            WHERE e.kind='degraded' AND j.state='review'
            AND e.seq>(SELECT max(seq) FROM events WHERE job=e.job AND kind='claimed')"""
     ).fetchone()[0]
+    running = _capacity(con, now)
+    replay = con.execute(
+        "SELECT COUNT(*) FROM jobs WHERE state IN ('queued','running') AND mode='replay'"
+    ).fetchone()[0]
     return dict(
-        live_slots=settings.live_slots,
+        live_slots=ceiling(con, "live_slots", settings.live_slots)
+        if waiting or running
+        else settings.live_slots,
         lane_limit=settings.lane_limit,
-        live_running=_capacity(con, now),
+        live_limit=ceiling(con, "live_limit", settings.lane_limit)
+        if waiting or running
+        else settings.lane_limit,
+        replay_limit=ceiling(con, "replay_limit", settings.lane_limit)
+        if replay
+        else settings.lane_limit,
+        replay_active=replay,
+        live_running=running,
         live_waiting=waiting,
         delayed=delayed,
         degraded_in_review=degraded,
@@ -176,7 +201,9 @@ def waiting(con, item, settings, now):
         if gate["phase"] in {"open", "probing"}:
             delay = max(delay, gate["until"])
             reason = "circuit" if reason == "queue" else reason
-        elif reason == "queue" and _capacity(con, now) >= settings.live_slots:
+        elif reason == "queue" and _capacity(con, now) >= ceiling(
+            con, "live_slots", settings.live_slots
+        ):
             reason = "capacity"
     return dict(
         reason=reason,
