@@ -18,7 +18,7 @@ def _paper(rgb, mask):
     return np.median(lab[lab[:, 0] >= np.median(lab[:, 0])], axis=0)
 
 
-def _wall(rgb, mask, a, b, sign, radius, paper):
+def _wall(rgb, mask, a, b, sign, radius, paper, strict=False):
     # A rectified strip, sampled every four pixels along a bank and two across.
     tangent = b - a
     length = np.linalg.norm(tangent)
@@ -79,6 +79,16 @@ def _wall(rgb, mask, a, b, sign, radius, paper):
     slope, intercept = np.polyfit(along[near], hit[near], 1)
     # Stop at the tested endpoints rather than extrapolating across a junction.
     lo, hi = along[near][[0, -1]]
+    if strict:
+        # Two strong buildings on either side can dominate the fit. Never
+        # trim across a passage where clear street paper runs all the way
+        # through that wall. Let the final pass fit each solid side separately.
+        reach = intercept + slope * along + inset
+        through = (dist >= 0) & (dist <= reach[:, None])
+        obstacle = (tint >= 9) | (light < paper[0] - 32)
+        clear = (along > lo) & (along < hi) & ~(obstacle & through).any(axis=1)
+        if (clear[1:] & clear[:-1]).any():
+            return
     first, last = intercept + slope * lo, intercept + slope * hi
     a, b = a + lo * tangent, a + hi * tangent
     if min(first, last) < radius or max(first, last) > depth + 10:
@@ -162,7 +172,7 @@ def limit_frontage(image, mask, inventory, check=lambda: None, *, strict=False):
         for k, (i, a, b) in enumerate(_free_banks(ring, road, combine=strict)):
             if k and k % 64 == 0:
                 check()
-            cut = _wall(rgb, mask, a, b, sign, road["radius"], paper)
+            cut = _wall(rgb, mask, a, b, sign, road["radius"], paper, strict)
             if cut is None:
                 continue
             x, y, w, h = cv2.boundingRect(cut)
@@ -337,8 +347,8 @@ def shoulders(image, mask, roads, check=lambda: None):
                 yield region.tolist()
 
 
-def _solid_span(rgb, mask, a, b, sign, radius, paper):
-    """Measure a local stroke between an occupied frontage and unpainted street.
+def _solid_spans(rgb, mask, a, b, sign, radius, paper):
+    """Measure each local stroke between an occupied frontage and unpainted street.
 
     The longitudinal samples locate a wall. A second test at native resolution
     proves the ink continues between samples. Never bridge a blank stretch.
@@ -380,7 +390,7 @@ def _solid_span(rgb, mask, a, b, sign, radius, paper):
     if valid.sum() * BANK_STEP < 96:
         return
     hits = offset[np.where(target, dark, -1).argmax(axis=1)]
-    # Limit a fit to one contiguous reach. Do not extrapolate through a corner.
+    # Fit each contiguous reach separately. Do not extrapolate through a corner.
     ids = np.flatnonzero(valid)
     breaks = (np.diff(ids) > 5) | (np.abs(np.diff(hits[ids])) > 14)
     spans = np.split(ids, np.flatnonzero(breaks) + 1)
@@ -413,7 +423,7 @@ def _solid_span(rgb, mask, a, b, sign, radius, paper):
         bounds = observed[[0, -1]]
         outer = a + s[bounds, None] * u - pad * n
         ring = np.int32(np.rint(np.vstack([outer, points[bounds[::-1]]])))
-        return ring.tolist(), len(observed)
+        yield ring.tolist(), len(observed)
 
 
 def verify_frontages(image, mask, inventory, locked, check=lambda: None):
@@ -438,9 +448,7 @@ def verify_frontages(image, mask, inventory, locked, check=lambda: None):
         for k, (i, a, b) in enumerate(_free_banks(ring, road, combine=True)):
             if k and k % 64 == 0:
                 check()
-            proposal = _solid_span(rgb, mask, a, b, sign, road["radius"], paper)
-            if proposal:
-                polygon, strength = proposal
+            for polygon, strength in _solid_spans(rgb, mask, a, b, sign, road["radius"], paper):
                 options.append((strength, j, i, polygon))
     if not options:
         return mask, []

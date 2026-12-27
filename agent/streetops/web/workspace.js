@@ -251,11 +251,16 @@ function working() {
     ? stage[j.stage] || stateLabel(j.state)
     : stateLabel(j.state)
   const wait = j.scheduling
+  const pause = {
+    rate_limit: "Rate limit",
+    count_unavailable: "Token count unavailable",
+    circuit: "Provider paused",
+  }
   const reason = wait?.retry_in_s > 0
-    ? "Provider paused · eligible in " + wait.retry_in_s + "s"
+    ? (pause[wait.reason] || "Deferred") + " · eligible in " + wait.retry_in_s + "s"
     : wait?.reason === "circuit"
       ? "Checking provider availability"
-      : wait?.reason === "capacity" ? "All live workers are busy" : ""
+      : wait?.reason === "capacity" ? "All live slots are busy" : ""
   $("#progress-body").textContent =
     j.error || reason ||
     (running(j.state)

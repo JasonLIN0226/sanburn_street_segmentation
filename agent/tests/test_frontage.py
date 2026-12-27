@@ -333,3 +333,61 @@ def test_dense_whole_wall_uses_strict_path_only():
     assert not edits and np.array_equal(legacy, mask)
     out, events = limit_frontage(image, mask, inv, strict=True)
     assert np.array_equal(out, expected) and events == log
+
+
+def _open_frontage(x, walls):
+    rgb = np.full((940, 900, 3), [214, 204, 182], np.uint8)
+    for first, last in walls:
+        rgb[first : last + 1, x:819] = [189, 147, 143]
+        cv2.line(rgb, (x, first), (x, last), (45, 45, 45), 4, cv2.LINE_AA)
+    return Image.fromarray(rgb)
+
+
+@pytest.mark.parametrize("turns", range(4))
+@pytest.mark.parametrize("dense", [False, True])
+def test_fit_each_printed_run_without_trimming_the_passage(turns, dense):
+    from streetops.frontage import verify_frontages
+
+    # Long walls can pass the coarse whole-edge fit even across a real entrance.
+    # Shorter runs still need two local corrections, independent of vertex count.
+    x, walls = (720, [(60, 435), (505, 865)]) if dense else (712, [(210, 385), (540, 745)])
+    image = _open_frontage(x, walls)
+    expected = None
+    for split in (False, True):
+        _, mask, inv = _partial()
+        road = inv["roads"][0]
+        if split:
+            road["polygon"].insert(2, [742, 470])
+            road["fixed_edges"] = [0, 3]
+        for _ in range(turns):
+            road["polygon"] = [[v, mask.shape[1] - 1 - u] for u, v in road["polygon"]]
+            mask = np.rot90(mask)
+        src = Image.fromarray(np.rot90(np.asarray(image), turns))
+        pre, first = limit_frontage(src, mask, inv, strict=True)
+        assert not first and np.array_equal(mask, pre)
+        final, log = verify_frontages(src, pre, inv, [])
+        assert [e["outcome"] for e in log] == ["applied", "applied"]
+        assert topology(mask) == topology(final)
+        back = np.rot90(final, -turns)
+        assert not back[290, 732] and not back[650, 732]
+        opening = slice(walls[0][1] + 6, walls[1][0] - 5)
+        assert np.array_equal(back[opening], np.rot90(mask, -turns)[opening])
+        assert np.array_equal(final, verify_frontages(src, final, inv, [])[0])
+        if expected is not None:
+            assert np.array_equal(expected, final)
+        expected = final
+
+
+def test_each_side_of_an_opening_still_requires_independent_admission():
+    from streetops.frontage import verify_frontages
+
+    _, mask, inv = _partial()
+    image = _open_frontage(712, [(210, 385), (540, 745)])
+    locked = [[[709, 630], [748, 630], [748, 670], [709, 670]]]
+    out, log = verify_frontages(image, mask, inv, locked)
+    assert sorted(x["outcome"] for x in log) == ["applied", "protected"]
+    assert not out[290, 732] and np.array_equal(mask[394:], out[394:])
+    large = _open_frontage(712, [(60, 435), (505, 865)])
+    out, log = verify_frontages(large, mask, inv, [])
+    assert [x["outcome"] for x in log] == ["area", "area"]
+    assert np.array_equal(mask, out)

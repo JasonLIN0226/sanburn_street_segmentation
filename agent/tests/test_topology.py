@@ -307,3 +307,7 @@ def test_only_continuous_printed_wall_spans_are_fitted():
     assert not rows["solid"].get("outside")
     for pattern in ("ink", "wash", "dash", "crossing"):
         assert rows[pattern]["held"] == rows[pattern]["trials"] == 8
+    pair = rows["two_frontages"]
+    assert pair["both"] == pair["trials"] == 8
+    assert pair["fitted_sides"] == 16 and pair.get("crossed", 0) == 0
+    assert pair["legacy_crossed"] > 0

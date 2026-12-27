@@ -169,6 +169,9 @@ def test_review_controls_and_versions(local_web, tmp_path, scan, envelope):
                 expect(ui("#ev-review")).to_contain_text(expected)
             ui("#report-view").select_option("usage")
             expect(ui("#stats")).to_be_visible()
+            expect(ui("#dispatch")).to_contain_text("0 of 2 in use")
+            expect(ui("#dispatch")).not_to_contain_text("Provider")
+            expect(ui("#dispatch")).not_to_contain_text("skipped checks")
             page.keyboard.press("Escape")
             ui("#ev-open").click()
             expect(ui("#evals")).to_be_visible()
@@ -409,6 +412,26 @@ def test_paid_visual_review_is_explicit_and_idempotent(local_web):
                 page.goto(url + "#" + job)
                 page.reload()
                 expect(ui("#self-review")).to_be_enabled()
+
+            # No live worker or provider. Advance the waiting job into a real
+            # delayed state, then verify both the operator view and the sheet.
+            from streetops.scheduling import Temporary
+
+            item = store.claim()
+            assert item["mode"] == "self_review"
+            store.pause_provider(item["id"], item["lease"], 300)
+            store.fail(item["id"], item["lease"], "Stopped", temporary=Temporary("rate_limit"))
+            page.goto(url + "#" + item["id"])
+            page.reload()
+            expect(ui("#progress")).to_have_text("Waiting to resume")
+            expect(ui("#progress-body")).to_contain_text("Rate limit")
+            ui("#budget").click()
+            expect(ui("#dispatch")).to_contain_text("1 waiting · 1 deferred")
+            expect(ui("#dispatch")).to_contain_text("Paused for")
+            for width in (320, 920):
+                page.set_viewport_size({"width": width, "height": 800})
+                assert ui("#dispatch").evaluate("el=>el.scrollWidth<=el.clientWidth")
+            assert store.ledger()["requests"] == 0
             assert not errors
         finally:
             browser.close()

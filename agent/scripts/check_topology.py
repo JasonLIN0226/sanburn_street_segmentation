@@ -252,7 +252,7 @@ def shoulder_stress(count=256, seed=290031):
 
 def span_stress(count=64, seed=290041):
     """Test a bank with a partial frontage at arbitrary angles and varying contrast."""
-    from streetops.frontage import _solid_span
+    from streetops.frontage import _solid_spans, _wall
 
     if count < 1:
         raise ValueError("Use at least one repetition")
@@ -297,18 +297,48 @@ def span_stress(count=64, seed=290041):
             if kind == "crossing":
                 gap = np.array([point(-24, -49), point(24, -49), point(24, 94), point(-24, 94)])
                 cv2.fillPoly(rgb, [gap], paper.tolist())
-            result = _solid_span(rgb, mask, a, b, 1, 9, lab)
-            if not result:
+            results = list(_solid_spans(rgb, mask, a, b, 1, 9, lab))
+            if not results:
                 out["held"] += 1
                 continue
-            ring, _ = result
             out["fitted"] += 1
-            tips = np.float64(ring[2:]) - 300
-            x = tips @ u
-            if abs(tips @ n - depth - slope * x).max() > 5 or x.min() < lo - 4 or x.max() > hi + 4:
-                out["outside"] += 1
-            if kind == "crossing" and x.min() < 20 and x.max() > -20:
+            for ring, _ in results:
+                tips = np.float64(ring[2:]) - 300
+                x = tips @ u
+                if (
+                    abs(tips @ n - depth - slope * x).max() > 5
+                    or x.min() < lo - 4
+                    or x.max() > hi + 4
+                ):
+                    out["outside"] += 1
+                if kind == "crossing" and x.min() < 20 and x.max() > -20:
+                    out["crossed"] += 1
+
+        # The two long faces can dominate a global fit even with an open
+        # passage in the middle. Test that early fit and both local runs.
+        out = cases["two_frontages"]
+        out["trials"] += 1
+        rgb = np.full((*mask.shape, 3), paper, np.uint8)
+        for left, right in [(-202, -28), (28, 202)]:
+            body = np.array([point(left, -49), point(right, -49), wall(right), wall(left)])
+            cv2.fillPoly(rgb, [body], paint)
+            cv2.line(rgb, wall(left), wall(right), stroke, thick, cv2.LINE_AA)
+        if _wall(rgb, mask, a, b, 1, 9, lab) is not None:
+            out["legacy_crossed"] += 1
+        if _wall(rgb, mask, a, b, 1, 9, lab, strict=True) is not None:
+            out["crossed"] += 1
+        sides = set()
+        for ring, _ in _solid_spans(rgb, mask, a, b, 1, 9, lab):
+            x = (np.float64(ring) - 300) @ u
+            if x.max() <= -23:
+                sides.add(-1)
+            elif x.min() >= 23:
+                sides.add(1)
+            else:
                 out["crossed"] += 1
+        out["fitted_sides"] += len(sides)
+        if len(sides) == 2:
+            out["both"] += 1
     return dict(seed=seed, repetitions=count, by_scenario=dict(cases))
 
 

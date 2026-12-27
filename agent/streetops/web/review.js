@@ -354,6 +354,22 @@ export function metricsPanel(stats) {
             ? (s / 60).toFixed(1) + " m"
             : s.toFixed(0) + " s"
   const meta = stats.ledger
+  const q = stats.scheduler
+  const queue = []
+  if (q) {
+    queue.push(["Live slots", q.live_running + " of " + q.live_slots + " in use"])
+    queue.push(["Live queue", q.live_waiting + " waiting" + (q.delayed ? " · " + q.delayed + " deferred" : "")])
+    if (q.replay_active) queue.push(["Offline replays", q.replay_active + " queued or running"])
+    if (q.circuit !== "closed") {
+      const status = {
+        open: "Paused for " + q.cooldown_s + " s",
+        half_open: "Ready for one probe",
+        probing: "Checking availability",
+      }
+      queue.push(["Provider", status[q.circuit] || "Check availability"])
+    }
+    if (q.degraded_in_review) queue.push(["Drafts with skipped checks", q.degraded_in_review])
+  }
   const rows = Object.entries(stats.by_mode)
   const table = (heads, fn) =>
     "<table><thead><tr>" +
@@ -381,6 +397,7 @@ export function metricsPanel(stats) {
     '<div class="track"><div style="width:' +
     Math.min(100, (100 * (meta.spent_usd + meta.pending_usd)) / Math.max(0.000001, meta.budget_usd)) +
     '%"></div></div>' +
+    (queue.length ? '<div id="dispatch">' + dl(queue) + "</div>" : "") +
     "<h3>Delivery funnel</h3>" +
     table(["Workflow", "Total", "Drafts", "Review", "Approved"], (m) => [
       m.submitted,
