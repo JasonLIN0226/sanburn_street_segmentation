@@ -13,6 +13,7 @@ from .config import (
     DISCOVERY_GUARDS,
     GUARDS,
     LEAN_MODES,
+    MATERIAL_GUARDS,
     MEMORY_MODES,
     NETWORK_GUARDS,
     POLYGON_GUARDS,
@@ -43,8 +44,10 @@ from .sketch import (
     Atlas,
     InferredStart,
     JunctionStart,
+    RepeatedEdge,
     Sketch,
     Survey,
+    check_traversal,
 )
 
 TOOLBOX = {
@@ -117,7 +120,9 @@ class VisionAgent:
         self.street_policy = street_policy
         if guard not in GUARDS or (guard != "off" and street_policy != "evidence"):
             raise ValueError("Unsupported guard configuration")
-        self.guard = guard
+        self.reject_retraced_edges = guard == "trace_integrity"
+        # The material check is local and follows the existing reconstruction workflow.
+        self.guard = "reconstruct" if guard in MATERIAL_GUARDS else guard
         self.guard_alerts = []
         self.trim_overlap = trim_overlap
         self.source = source
@@ -189,16 +194,15 @@ class VisionAgent:
                 self.log("tool_rejected", {"step": step_key, "category": type(error).__name__})
                 if attempt:
                     raise ProviderFailure("Two invalid model submissions at " + step) from None
-                content = [
-                    *content,
-                    text(
-                        {
-                            "validation_error": msg,
-                            "previous_attempt": raw["arguments"],
-                            "instruction": "Correct the error and resubmit the entire requested object.",
-                        }
-                    ),
-                ]
+                correction = {"validation_error": msg}
+                # Replaying a cyclic sequence can seed another loop. Keep the
+                # original source windows and survey, omit the corrupt payload.
+                if not isinstance(error, RepeatedEdge):
+                    correction["previous_attempt"] = raw["arguments"]
+                correction["instruction"] = (
+                    "Correct the error and resubmit the entire requested object."
+                )
+                content = [*content, text(correction)]
                 continue
             self.log(
                 "tool_valid",
@@ -492,6 +496,8 @@ class VisionAgent:
             # Register the actual supplied windows. No invented tile-level observations.
             if plan.aliases or plan.dismissed:
                 raise ValueError("Leave aliases and dismissed empty. Use unresolved for doubts.")
+            if self.reject_retraced_edges:
+                check_traversal(plan)
             check_plan(plan, notes.index(windows, plan), size)
             return plan
 

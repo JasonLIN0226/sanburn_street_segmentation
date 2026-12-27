@@ -19,6 +19,7 @@ NETWORK_GUARDS = ("network", "pockets", "tangents", "arbiter", "reconstruct")
 DISCOVERY_GUARDS = ("corridors", "pockets", "footprints", "tangents", "arbiter", "reconstruct")
 REVIEW_GUARDS = ("adjudicate", "local_review", "bank_review")
 POLYGON_GUARDS = ("stencil", *REVIEW_GUARDS)
+MATERIAL_GUARDS = ("material", "trace_integrity")
 GUARDS = (
     "off",
     "geometry",
@@ -30,7 +31,7 @@ GUARDS = (
     "hybrid",
     *POLYGON_GUARDS,
     *DISCOVERY_GUARDS,
-    "material",
+    *MATERIAL_GUARDS,
 )
 MEMORY_MODES = ("sheet", *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")

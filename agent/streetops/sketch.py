@@ -102,6 +102,33 @@ class Sketch(Model, Generic[Link]):
         return plan
 
 
+class RepeatedEdge(ValueError):
+    """A directed segment has already been traversed within this ring."""
+
+
+def check_traversal(plan: Plan) -> None:
+    """Validate normalized geometry per polygon, including its closing segment.
+
+    A shared vertex alone is not a repeated edge. A bridge traversed in reverse
+    and the same bank shared by different roads are separate cases.
+    """
+    for kind, items in (("roads", plan.roads), ("exclusions", plan.exclusions)):
+        for index, item in enumerate(items):
+            ring = item.polygon
+            seen = set()
+            previous = tuple(ring[-1])
+            for point in ring:
+                current = tuple(point)
+                edge = previous, current
+                if edge in seen:
+                    raise RepeatedEdge(
+                        f"{kind}[{index}] traverses the same directed edge more than once. "
+                        "Trace each boundary once. Recheck the full sheet for omitted roads."
+                    )
+                seen.add(edge)
+                previous = current
+
+
 class Landmark(Model):
     kind: Literal["street", "obstacle"]
     at: Point

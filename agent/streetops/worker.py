@@ -17,6 +17,7 @@ from opentelemetry.trace import StatusCode
 
 from .agent import VisionAgent
 from .artifacts import build_revision, load_parent, read_scan
+from .config import MATERIAL_GUARDS
 from .contracts import load_inventory
 from .masks import digest
 from .provider import Gateway, ProviderFailure
@@ -61,7 +62,7 @@ def execute(store: Store, item, check, gateway_factory):
     job, token = item["id"], item["lease"]
 
     guard = item["config"].get("guard")
-    strict = guard in ("reconstruct", "material")
+    strict = guard == "reconstruct" or guard in MATERIAL_GUARDS
     compact = item["mode"] == "initial" and item["config"].get("route") == "compact"
     skipped = []
     locked = []
@@ -115,8 +116,7 @@ def execute(store: Store, item, check, gateway_factory):
             if item["config"].get("trim_overlap"):
                 options["trim_overlap"] = True
             if guard:
-                # The material check is downstream of all requests and votes.
-                options["guard"] = "reconstruct" if guard == "material" else guard
+                options["guard"] = guard
             agent = VisionAgent(image, gateway, log, check, **options)
             if item["mode"] == "self_review":
                 inv, parent = load_parent(store, item)
@@ -156,7 +156,7 @@ def execute(store: Store, item, check, gateway_factory):
                         label=span["label"],
                     )
                 )
-    if compact and guard == "material":
+    if compact and guard in MATERIAL_GUARDS:
         from .material import inspect, review_alert
 
         start = time.monotonic()

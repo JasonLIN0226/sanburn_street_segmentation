@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 from . import topology
-from .stencil import PolygonEdit, _commit, _overlaps, _window
+from .stencil import PolygonEdit, _commit, _overlaps, _window, footprint
 
 _STEP = 3
 _JOIN = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
@@ -153,7 +153,8 @@ def inspect(image, mask, inventory, protected=(), check=lambda: None, *, advisor
     if min(mask.shape) < 256 or not mask[1::3, 1::3].any():
         return mask, []
     roads = inventory["roads"]
-    guards = list(protected) + list(topology.decks(roads))
+    prior, crossings = list(protected), list(topology.decks(roads))
+    guards = prior + crossings
     ports = list(topology.protected_ports(roads))
     records = []
     limit = int(cv2.countNonZero(mask) * 0.08)
@@ -169,7 +170,18 @@ def inspect(image, mask, inventory, protected=(), check=lambda: None, *, advisor
         if advisory and outcome == "eligible":
             outcome, count = "review", 0
         limit -= count
-        records.append(dict(face, action="remove", outcome=outcome, pixels=count))
+        record = dict(face, action="remove", outcome=outcome, pixels=count)
+        if outcome == "deck":
+            # The commit veto combines two protection sets. Identify the
+            # actual collision on the proposed change, never on its box.
+            roi, origin = _window(edit.polygon, result.shape)
+            delta = footprint(edit, result[roi], origin)
+            record["protected_by"] = [
+                name
+                for name, polygons in (("prior_polygon", prior), ("crossing", crossings))
+                if polygons and _overlaps(delta, origin, polygons)
+            ]
+        records.append(record)
         if len(records) >= 6:
             break
     vetoes = [e["polygon"] for e in inventory.get("exclusions", ())]
@@ -305,6 +317,16 @@ def review_alert(finding, size):
         )
     if finding["action"] == "add":
         text = "Possible missing street between two solid banks. Check both ends, access and crossings. The outlined area has not been added."
+    elif finding.get("protected_by") == ["prior_polygon"]:
+        text = (
+            "The proposed building cut overlaps an earlier edit or candidate. "
+            "Compare both outlines and check street continuity. No removal was made."
+        )
+    elif "crossing" in finding.get("protected_by", ()):
+        text = "The proposed building cut intersects a protected crossing. "
+        if "prior_polygon" in finding["protected_by"]:
+            text += "An earlier edit or candidate also overlaps. "
+        text += "Verify its level and street continuity. No removal was made."
     else:
         text = "Street paint may cover adjoining closed rooms. Check the outline and preserve any elevated crossing. No removal was made."
     return alert("escalation", text, box, suggestion=ring)
