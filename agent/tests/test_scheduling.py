@@ -473,3 +473,61 @@ def test_concurrent_cold_open_observes_every_budget_cap(tmp_path):
             assert con.execute("PRAGMA user_version").fetchone()[0] == 2
             assert con.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
             assert con.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+
+
+def test_reconstruction_does_not_change_a_degraded_draft(live, scan, inventory, monkeypatch):
+    db = Store(replace(live.settings, compact=True, street_policy="evidence", guard="reconstruct"))
+
+    def target(*args, **kwargs):
+        grid = np.zeros((30, 45), np.uint8)
+        return grid, grid, [dict(target=1, action="add", box=[0, 0, 180, 120])]
+
+    monkeypatch.setattr("streetops.focus.targets", target)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("A missing vote must not allow a residual wall trim")
+
+    monkeypatch.setattr("streetops.frontage.verify_frontages", forbidden)
+    job = post(db, scan)
+    sim = Simulator(inventory, ["survey", "trace", "429"])
+    assert run_one(db, job, gateway_factory=sim.gateway) == "review"
+    assert public_job(db, job)["metrics"]["degraded"]
+    assert len(sim.paid) == 3 and not db.ledger()["pending"]
+    assert not any(e["kind"] == "wall_spans" for e in db.events(job))
+
+
+def test_wall_review_keeps_exact_vote_and_creates_a_signed_checkpoint(
+    live, scan, inventory, monkeypatch
+):
+    db = Store(replace(live.settings, compact=True, street_policy="evidence", guard="reconstruct"))
+    keep = [[0, 45], [38, 45], [38, 51], [0, 51]]
+    cut = [[71, 40], [116, 40], [116, 45], [71, 45]]
+
+    def consider(agent, mask, inv, suggestions):
+        return mask, [dict(polygon=keep, kind="closed_ink", action="remove", outcome="keep")], []
+
+    def trim(image, mask, inv, locked, check):
+        assert keep in locked
+        out = mask.copy()
+        out[40:46, 71:117] = 0
+        return out, [
+            dict(outcome="applied", polygon=cut, label=inv["roads"][0]["id"], pixels=46 * 6)
+        ]
+
+    monkeypatch.setattr("streetops.discovery.complete", consider)
+    monkeypatch.setattr("streetops.frontage.verify_frontages", trim)
+    job = post(db, scan)
+    sim = Simulator(inventory, ["survey", "trace"])
+    assert run_one(db, job, gateway_factory=sim.gateway) == "review"
+    assert len(sim.paid) == 2 and not db.ledger()["pending"]
+    assert sum(e["kind"] == "wall_spans" for e in db.events(job)) == 1
+    record = db.revision(job)
+    entry = next(
+        a for a in record["meta"]["alerts"] if "continuous printed ink" in a["description"]
+    )
+    assert entry["box"] and entry["label"] == inventory["roads"][0]["id"]
+    approval_all = approval(record)
+    ids = [v for v in approval_all.acknowledged if v != entry["id"]]
+    with pytest.raises(Conflict, match="acknowledgement"):
+        artifacts.decide(db, job, "operator", approval_all.model_copy(update={"acknowledged": ids}))
+    assert artifacts.decide(db, job, "operator", approval_all) == "approved"

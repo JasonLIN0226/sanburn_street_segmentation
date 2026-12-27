@@ -250,6 +250,68 @@ def shoulder_stress(count=256, seed=290031):
     return dict(seed=seed, repetitions=count, results=dict(totals))
 
 
+def span_stress(count=64, seed=290041):
+    """Test a bank with a partial frontage at arbitrary angles and varying contrast."""
+    from streetops.frontage import _solid_span
+
+    if count < 1:
+        raise ValueError("Use at least one repetition")
+    cv2.setNumThreads(1)
+    rng = np.random.default_rng(seed)
+    cases = defaultdict(Counter)
+    for _ in range(count):
+        angle = rng.uniform(-np.pi, np.pi)
+        u = np.array([np.cos(angle), np.sin(angle)])
+        n = np.array([-u[1], u[0]])
+
+        def point(s, t, u=u, n=n):
+            return np.rint([300, 300] + u * s + n * t).astype(np.int32)
+
+        a, b = point(-218, 0), point(218, 0)
+        lo, hi = -int(rng.integers(75, 111)), int(rng.integers(75, 111))
+        slope = rng.uniform(-0.08, 0.08)
+        depth = rng.uniform(32, 70)
+        paper = np.array([211, 203, 181]) + rng.integers(-12, 12)
+        lab = cv2.cvtColor(np.uint8([[paper]]), cv2.COLOR_RGB2LAB)[0, 0]
+        paint = (paper - np.array([12, 41, 27])).tolist()
+        stroke = (int(rng.integers(25, 100)),) * 3
+        thick = int(rng.integers(2, 7))
+        mask = np.zeros((600, 600), np.uint8)
+        cv2.fillPoly(mask, [np.array([a, b, point(218, 190), point(-218, 190)])], 255)
+
+        def wall(s, depth=depth, slope=slope, point=point):
+            return point(s, depth + slope * s)
+
+        for kind in ("solid", "dash", "ink", "wash", "crossing"):
+            out = cases[kind]
+            out["trials"] += 1
+            rgb = np.full((*mask.shape, 3), paper, np.uint8)
+            body = np.array([point(lo, -49), point(hi, -49), wall(hi), wall(lo)])
+            if kind != "ink":
+                cv2.fillPoly(rgb, [body], paint)
+            if kind == "dash":
+                for j in range(lo, hi, 23):
+                    cv2.line(rgb, wall(j), wall(min(hi, j + 9)), stroke, thick, cv2.LINE_AA)
+            elif kind != "wash":
+                cv2.line(rgb, wall(lo), wall(hi), stroke, thick, cv2.LINE_AA)
+            if kind == "crossing":
+                gap = np.array([point(-24, -49), point(24, -49), point(24, 94), point(-24, 94)])
+                cv2.fillPoly(rgb, [gap], paper.tolist())
+            result = _solid_span(rgb, mask, a, b, 1, 9, lab)
+            if not result:
+                out["held"] += 1
+                continue
+            ring, _ = result
+            out["fitted"] += 1
+            tips = np.float64(ring[2:]) - 300
+            x = tips @ u
+            if abs(tips @ n - depth - slope * x).max() > 5 or x.min() < lo - 4 or x.max() > hi + 4:
+                out["outside"] += 1
+            if kind == "crossing" and x.min() < 20 and x.max() > -20:
+                out["crossed"] += 1
+    return dict(seed=seed, repetitions=count, by_scenario=dict(cases))
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repetitions", type=int, default=64)
@@ -259,6 +321,17 @@ if __name__ == "__main__":
         "--scans", action="store_true", help="Run the oblique scan reconstruction drill"
     )
     mode.add_argument("--shoulders", action="store_true", help="Run paired trims and thin necks")
+    mode.add_argument(
+        "--spans", action="store_true", help="Test partial wall support and interruptions"
+    )
     args = p.parse_args()
-    run = shoulder_stress if args.shoulders else scan_stress if args.scans else measure
+    run = (
+        span_stress
+        if args.spans
+        else shoulder_stress
+        if args.shoulders
+        else scan_stress
+        if args.scans
+        else measure
+    )
     print(json.dumps(run(args.repetitions, args.seed), indent=2, sort_keys=True))

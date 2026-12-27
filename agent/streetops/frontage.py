@@ -309,3 +309,148 @@ def shoulders(image, mask, roads, check=lambda: None):
             )
             if region is not None:
                 yield region.tolist()
+
+
+def _solid_span(rgb, mask, a, b, sign, radius, paper):
+    """Measure a local stroke between an occupied frontage and unpainted street.
+
+    The longitudinal samples locate a wall. A second test at native resolution
+    proves the ink continues between samples. Never bridge a blank stretch.
+    """
+    length = np.linalg.norm(b - a)
+    if length < 120:
+        return
+    u = (b - a) / length
+    n = np.array([-u[1], u[0]]) * sign
+    pad = max(18, radius + 6)
+    depth = min(192, length / 2)
+    station = np.arange(6, length - 5, BANK_STEP)
+    offset = np.arange(-pad, depth + 68, 2)
+    grid = np.float32(a + station[:, None, None] * u + offset[:, None] * n)
+    road = cv2.remap(mask, grid, None, cv2.INTER_NEAREST) != 0
+    exposed = ~road[:, 0] & road[:, pad]
+    if exposed.sum() * BANK_STEP < 96:
+        return
+    patch = cv2.remap(rgb, grid, None, cv2.INTER_LINEAR)
+    lab = cv2.cvtColor(patch, cv2.COLOR_RGB2LAB).astype(np.float32)
+    light = lab[:, :, 0]
+    # Robust to the paper cast and to a small drift in colouring along one block.
+    color = cv2.blur(lab[:, :, 1:], (5, 3))
+    tint = np.linalg.norm(color - paper[1:].astype(np.float32), axis=2)
+    side = cv2.dilate(light, np.ones((1, 5), np.uint8))
+    dark = np.minimum(np.roll(side, 5, 1), np.roll(side, -5, 1)) - light
+    target = (offset >= pad) & (offset <= depth) & (dark >= 32)
+    target &= (light < paper[0] - 44) & exposed[:, None]
+    # The near side must have a pigmented body. The far side must open onto
+    # clear street paper, including a second independent sample further in.
+    exterior = np.roll(tint, 7, 1)
+    interior = np.maximum(np.roll(tint, -8, 1), np.roll(tint, -17, 1))
+    target &= (exterior >= 7) & (interior <= 5) & (exterior >= interior + 5)
+    painted = ((tint >= 6) & (offset >= 0) & (light > 70)).cumsum(axis=1)
+    target &= painted >= 0.6 * (offset / 2)
+    target &= ((~road) & (offset >= pad)).cumsum(axis=1) == 0
+    target &= np.roll(road, -28, 1)
+    valid = target.any(axis=1)
+    if valid.sum() * BANK_STEP < 96:
+        return
+    hits = offset[np.where(target, dark, -1).argmax(axis=1)]
+    # Limit a fit to one contiguous reach. Do not extrapolate through a corner.
+    ids = np.flatnonzero(valid)
+    breaks = (np.diff(ids) > 5) | (np.abs(np.diff(hits[ids])) > 14)
+    spans = np.split(ids, np.flatnonzero(breaks) + 1)
+    for run in sorted(spans, key=len, reverse=True):
+        if len(run) * BANK_STEP < 96:
+            break
+        t = station[run]
+        d = hits[run]
+        slope, base = np.polyfit(t, d, 1)
+        near = abs(d - slope * t - base) <= 5
+        if near.sum() * BANK_STEP < 96:
+            continue
+        t, d = t[near], d[near]
+        if len(t) < 0.70 * (t[-1] - t[0]) / BANK_STEP or np.diff(t).max() > 20:
+            continue
+        slope, base = np.polyfit(t, d, 1)
+        if abs(slope) > 0.23 or min(slope * t + base) < pad - 2:
+            continue
+        s = np.arange(t[0], t[-1] + 1)
+        points = a + s[:, None] * u + (slope * s + base)[:, None] * n
+        scan = np.float32(points[:, None] + np.arange(-12, 13)[:, None] * n)
+        stripe = cv2.remap(rgb, scan, None, cv2.INTER_LINEAR)
+        gray = cv2.cvtColor(stripe, cv2.COLOR_RGB2GRAY).astype(np.float32)
+        margin = np.minimum(gray[:, :5].max(1), gray[:, -5:].max(1))
+        observed = np.flatnonzero(gray[:, 8:-8].min(1) + 36 < margin)
+        if len(observed) < 0.94 * len(points) or np.diff(observed).max() > 4:
+            continue
+        # Retreat to supported endpoints and retain the stroke as a separate
+        # boundary. Only test pixels already belonging to this street.
+        bounds = observed[[0, -1]]
+        outer = a + s[bounds, None] * u - pad * n
+        ring = np.int32(np.rint(np.vstack([outer, points[bounds[::-1]]])))
+        return ring.tolist(), len(observed)
+
+
+def verify_frontages(image, mask, inventory, locked, check=lambda: None):
+    """Last, conservative trim. Preserve voting decisions, crossings and exits."""
+    from .stencil import PolygonEdit, _commit
+
+    rgb = np.asarray(image if image.mode == "RGB" else image.convert("RGB"))
+    paper = _paper(rgb, mask)
+    if paper is None:
+        return mask, []
+    roads = inventory["roads"]
+    ports = list(network.protected_ports(roads))
+    options = []
+    for j, road in enumerate(roads):
+        check()
+        if next(network.decks([road]), None) is not None:
+            continue
+        ring = np.int32(road["polygon"])
+        sign = np.sign(cv2.contourArea(ring, oriented=True))
+        fixed = set(road["fixed_edges"])
+        if not sign:
+            continue
+        for i, a in enumerate(ring):
+            if i and i % 64 == 0:
+                check()
+            if i in fixed:
+                continue
+            proposal = _solid_span(
+                rgb, mask, a, ring[(i + 1) % len(ring)], sign, road["radius"], paper
+            )
+            if proposal:
+                polygon, strength = proposal
+                options.append((strength, j, i, polygon))
+    if not options:
+        return mask, []
+    out = mask.copy()
+    area = cv2.countNonZero(mask)
+    remaining = area * 0.03
+    edits = []
+    for strength, j, i, polygon in sorted(options, key=lambda v: -v[0])[:16]:
+        check()
+        protected = list(locked) + [r["polygon"] for k, r in enumerate(roads) if k != j]
+        edit = PolygonEdit("remove", "solid_wall", polygon)
+        outcome, pixels = _commit(
+            out, edit, (), protected, min(remaining, area * 0.015), baseline=mask, ports=ports
+        )
+        if outcome == "deck":
+            outcome = "protected"
+        if outcome == "applied":
+            remaining -= pixels
+        edits.append(
+            dict(
+                label=roads[j]["id"],
+                edge=i,
+                polygon=polygon,
+                ink_samples=strength,
+                pixels=pixels,
+                outcome=outcome,
+            )
+        )
+    if topology(out) != topology(mask):
+        for e in edits:
+            if e["outcome"] == "applied":
+                e.update(outcome="topology", pixels=0)
+        return mask, edits
+    return out, edits

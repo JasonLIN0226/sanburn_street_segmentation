@@ -152,3 +152,118 @@ def test_rejected_cut_only_retries_a_strictly_smaller_printed_frontage(monkeypat
     inv["roads"][0]["exits"] = [{"endpoints": [[144, 88], [187, 88]]}]
     blocked, edits = limit_frontage(Image.fromarray(rgb), mask, inv, strict=True)
     assert np.array_equal(blocked, mask) and not edits
+
+
+def _partial(kind="solid", *, turns=0, flip=False, shift=0):
+    # Only the middle of this long bank faces a building. Its visible colour
+    # continues behind the erroneous road. Both corners must remain intact.
+    rgb = np.full((940, 900, 3), [214, 204, 182], np.uint8)
+    ring = np.int32([[52, 40], [742, 40], [742, 890], [52, 890]])
+    mask = np.zeros(rgb.shape[:2], np.uint8)
+    cv2.fillPoly(mask, [ring], 255)
+    a, b = (712, 310), (712 + shift, 521)
+    color = (189, 147, 143)
+    if kind != "ink_only":
+        cv2.fillPoly(rgb, [np.int32([a, b, (819, 521), (819, 310)])], color)
+    if kind == "both_sides":
+        rgb[255:562, 624:819] = color
+    if kind == "blank_band":
+        rgb[:, 720:744] = [214, 204, 182]
+    if kind == "dashes":
+        for y in range(310, 516, 16):
+            cv2.line(rgb, (712, y), (712, y + 6), (34, 34, 34), 3)
+    elif kind != "color_only":
+        cv2.line(rgb, a, b, (45, 45, 45), 4, cv2.LINE_AA)
+    if kind == "crossing":
+        rgb[441:480, 620:830] = [214, 204, 182]
+    for _ in range(turns):
+        ring = np.int32([[y, mask.shape[1] - 1 - x] for x, y in ring])
+        rgb, mask = np.rot90(rgb), np.rot90(mask)
+    if flip:
+        ring = ring[::-1]
+    road = {
+        "id": "main",
+        "polygon": ring.tolist(),
+        "fixed_edges": [0, 2],
+        "radius": 8,
+        "evidence": "shop fronts",
+    }
+    return Image.fromarray(rgb), np.ascontiguousarray(mask), {"roads": [road]}
+
+
+@pytest.mark.parametrize("turns", range(4))
+@pytest.mark.parametrize("flip", [False, True])
+@pytest.mark.parametrize("shift", [-7, 0, 7])
+def test_one_verified_part_of_a_long_bank(turns, flip, shift):
+    from streetops.frontage import verify_frontages
+
+    image, mask, inv = _partial(turns=turns, flip=flip, shift=shift)
+    assert limit_frontage(image, mask, inv, strict=True)[1] == []
+    out, changes = verify_frontages(image, mask, inv, [])
+    assert len(changes) == 1 and changes[0]["outcome"] == "applied"
+    assert changes[0]["pixels"] == np.count_nonzero(mask ^ out)
+    assert np.all(out <= mask) and topology(out) == topology(mask)
+    view = np.rot90(out, -turns)
+    assert view[410, 690] and not view[410, 730]
+    assert view[282, 730] and view[582, 730]
+    # Resuming a completed correction cannot move the frontier a second time.
+    assert not verify_frontages(image, out, inv, [])[1]
+
+
+@pytest.mark.parametrize("kind", ["dashes", "ink_only", "color_only", "both_sides", "blank_band"])
+def test_no_local_cut_without_continuous_ink_and_two_distinct_sides(kind):
+    from streetops.frontage import verify_frontages
+
+    image, mask, inv = _partial(kind)
+    out, edits = verify_frontages(image, mask, inv, [])
+    assert not edits and out is mask
+
+
+@pytest.mark.parametrize("why", ["fixed", "deck", "port", "other_street", "decision", "area"])
+def test_verified_span_still_yields_to_other_evidence(why):
+    from streetops.frontage import verify_frontages
+
+    image, mask, inv = _partial()
+    r = inv["roads"][0]
+    protected = [[724, 398], [761, 398], [761, 442], [724, 442]]
+    locked = []
+    if why == "fixed":
+        r["fixed_edges"].append(1)
+    if why == "deck":
+        r["evidence"] = "bridge deck"
+    if why == "decision":
+        locked.append(protected)
+    if why == "other_street":
+        inv["roads"].append(dict(r, id="branch", polygon=protected))
+    if why == "port":
+        r["exits"] = [{"endpoints": [[741, 375], [742, 438]]}]
+    if why == "area":
+        mask[:, :490] = 0
+    out, edits = verify_frontages(image, mask, inv, locked)
+    assert np.array_equal(out, mask)
+    if why not in ("fixed", "deck"):
+        assert [e["outcome"] for e in edits] == [
+            {"port": "exit", "area": "area"}.get(why, "protected")
+        ]
+    else:
+        assert not edits
+
+
+def test_local_wall_cannot_span_the_opening():
+    from streetops.frontage import verify_frontages
+
+    image, mask, inv = _partial("crossing")
+    out, edits = verify_frontages(image, mask, inv, [])
+    assert len(edits) == 1 and not out[400, 732]
+    assert np.array_equal(mask[441:480], out[441:480])
+
+
+def test_wall_is_optional_when_no_paper_or_admission():
+    from streetops.frontage import verify_frontages
+
+    image, mask, inv = _partial()
+    mask[:] = 0
+    assert verify_frontages(image, mask, inv, [])[1] == []
+    inv["roads"][0]["polygon"] = [[1, 1], [1, 1], [1, 1]]
+    mask[:] = 255
+    assert verify_frontages(image, mask, inv, [])[1] == []

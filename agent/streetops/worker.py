@@ -62,11 +62,13 @@ def execute(store: Store, item, check, gateway_factory):
 
     skipped = []
     locked = []
+    considered = []
 
     def log(kind, data, stage=None):
         store.trace(job, token, kind, data, stage)
         if item["config"].get("guard") == "reconstruct":
             if kind == "discovery":
+                considered.extend(e["polygon"] for e in data.get("proposals", []))
                 locked.extend(e["polygon"] for e in data["edits"] if e["outcome"] == "applied")
             if kind == "passages":
                 locked.extend(e["banks"] for e in data["added"])
@@ -132,6 +134,29 @@ def execute(store: Store, item, check, gateway_factory):
         finally:
             gateway.close()
     check()
+    if (
+        item["mode"] == "initial"
+        and item["config"].get("guard") == "reconstruct"
+        and item["config"].get("route") == "compact"
+        and not skipped
+    ):
+        from .frontage import verify_frontages
+        from .render import alert, padded_box
+
+        start = time.monotonic()
+        mask, spans = verify_frontages(image, mask, inventory, locked + considered, check)
+        log("wall_spans", dict(edits=spans, seconds=round(time.monotonic() - start, 4)))
+        for span in spans:
+            if span["outcome"] == "applied":
+                locked.append(span["polygon"])
+                alerts.append(
+                    alert(
+                        "boundary",
+                        "A strip of building paint was trimmed along continuous printed ink. Check both ends and the street width.",
+                        padded_box(span["polygon"], image.size),
+                        label=span["label"],
+                    )
+                )
     center = surface = None
     if item["config"].get("surface") and item["mode"] == "initial":
         from .surface import inner_surface
