@@ -19,7 +19,22 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports → Street checks** shows A05. Archive keeps the earlier note comparison and the New York pilot. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## Which street errors did five more iterations fix?
+## Can the agent add missing streets and remove building overlap?
+
+A22 pairs A12's compact atlas with A14's wall and passage checks. A local tool proposes native polygons. For ambiguous edits the model sees the original crop and the exact change preview, then votes on candidate IDs. The tool checks connectivity, elevated spans, exclusions and size before editing a copy of the mask.
+
+| 14 regression scans | Interior F1 | Passing segments | Building hits | Estimated USD | Mean s |
+|---|---:|---:|---:|---:|---:|
+| A12 | 98.6952% | 189/208 | 0/408 | 2.4450 | 111.42 |
+| A14 | 98.9511% | 193/208 | 3/408 | 2.6193 | 124.99 |
+| A22 | 98.6960% | 189/208 | 0/408 | 2.4837 | 119.25 |
+
+**A22 remains optional.** It recovered four development route checks over A12. The regression set showed no change in passing segments, routes or building probes. On 16 of 19 under-covered regression segments, no proposed addition reached the remaining missing area. Three new scans produced identical A12 and A22 masks. These scans have sparse checks only. Cost and latency are first-run estimates assembled from measured stages.
+
+[Five decisions and error analysis](agent/evaluation/polygon-review.md) · [Anonymous paired evidence](agent/evaluation/reports/sol-a18-a22.json) · [Polygon tool](agent/streetops/stencil.py) · [Enable or roll back](agent/docs/operations.md#切换-a18-至-a22)
+
+<details>
+<summary>A13–A17 · Which street errors did the earlier iterations fix?</summary>
 
 **For supervised batches using A08, try A14 first.** It narrows an overdrawn mask at a printed façade and can recover a through street with two verified openings. These checks add no model calls. A17 had the highest eligible development score. It used the draft road network to review unresolved locations.
 
@@ -32,6 +47,8 @@ Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Shee
 One extension near a sheet boundary accounted for **95.5%** of A17’s mean F1 gain over A08. All three still missed eight segments almost entirely and covered the same three of 408 fixed building windows. On seven more scans outside the project reference set, A08 and A17 produced identical masks. Compared with the previous A12 candidate, A17 cost 17.04% more on the regression set and had three additional building hits. The default stays unchanged.
 
 The first ten sheets served as development data. Costs and times above are first-run estimates, including reused stages. The reference consists of approved model-assisted masks. [Five hypotheses, measurements and failure analysis](agent/evaluation/network-review.md) · [Anonymous paired evidence](agent/evaluation/reports/sol-a13-a17.json) · [Settings and rollback](agent/docs/operations.md#切换-a13-至-a17)
+
+</details>
 
 <details>
 <summary>A10–A12 · When does a second look pay off?</summary>

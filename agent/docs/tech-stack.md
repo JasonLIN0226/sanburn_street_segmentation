@@ -1,6 +1,6 @@
 # 一张地图怎样变成可签收的街道标注
 
-正常首稿只需要两次视觉判断。重复处理同一文件时，命中经过校验的勘察记录可少做第一次。所有跨图判断都回到新图本身。开发数据只在评分端出现。
+默认紧凑首稿通常需要两次视觉判断。重复处理同一文件时，命中经过校验的勘察记录可少做第一次。不同图之间不共用标注。GT 和检查点只在评分端出现。
 
 ```text
 原图 ──→ 勘察 ─────────────→ 绘制 ─────────→ 出图 ─────────→ 人工签收
@@ -17,6 +17,7 @@
 | 勘察 | [Sol medium](../streetops/agent.py)、[结构化工具](../streetops/sketch.py) | 提取街道与障碍证据，按原图坐标选择至多 4 个局部。可纠正第一轮误判。 |
 | 绘制 | Responses API、[工具参数验证](../streetops/contracts.py)、[街道依据](../streetops/policy/evidence.txt) | 只让模型返回有依据的道路多边形。单次无效提交可纠错一次。大于 12 块和 MAX 走分阶段流程。 |
 | 出图 | Pillow、NumPy、[OpenCV](../streetops/render.py)、[边界检查](../streetops/surface.py) | 原图坐标贴线、扣除障碍，核验连通性。风险点供人看图，避免按城市写特殊处理。 |
+| 首稿内的局部纠错（可选） | [候选与表决](../streetops/adjudicate.py)、[多边形补删](../streetops/stencil.py)、[墙线拟合](../streetops/frontage.py) | A22 保留图内坐标和已拟合的排除区。先找缺口和压楼，再对有歧义的候选做一次有上限的视觉检查。几何校验通过才落笔。 |
 | 复核与交付 | [Canvas](../streetops/web/workspace.js)、[审签和导出](../streetops/artifacts.py)、Rasterio | 可选付费自我复核。人工修改新建版本，签收绑定具体版本。校验 PNG 与 LabelMe 一致，有地理参考时导出 GeoTIFF。 |
 | 运行保障 | [worker](../streetops/worker.py)、[事务账本](../streetops/store.py)、[HTTPX 与 WebSocket](../streetops/provider.py) | 任务租约、心跳、可恢复检查点、调用前预留与实际回执结算。计费不明时保留预留，停止自动重发。 |
 | 观测和发布 | [指标](../streetops/metrics.py)、OpenTelemetry、Prometheus 格式、[CI](../../.github/workflows/streetops.yml) | 记录费用、耗时、来源覆盖、参数错误和版本。Python 3.12、uv、Ruff、pytest、Playwright 和构建检查支撑单机交付。 |
@@ -40,3 +41,12 @@ A09 及其后续版本兼容指定 A07、A07.1 和 A08 勘察指纹。原始回�
 服务端的前缀缓存另行计费。不能从命中率直接推断请求体变小、调用减少或质量提高。工作台的 **Details → Execution trace** 分开记录勘察复用、计数图、请求字节和计费 token。
 
 [GT v1 和配对实验](../evaluation/efficiency.md) · [技术依据](industry.md) · [运行与回退](operations.md) · [历史 A04](../evaluation/sol-memory.md) · [历史 A05](../evaluation/review-memory.md)
+
+### A22 如何决定补画和删除
+
+1. 对齐实线后，在原图坐标保存扣除障碍之前的掩码及实际扣除的轮廓。两端吻合的短接缝、沿墙漏掉的窄条可由几何工具直接处理。
+2. 过街切口、单端延伸和压到建筑的候选，先生成固定轮廓，再把原图局部与涂色预览交给一次独立的 `decide_polygons` 调用。模型逐号作答，不能在这里重画顶点。空候选不发送。
+3. 先加后减。工具在副本上检查原图边界、面积、排除区、桥面和局部连通性。表决记录与实际落笔分开保留。审核员可以回到对应区域和版本。
+4. 仅在预测封存后，离线[评估图内差异](../scripts/score_interior.py)。[实验记录](../evaluation/polygon-review.md)同时报告未被候选覆盖的漏选，区分发现问题与执行修改。
+
+该步骤在普通紧凑首稿内部运行。工作台上由审核员另行发起的付费复核仍是单独的操作。

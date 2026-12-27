@@ -90,6 +90,32 @@ export STREETOPS_MEMORY=atlas STREETOPS_TRIM_OVERLAP=1 STREETOPS_GUARD=focused
 - 要回到 A08，保留 `evidence` 街道规则，改为 `STREETOPS_MEMORY=evidence STREETOPS_TRIM_OVERLAP=0 STREETOPS_GUARD=off` 并重启提交端。已入队任务保留原配置。历史实验使用各自提交的代码，切换当前配置不能复现模型随机采样。
 
 
+### 切换 A18 至 A22
+
+五个检查点共用 `atlas`、裁去重复窗口和实线优先的证据规则。默认设置保持原样。以下示例只切换新任务的配置，保持在线推理开关原值。
+
+```sh
+export STREETOPS_STREET_POLICY=evidence STREETOPS_COMPACT=1 STREETOPS_SURFACE=1
+export STREETOPS_TRANSPORT=websocket STREETOPS_MEMORY=atlas STREETOPS_TRIM_OVERLAP=1
+export STREETOPS_GUARD=bank_review
+```
+
+| 检查点 | STREETOPS_GUARD | 首稿完成前的检查 |
+|---|---|---|
+| A18 | `hybrid` | A12 的前置复核，加上 A14 的贴墙和双端通道检查 |
+| A19 | `stencil` | 增加接缝和闭合色块的自动补删。圆形符号有被误删的风险 |
+| A20 | `adjudicate` | 跨越排除区或去掉有色建筑需要模型对具体候选表决 |
+| A21 | `local_review` | 检查横向开口、局部两侧路面和建筑临街面 |
+| A22 | `bank_review` | 没有漏街线索的纯颜色疑点延后复核，补齐有墙线支撑的路宽 |
+
+仅适用于普通首稿的紧凑路线。超过 12 个基础切片按原分批路线处理。回到 A12 时设置 `STREETOPS_GUARD=focused`。提交端和 worker 采用相同代码版本，重启后新任务使用当前设置。所有版本仍需人工签收。
+
+**怎样看一笔补删**　`focus` 记录初稿阶段的疑点。`frontage` 和 `passages` 记录贴线后检查。`repair` 记录原图坐标、模型表决和实际落笔。执行时先补后删。`decisions` 表示模型意见，`edits` 里的 `outcome=applied` 才表示已经改动。单轮最多 16 个后处理多边形，总改动量上限为该步骤输入前景的 10%。这个上限不覆盖前置生成或更早的墙线检查。最后的内缘处理也会改变少量边界像素。取交付结果时使用该修订的掩码或 LabelMe 文件。
+
+A20 至 A22 每张图遇到疑点时最多发起一次额外的独立表决，最多六个候选，每个附原图和预览，输出上限 1,536 token。不会把原来的模型结论或参考答案当作证据。缺号、重号、越界和动作不匹配会取消该轮表决。已验证的几何接缝可以独立执行。若请求的扣费状态无法确认，沿用账本对账流程。
+
+[查实验范围、遗漏与置信区间](../evaluation/polygon-review.md)
+
 ### 切换 A13 至 A17
 
 这些可选配置只用于最多 12 个基础切片的普通首稿，默认关闭。切换配置后，提交端和工作进程使用同一版代码。已入队任务绑定提交时的策略。回退 A08 只影响新任务。每种配置都需要人工签收。

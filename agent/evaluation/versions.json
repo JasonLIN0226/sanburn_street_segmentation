@@ -33,5 +33,10 @@
   {"name":"A14","commit":"242fa5291cf8ed6296ac64635b1ddea56b586fd5","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"af5bf4880340ae5678ac127dac3b625a98d215873fe37104049be23fcd24d7c4"}},
   {"name":"A15","commit":"20c45807cf3dd9878a8933c4cbd307ceafd194ae","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"d9c0f91e37d84f849096a9f3cd7cf6b9f0eae5295dd187fc31be03150ca7f7e8"}},
   {"name":"A16","commit":"b3764ae2faadfc09eb509f3a8266a4f500b18f4e","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"6cf48b8c77ee11ea3cdb6a33c9b74c34eee8ae57d70f28e2f7adfeb0045546a7"}},
-  {"name":"A17","commit":"195bd01974170bc059419b34a5da250ce8ec43da","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"6630236c0fe94ec26e2b203c747ca5a111497d74cd4ea9c144e28f4c586b4767"}}
+  {"name":"A17","commit":"195bd01974170bc059419b34a5da250ce8ec43da","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"6630236c0fe94ec26e2b203c747ca5a111497d74cd4ea9c144e28f4c586b4767"}},
+  {"name":"A18","commit":"390b276d9a050695e88623c18fb9fec11eb87f85","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"7362bf733cc7be3d4c60b5c1d6cbd20fed2ea386ddd1e76e8f56531a5a2e2ffe"}},
+  {"name":"A19","commit":"465c445ab35d7e7b410f17705dcb3d5a45b282fa","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"057a0b539b10f7b97dacf4479b3537d06aa8dec35c3d236e68acdf7a85e1f535"}},
+  {"name":"A20","commit":"c2128cbc3ff860a251dc889c498a3329bfd02c77","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"7c635c3c67521eb4a58ccce8d9724a1a8067ede3c2aced6fe9482eb841588a01"}},
+  {"name":"A21","commit":"0e8ea503decec200c4a6c88bcb61a57b0d9604d2","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"d46a0dbbac6ea8e51a62d70287da2dca4934f3b67acdbba0a09d980436e855b0"}},
+  {"name":"A22","commit":"5d5f200763b072e48ecd8365ebe77df581fa4778","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"b5bfa7841adcf19623a043edf07eb7558f597fcf7160dc5d73f33b4f3142657a"}}
 ]
