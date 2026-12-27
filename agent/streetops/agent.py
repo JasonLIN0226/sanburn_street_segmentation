@@ -486,13 +486,13 @@ class VisionAgent:
             return plan
 
         plan = self.call("sheet.0", "trace", content, ["trace_map"], 14336, checked)
-        if self.guard in ("geometry", "focused"):
+        if self.guard in ("geometry", "focused", "hybrid"):
             from .refine import guard
 
             plan, self.guard_alerts = guard(
                 self, plan, checked, policy("redraw", self.street_policy)
             )
-        if self.guard in ("focused", "revisit", "network"):
+        if self.guard in ("focused", "revisit", "network", "hybrid"):
             from .focus import focus
 
             guide = policy("network" if self.guard == "network" else "focus", self.street_policy)
@@ -550,7 +550,13 @@ class VisionAgent:
                 mask, alerts, roads = render(
                     self.source, inv, self.check, trace_banks=True, trace_stats=trace_stats
                 )
-            if route == "compact" and self.guard in ("frontage", "passages", "revisit", "network"):
+            if route == "compact" and self.guard in (
+                "frontage",
+                "passages",
+                "revisit",
+                "network",
+                "hybrid",
+            ):
                 from .frontage import limit_frontage
                 from .render import padded_box
 
@@ -568,7 +574,7 @@ class VisionAgent:
                             label=item["label"],
                         )
                     )
-                if self.guard in ("passages", "revisit", "network"):
+                if self.guard in ("passages", "revisit", "network", "hybrid"):
                     from .passages import connect
 
                     phase = time.monotonic()

@@ -296,3 +296,39 @@ def test_network_distinct_windows_keep_their_own_native_origins():
     assert header == dict(targets=items, native_wh=[3500, 500])
     assert [c["box"] for c in scans] == boxes
     assert [c["target"] for c in scans] == [1, 2]
+
+
+def test_hybrid_runs_both_local_passes_after_the_same_compact_draft():
+    events = []
+    calls = []
+
+    class Echo:
+        def call(self, step, *args, **kwargs):
+            calls.append(step)
+            if step == "survey.0":
+                return dict(name="remember_map", arguments=dict(landmarks=[], regions=[]))
+            assert step == "sheet.0.0"
+            return dict(
+                name="trace_map",
+                arguments=dict(roads=[polygon(MAIN)], exclusions=[], unresolved=[]),
+            )
+
+    agent = VisionAgent(
+        blank(),
+        Echo(),
+        lambda *args: events.append(args[0]),
+        lambda: None,
+        memory="atlas",
+        street_policy="evidence",
+        guard="hybrid",
+        trim_overlap=True,
+    )
+    inv, mask, _, _, _ = agent.run("initial", "compact")
+    assert calls == ["survey.0", "sheet.0.0"]
+    assert len(inv["roads"]) == 1 and mask[620, 800] and not mask[410, 800]
+    assert [e for e in events if e in {"focus", "frontage", "passages", "geometry_check"}] == [
+        "geometry_check",
+        "focus",
+        "frontage",
+        "passages",
+    ]
