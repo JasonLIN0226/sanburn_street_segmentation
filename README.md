@@ -19,7 +19,27 @@ uv run --frozen python -m streetops.cli serve --demo
 
 Open [the review workspace](http://127.0.0.1:18977). Choose **Camden, NJ · Sheet 16**, click **Locate**, then hold Space to see the original ink. **Reports → Street checks** shows A05. Archive keeps the earlier note comparison and the New York pilot. Live inference is off by default. On macOS, [Open StreetOps.command](agent/Open%20StreetOps.command) launches the offline demo.
 
-## Can the agent add missing streets and remove building overlap?
+## Can the tool recover the full footprint of a missing street?
+
+A17 checked the provisional street network against close-ups. One improved sheet explained the entire 0.229 percentage point interior F1 gain over A14 across 14 regression sheets. A25 lets the model trace closed footprints using both views. A27 keeps A17, follows each side of a road and asks the model to vote on proposed extensions and wall cuts by ID. Both routes check edits locally and require human sign-off.
+
+| 14 regression sheets | Reach | Near-full | Interior F1 | Pass | Building hits | Hard hits | USD/sheet | s/sheet |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| A14 | — | — | 98.951% | 193/208 | 3/408 | 16/17 | 0.1871 | 125.0 |
+| A17 | 31.53% | 1/15 | 99.180% | 194/208 | 3/408 | 16/17 | 0.2044 | 135.3 |
+| A22 | — | — | 98.696% | 189/208 | 0/408 | 1/17 | 0.1774 | 119.2 |
+| A23 | 4.87% | 0/15 | 98.951% | 193/208 | 3/408 | 16/17 | 0.1871 | 125.7 |
+| A25 | 39.07% | 3/15 | 99.184% | 194/208 | 2/408 | 13/17 | 0.2154 | 145.9 |
+| A27 | 31.53% | 1/15 | 99.180% | 194/208 | 3/408 | 16/17 | 0.2068 | 139.2 |
+
+**Keep human review.** A27 increased development reach from 20.32% to 51.32% over A17. The improvement disappeared on regression. The preselected A25 found two more near-full candidates and declined both. One scan accounted for all of its improvements on sampled building overlap.
+
+Reach counts the union of proposed additions over the same A14 missed area, including declined options. Near-full counts under-covered segments where one polygon covers at least 90% of the missing portion. Dashes indicate versions without reconstructed proposals. Building checks cover sampled windows only. Time and cost estimate a first draft from measured stages. All five versions remain opt-in.
+
+[Five iterations and limitations](agent/evaluation/discovery.md) · [Anonymous measurements](agent/evaluation/reports/sol-a23-a27.json) · [Geometry tool](agent/streetops/discovery.py) · [Enable or roll back](agent/docs/operations.md#切换-a23-至-a27) · [Pilot readiness and recovery drill](agent/docs/readiness.md)
+
+<details>
+<summary>A18–A22 · Can the agent add missing streets and remove building overlap?</summary>
 
 A22 pairs A12's compact atlas with A14's wall and passage checks. A local tool proposes native polygons. For ambiguous edits the model sees the original crop and the exact change preview, then votes on candidate IDs. The tool checks connectivity, elevated spans, exclusions and size before editing a copy of the mask.
 
@@ -32,6 +52,8 @@ A22 pairs A12's compact atlas with A14's wall and passage checks. A local tool p
 **A22 remains optional.** It recovered four development route checks over A12. The regression set showed no change in passing segments, routes or building probes. On 16 of 19 under-covered regression segments, no proposed addition reached the remaining missing area. Three new scans produced identical A12 and A22 masks. These scans have sparse checks only. Cost and latency are first-run estimates assembled from measured stages.
 
 [Five decisions and error analysis](agent/evaluation/polygon-review.md) · [Anonymous paired evidence](agent/evaluation/reports/sol-a18-a22.json) · [Polygon tool](agent/streetops/stencil.py) · [Enable or roll back](agent/docs/operations.md#切换-a18-至-a22)
+
+</details>
 
 <details>
 <summary>A13–A17 · Which street errors did the earlier iterations fix?</summary>

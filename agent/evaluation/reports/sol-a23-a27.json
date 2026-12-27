@@ -1,0 +1,945 @@
+{
+  "version": 1,
+  "model": "gpt-6.2-sol",
+  "effort": "medium",
+  "prior_evidence": "30a675d73bc972c2371b6b10fbd6221edce703aed0b63ee8a6964873892f2702",
+  "protocol": {
+    "start": "2026-12-27T07:45:46.328369+00:00",
+    "design": "d92ad2faa762d0e93d2c527ba8b407a424b47423a4f81ce90e54ae7e96d9e052",
+    "reference": "7a5b3589eca46b89a332b9c4e7a71d59cb60a4a7f12e47b86892e267c838b36d",
+    "exit_match": "f6325ba288eb2f04d441940c0881033bba5a63ae33cc963ab5ea9628c53ff222",
+    "interior_grader": "f7e9492f29b9eaa090a1d565aeff07e2c2b5c29daea4df54216ca9827820bdfd",
+    "opportunity": "a784d20eeb4f3ac8c49455479238d72cfc18980fa5a56bb4056a4b76664fb707",
+    "probes": "2026-12-27T07:52:39.652423+00:00",
+    "probe_digest": "e65a4c475f26f2aef2a45a466aa64c2e10ef30621f50f2c7cb7e2f0d9582c633",
+    "secondary": "f8261f366ad2cddf2686a9a9c3c52ad2e0b9b465c5a692a3275d82131dcc4d0e",
+    "frozen": "2026-12-27T08:12:19.810300+00:00",
+    "selection_digest": "1b32ca88d65a6e53e543613f57431e3a33e7deb6b227680b67120f8c9a91b7fb",
+    "release": "2026-12-27T08:45:44.560638+00:00",
+    "release_digest": "4d89d83e55c2b5a3aacf9c985a22a1c4371b8de107cbc6796c0f2e63824207af"
+  },
+  "method": {
+    "tolerance_px": 15,
+    "weight_margin": 0.05,
+    "scope": "A23..27 in sequence on ten development sheets (one blank). Keep A14 as fixed draft for opportunity measures and A17 as the active historical comparator. Re-evaluate previous A12/A22 end outcomes where available. Freeze selection before any non-development predictions. Fourteen historical regression sheets, two old manual masks, five older and three more recent raw-only checks, three newly drawn source-only scans from two archives. For new images seal routes and windows before new model outputs. No isolation claims on historical groups, no reference training. Add A17 for the six scans without a prior A17, A14 for the three with no prior draft. Test chosen and a non-model discovery control on the other 27. If eligible set empty report results as exploratory. No default promotion.",
+    "measurement": "Use the same 15px native match first, then existing reference-only exit waivers. Linearly ramp pixel weight from zero at sheet boundary to full weight 5% in from each side using the nearest side distance divided by the respective dimension. No fixed cut. Equal nonempty sheet mean of precision, recall, F1 and IoU. Also report matched unweighted, 3%,5%, and exclusive per-segment weighted coverage. Count each segment once if positive weight, threshold >=.90, severe <.10. Any checked building or water box covered >=.10 is a hit. Route core >=.90 and connected gate-to-gate. Keep pre-existing probes and independent raw-image audits separate. Record every success and regression. Pair bootstrap by map, 20000 draws seed 2327. Report first-run measured component estimates and new ledger use separately.",
+    "opportunity": "Native fixed A14 baseline. For each arm collect all submitted add rings, including refused or rejected, excluding shared earlier A14 work and raw windows. Measure unique union coverage of tolerant missed GT pixels by area, count A14 weak streets touched and with at least half their missing area covered by a SINGLE candidate. Distinguish entire union, same operation if executed, and final mask changes. Count every unmatched additional pixel outside GT tolerance as risk. Proposal precision = weighted direct originally missed pixels / weighted new ink outside A14 (exclude reference waivers), intentionally strict. Report harmonic mean with coverage. Also report area multiple, count and flips. Exclude non-admissible rings before scoring with counts. No GT after inference is fed back to the model. Candidate coverage and overreach are pooled over pixels, area F1 over nonempty maps.",
+    "decision": "Against the shared A14 require zero newly hit fixed buildings, no net worse hard-building or link count, no net more severe street misses or blank errors, at most one fewer 90% road, positive area F1 gain, first cost <=1.22 times and time <=1.30 times. Require a material candidate opportunity (>=1 weak segment with >=50% of its missing weight in one proposal). Among eligible versions, rank fewer severe misses, passed links, covered road count, F1, complete candidate count, higher proposal F1, lower USD, seconds, earlier arm. Else apply same order to all and mark exploratory. Select best version with no extra model stage for independent comparison, if separate. Never change version based on validation. Compare with A17 in reporting.",
+    "behavior": "No retries for quality. Same original image and operator for an exact step match. Use the established ledger for every non-matching inference. No cross-image state, no ground truth, grades or hand edits in inference. No per-image intervention. Freeze each hypothesis before its measurements. Keep new work opt-in.",
+    "secondary": "Preserve the selection rule, primary and control. For transparency include the last iteration A27 on all validation groups even if a different development winner is frozen. It remains secondary and cannot replace the selected primary. Costs share the same ceiling. The non-model control must not add any model stage to the common A14 draft. A24 carries a network review call, so is ineligible as a non-model control."
+  },
+  "chosen": "A25",
+  "control": "A23",
+  "exploratory": false,
+  "compare": [
+    "A25",
+    "A23",
+    "A27"
+  ],
+  "selection": {
+    "A23": {
+      "tests": {
+        "fixed": true,
+        "hard": true,
+        "links": true,
+        "severe": true,
+        "blank": true,
+        "covered": true,
+        "f1": false,
+        "usd": true,
+        "seconds": true,
+        "candidate": false
+      },
+      "eligible": false
+    },
+    "A24": {
+      "tests": {
+        "fixed": true,
+        "hard": true,
+        "links": true,
+        "severe": true,
+        "blank": true,
+        "covered": true,
+        "f1": true,
+        "usd": true,
+        "seconds": true,
+        "candidate": true
+      },
+      "eligible": true
+    },
+    "A25": {
+      "tests": {
+        "fixed": true,
+        "hard": true,
+        "links": true,
+        "severe": true,
+        "blank": true,
+        "covered": true,
+        "f1": true,
+        "usd": true,
+        "seconds": true,
+        "candidate": true
+      },
+      "eligible": true
+    },
+    "A26": {
+      "tests": {
+        "fixed": true,
+        "hard": true,
+        "links": true,
+        "severe": true,
+        "blank": true,
+        "covered": true,
+        "f1": true,
+        "usd": true,
+        "seconds": true,
+        "candidate": true
+      },
+      "eligible": true
+    },
+    "A27": {
+      "tests": {
+        "fixed": true,
+        "hard": true,
+        "links": true,
+        "severe": true,
+        "blank": true,
+        "covered": true,
+        "f1": true,
+        "usd": true,
+        "seconds": true,
+        "candidate": true
+      },
+      "eligible": true
+    }
+  },
+  "history": {
+    "dev": {
+      "same": 7,
+      "windows": 21,
+      "submitted": 3,
+      "applied": 3,
+      "focus": 9,
+      "window": 0.5959303614072005,
+      "area": 0.2031700843771891,
+      "A12": [
+        0.9776019088661888,
+        0.9717458660410012,
+        0.979034989405426,
+        0.9803578197182117
+      ],
+      "A14": [
+        0.9829714941707974,
+        0.9738235105164542,
+        0.9856385084902295,
+        0.9884952522233039
+      ],
+      "A17": [
+        0.9852367127068123,
+        0.9771694565111082,
+        0.9874373415271845,
+        0.9892647273025654
+      ],
+      "A22": [
+        0.9802126651951659,
+        0.9741033634659656,
+        0.9817049168540173,
+        0.9833823889516575
+      ],
+      "gain_points": [
+        0.22652185360149493,
+        0.334594599465432,
+        0.17988330369551114,
+        0.0769475079261444
+      ],
+      "skip_biggest": 0.12384661994432611,
+      "earlier_points": 0.2758828975631314,
+      "delta_points": 0.5024047511646262
+    },
+    "reg": {
+      "same": 13,
+      "windows": 23,
+      "submitted": 2,
+      "applied": 1,
+      "focus": 11,
+      "window": 0.6652005006443907,
+      "area": 0.3153464197271487,
+      "A12": [
+        0.9869523146623645,
+        0.9856530747311549,
+        0.9868985508520739,
+        0.9885565346899208
+      ],
+      "A14": [
+        0.9895105070766282,
+        0.9877506996730828,
+        0.9896917402883972,
+        0.9918580931481468
+      ],
+      "A17": [
+        0.991797756272235,
+        0.9907977714324694,
+        0.9917808349125797,
+        0.9927028645011069
+      ],
+      "A22": [
+        0.9869601791373273,
+        0.9856602667821186,
+        0.9869065789283766,
+        0.9885655713600395
+      ],
+      "gain_points": [
+        0.2287249195606546,
+        0.3047071759386677,
+        0.20890946241826475,
+        0.08447713529602464
+      ],
+      "skip_biggest": 0.0,
+      "earlier_points": 0.25503279393009815,
+      "delta_points": 0.4837577134907527
+    },
+    "legacy": {
+      "same": 2,
+      "windows": 2,
+      "submitted": 0,
+      "applied": 0,
+      "focus": 1,
+      "window": 0.0,
+      "area": 0.0,
+      "A12": [
+        0.9882090033498534,
+        0.9816529921403051,
+        0.9915854727928286,
+        0.9915016675151231
+      ],
+      "A14": [
+        0.9949211446013053,
+        0.9882423795617197,
+        0.9983601479338623,
+        0.9984651761591973
+      ],
+      "A17": [
+        0.9949211446013053,
+        0.9882423795617197,
+        0.9983601479338623,
+        0.9984651761591973
+      ],
+      "A22": [
+        0.9882090033498534,
+        0.9816529921403051,
+        0.9915854727928286,
+        0.9915016675151231
+      ],
+      "gain_points": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "skip_biggest": 0.0,
+      "earlier_points": 0.671214125145192,
+      "delta_points": 0.671214125145192
+    },
+    "new": {
+      "same": 5,
+      "windows": 7,
+      "submitted": 1,
+      "applied": 0,
+      "focus": 4
+    }
+  },
+  "cost": {
+    "debited": 1.759408,
+    "requests": 57
+  },
+  "drill": {
+    "scope": "Isolated signed checkpoint replay after proposal decisions and before draft commit. Replica-only accelerated lease expiry.",
+    "workflow": "52e27f85da7b0d332f6c8d394535079706b13925cfd559860af1adf16118ed6d",
+    "steps": [
+      "survey.0",
+      "sheet.0.0",
+      "focus.0",
+      "repair.0"
+    ],
+    "identical_files": [
+      "mask.png",
+      "inventory.json",
+      "labelme.json",
+      "review.json",
+      "ink-center.png"
+    ],
+    "attempts": 2,
+    "drafts": 1,
+    "expired": 1,
+    "reused": 8,
+    "new_inferences": 0,
+    "new_reservations": 0,
+    "approved": false,
+    "at": "2026-12-27T08:18:01.295987+00:00"
+  },
+  "smoke": {
+    "mode": "isolated replay only",
+    "workflow": "52e27f85da7b0d332f6c8d394535079706b13925cfd559860af1adf16118ed6d",
+    "concurrent_submissions": 4,
+    "unique_jobs": 1,
+    "attempts": 1,
+    "api_requests": 0,
+    "review": "simulated approver in a throwaway test workspace",
+    "verified_revision": 1
+  },
+  "baseline": "A14",
+  "versions": [
+    {
+      "version": "A23",
+      "time": "2026-12-27T07:46:21.094789+00:00",
+      "pinned": "2026-12-27T07:47:27.592372+00:00",
+      "base": "A14",
+      "guard": "corridors",
+      "allowed": [],
+      "decision": "1db8a2ce35fc2c4eea58adb34b5cf5cf887916118606e8996db582e69c377191",
+      "workflow": "af74967129d311d600297afd1fbe5dd6c3e50fcbc1c83f7e1fe53500c76939d0",
+      "commit": "6025a972bf7c80857ad1989f3186c73e2ee46fa2",
+      "prediction": "At least one undercovered A14 street has half its missed mass inside one proposed ring without a new fixed building hit. Compare opportunity to A17 and track false candidates even if rejected.",
+      "dev_score": "2026-12-27T07:50:20.308339+00:00",
+      "dev_digest": "bd47d21e402aac7c5c2c6adfe3721625ca98822d753f15076761e3193e39a28c"
+    },
+    {
+      "version": "A24",
+      "time": "2026-12-27T07:50:51.444246+00:00",
+      "pinned": "2026-12-27T07:51:42.723126+00:00",
+      "base": "A17",
+      "guard": "pockets",
+      "allowed": [],
+      "decision": "240e1d80600b209b6d08534b1e93e52c226818b5f020a0df4e9d76cb9474e0f5",
+      "workflow": "44987d918c342d1e58229932d791b0e39e3d8fad6ff0c3f832ffdfca2f6d934e",
+      "commit": "0bd5a3f2fc6deae95ef66324d2a3b1f814956dba",
+      "prediction": "Retain A17 review and reach >20.32% of the missing A14 area with more than two half-covered weak segments. Keep previous link and building results.",
+      "dev_score": "2026-12-27T07:53:46.885501+00:00",
+      "dev_digest": "e8fd22997cec93355b203912ab0069e89ba48fea649093975a8969b6df1dfe0a"
+    },
+    {
+      "version": "A25",
+      "time": "2026-12-27T07:54:08.632085+00:00",
+      "pinned": "2026-12-27T07:55:30.433343+00:00",
+      "base": "A14",
+      "guard": "footprints",
+      "allowed": [
+        "discover"
+      ],
+      "decision": "b391d4ed6df80c33ca1fb4f812d0122edb688d088c778d6a65118013dca451c6",
+      "workflow": "e2a2f0edbac3c8c4562105bb7afdb97ea57b155db7db4c424fde682bcc8fd638",
+      "commit": "5393974272141b7722cb09e3bfb52d2bfd0c47bb",
+      "prediction": "Exceed A17 area reach and preserve or improve development F1 with more than two half-covered weak segments, without adding fixed building hits. Keep strict proposal precision above 35%.",
+      "dev_score": "2026-12-27T08:00:39.484035+00:00",
+      "dev_digest": "738bf5f30cb47b2d2097d79bfc63d6c17ae6423a95289776168d262506d91b00"
+    },
+    {
+      "version": "A26",
+      "time": "2026-12-27T08:04:20.656160+00:00",
+      "pinned": "2026-12-27T08:05:13.870358+00:00",
+      "base": "A17",
+      "guard": "tangents",
+      "allowed": [],
+      "decision": "1ed0b8a96a315fd5c8099e7225616f5716d7ba98a6cfb48d9d9851cdb640b1f1",
+      "workflow": "623bab75fa6d5e4e016f04f88ed5522bf52d5ca553c46e15143fde550cf71728",
+      "commit": "61b8f2a14116215ecacc8bea3b876eda4d0987b4",
+      "prediction": "Raise candidate recall above A17 with at least one more weak segment covered by half, retaining over 35 percent strict precision and giving up no A17 development F1. No extra model call or new fixed building hit.",
+      "dev_score": "2026-12-27T08:07:43.763371+00:00",
+      "dev_digest": "bab88000c47237fc533e16266aaa0fdb671a0a1a34a704373f5dece212b4371e"
+    },
+    {
+      "version": "A27",
+      "time": "2026-12-27T08:08:06.958899+00:00",
+      "pinned": "2026-12-27T08:08:59.201914+00:00",
+      "base": "A17",
+      "guard": "arbiter",
+      "allowed": [
+        "repair"
+      ],
+      "decision": "0da24d4f7c82943842f71b0c2203724867e38c70466678ec3a2471df4802cb0a",
+      "workflow": "52e27f85da7b0d332f6c8d394535079706b13925cfd559860af1adf16118ed6d",
+      "commit": "63e0bbc2d8962e14991ed2250aa3e80eb6336201",
+      "prediction": "Beat A17 on development interior F1 and keep A26 candidate reach. Apply at least one new addition with material matched area. No net rise in building or route errors, extra estimated spend no more than 22 percent over A14. Check each new building hit in the separate groups.",
+      "dev_score": "2026-12-27T08:12:12.601908+00:00",
+      "dev_digest": "864cd1157d0f3383f7d64fa2916c5b7b85f0cda6dbe4c474b5eaa45a7fceeb41"
+    }
+  ],
+  "groups": {
+    "dev": {
+      "count": 10,
+      "fields": ["usd","seconds","paid","fresh","calls","tin","tout","review","f1","iou","miss","extra","f1v1","f1m3","f1m5","empty","roads","covered","severe","road_sum","hard","hard_n","hits","boxes","links","paths","neg","neg_n"],
+      "opportunity_fields": ["total","matched","accepted","new","risk","count","invalid","weak","touched","half","near_full"],
+      "values": {
+        "A12": {"usd":1.762278,"seconds":109.34313,"paid":0.0,"fresh":0,"calls":27,"tin":521154,"tout":71997,"review":6,"f1":0.9776019088661887,"iou":0.9348649664077652,"miss":0.031275905682604445,"extra":0.012828889106552471,"f1v1":0.9717458660410011,"f1m3":0.9790349894054259,"f1m5":0.9803578197182117,"empty":0,"roads":125,"covered":111,"severe":2,"road_sum":117.18106946830642,"hard":7,"hard_n":13,"hits":0,"boxes":262,"links":78,"paths":82,"neg":0,"neg_n":0,"street":0.9374485557464514,"positive":9,"p50":111.5181,"p95":157.11697499999997,"sheets":10,"per_sheet":0.1762278},
+        "A14": {"usd":1.84566,"seconds":128.06093,"paid":0.0,"fresh":0,"calls":20,"tin":492615,"tout":86043,"review":0,"f1":0.9829714941707973,"iou":0.9492730487944231,"miss":0.024322625734142227,"extra":0.009418699226641191,"f1v1":0.9738235105164541,"f1m3":0.9856385084902295,"f1m5":0.988495252223304,"empty":0,"roads":125,"covered":112,"severe":3,"road_sum":117.35497553828918,"hard":2,"hard_n":13,"hits":0,"boxes":262,"links":82,"paths":82,"neg":0,"neg_n":0,"street":0.9388398043063134,"positive":9,"p50":129.83375,"p95":171.959475,"sheets":10,"per_sheet":0.184566},
+        "A17": {"usd":2.09585,"seconds":142.88738,"paid":0.0,"fresh":0,"calls":29,"tin":572655,"tout":95054,"review":9,"f1":0.9852367127068123,"iou":0.9535050512568245,"miss":0.0197198293176127,"extra":0.009572156773604441,"f1v1":0.9771694565111084,"f1m3":0.9874373415271847,"f1m5":0.9892647273025655,"empty":0,"roads":125,"covered":112,"severe":2,"road_sum":118.65832704484204,"hard":2,"hard_n":13,"hits":0,"boxes":262,"links":82,"paths":82,"neg":0,"neg_n":0,"rings":3,"accept":3,"cuts":0,"street":0.9492666163587363,"positive":9,"p50":141.69684999999998,"p95":197.18390999999997,"sheets":10,"per_sheet":0.209585},
+        "A22": {"usd":1.78794,"seconds":114.49799,"paid":0.0,"fresh":0,"calls":29,"tin":530780,"tout":72638,"review":8,"f1":0.980212665195166,"iou":0.9403094914049666,"miss":0.027157951425776067,"extra":0.011928260879949087,"f1v1":0.9741033634659656,"f1m3":0.9817049168540173,"f1m5":0.9833823889516576,"empty":0,"roads":125,"covered":111,"severe":2,"road_sum":117.4859577606006,"hard":2,"hard_n":13,"hits":0,"boxes":262,"links":82,"paths":82,"neg":0,"neg_n":0,"street":0.9398876620848048,"positive":9,"p50":115.26375,"p95":164.72706999999997,"sheets":10,"per_sheet":0.178794},
+        "A23": {"usd":1.84566,"seconds":128.74421,"paid":0.0,"fresh":0,"calls":20,"tin":492615,"tout":86043,"review":0,"f1":0.9829714941707973,"iou":0.9492730487944231,"miss":0.024322625734142227,"extra":0.009418699226641191,"f1v1":0.9738235105164541,"f1m3":0.9856385084902295,"f1m5":0.988495252223304,"empty":0,"roads":125,"covered":112,"severe":3,"road_sum":117.35497553828918,"hard":2,"hard_n":13,"hits":0,"boxes":262,"links":82,"paths":82,"neg":0,"neg_n":0,"rings":11,"accept":0,"cuts":0,"street":0.9388398043063134,"positive":9,"p50":130.6661,"p95":172.80666,"sheets":10,"per_sheet":0.184566},
+        "A24": {"usd":2.09585,"seconds":143.42638,"paid":0.0,"fresh":0,"calls":29,"tin":572655,"tout":95054,"review":9,"f1":0.9852367127068123,"iou":0.9535050512568245,"miss":0.0197198293176127,"extra":0.009572156773604441,"f1v1":0.9771694565111084,"f1m3":0.9874373415271847,"f1m5":0.9892647273025655,"empty":0,"roads":125,"covered":112,"severe":2,"road_sum":118.65832704484204,"hard":2,"hard_n":13,"hits":0,"boxes":262,"links":82,"paths":82,"neg":0,"neg_n":0,"rings":59,"accept":3,"cuts":0,"street":0.9492666163587363,"positive":9,"p50":142.39055000000002,"p95":197.64592999999996,"sheets":10,"per_sheet":0.209585},
+        "A25": {"usd":2.242066,"seconds":160.43619,"paid":0.396406,"fresh":9,"calls":29,"tin":582513,"tout":107704,"review":9,"f1":0.9851841401295649,"iou":0.9535618411355016,"miss":0.01980347565378079,"extra":0.009572617420997628,"f1v1":0.9786188256731881,"f1m3":0.9869836683864343,"f1m5":0.9889883349848364,"empty":0,"roads":125,"covered":113,"severe":2,"road_sum":118.4211216193876,"hard":2,"hard_n":13,"hits":0,"boxes":262,"links":82,"paths":82,"neg":0,"neg_n":0,"rings":7,"accept":4,"cuts":0,"street":0.9473689729551008,"positive":9,"p50":163.652,"p95":223.82799499999996,"sheets":10,"per_sheet":0.22420659999999998},
+        "A26": {"usd":2.09585,"seconds":143.56529,"paid":0.0,"fresh":0,"calls":29,"tin":572655,"tout":95054,"review":9,"f1":0.9852367127068123,"iou":0.9535050512568245,"miss":0.0197198293176127,"extra":0.009572156773604441,"f1v1":0.9771694565111084,"f1m3":0.9874373415271847,"f1m5":0.9892647273025655,"empty":0,"roads":125,"covered":112,"severe":2,"road_sum":118.65832704484204,"hard":2,"hard_n":13,"hits":0,"boxes":262,"links":82,"paths":82,"neg":0,"neg_n":0,"rings":12,"accept":3,"cuts":0,"street":0.9492666163587363,"positive":9,"p50":142.45745,"p95":197.77448999999996,"sheets":10,"per_sheet":0.209585},
+        "A27": {"usd":2.156288,"seconds":148.16855,"paid":0.060438,"fresh":7,"calls":36,"tin":597539,"tout":96121,"review":16,"f1":0.985542727179696,"iou":0.9541154063717817,"miss":0.019285558517410012,"extra":0.009397384503396923,"f1v1":0.9779790020247903,"f1m3":0.9875441129524565,"f1m5":0.9893736708072497,"empty":0,"roads":125,"covered":112,"severe":2,"road_sum":118.82486075433657,"hard":1,"hard_n":13,"hits":0,"boxes":262,"links":82,"paths":82,"neg":0,"neg_n":0,"rings":12,"accept":5,"cuts":6,"street":0.9505988860346926,"positive":9,"p50":145.28405,"p95":203.84918999999996,"sheets":10,"per_sheet":0.2156288}
+      },
+      "candidates": {
+        "A17": {"total":1838801.9009624382,"matched":373589.53737147426,"accepted":373589.53737147426,"new":470550.0844952862,"risk":24667.41904173743,"count":3,"invalid":0,"weak":13,"touched":3,"half":2,"near_full":0,"recall":0.2031700843771891,"precision":0.7939421321583393,"f1":0.32354490759660187,"accepted_share":0.2031700843771891,"multiple":0.25590036873955696},
+        "A23": {"total":1838801.9009624382,"matched":49952.13527891777,"accepted":0.0,"new":709969.9412372701,"risk":617417.135370117,"count":11,"invalid":0,"weak":13,"touched":2,"half":0,"near_full":0,"recall":0.027165588230451888,"precision":0.07035809881171279,"f1":0.039197023799358015,"accepted_share":0.0,"multiple":0.38610463740855844},
+        "A24": {"total":1838801.9009624382,"matched":423819.1940543811,"accepted":373589.53737147426,"new":5857456.392743248,"risk":5016266.573528713,"count":59,"invalid":0,"weak":13,"touched":6,"half":2,"near_full":0,"recall":0.23048659773113786,"precision":0.07235550137077368,"f1":0.11013642678832589,"accepted_share":0.2031700843771891,"multiple":3.18547440574073},
+        "A25": {"total":1838801.9009624382,"matched":371148.2649896533,"accepted":371148.2649896533,"new":595092.7227937137,"risk":119575.82852143483,"count":7,"invalid":0,"weak":13,"touched":1,"half":1,"near_full":1,"recall":0.20184244142633986,"precision":0.6236814042142308,"f1":0.3049830188760367,"accepted_share":0.20184244142633986,"multiple":0.3236306871785586},
+        "A26": {"total":1838801.9009624382,"matched":943581.4164412417,"accepted":373589.53737147426,"new":1234542.8999218077,"risk":169435.94801613782,"count":12,"invalid":0,"weak":13,"touched":7,"half":5,"near_full":2,"recall":0.513150120166488,"precision":0.7643164255377479,"f1":0.6140420145307222,"accepted_share":0.2031700843771891,"multiple":0.6713843939772097},
+        "A27": {"total":1838801.9009624382,"matched":943581.4164412417,"accepted":413021.8195420169,"new":1234542.8999218077,"risk":169435.94801613782,"count":12,"invalid":0,"weak":13,"touched":7,"half":5,"near_full":2,"recall":0.513150120166488,"precision":0.7643164255377479,"f1":0.6140420145307222,"accepted_share":0.22461463593540945,"multiple":0.6713843939772097}
+      },
+      "activity": {
+        "A17": {"removed":{},"added":{"accepted":3},"kinds":{"network":3},"identical_to_17":10,"identical_to_14":7,"decisions":0},
+        "A23": {"removed":{},"added":{"unselected":11},"kinds":{"parallel":8,"projection":3},"identical_to_17":7,"identical_to_14":10,"decisions":0},
+        "A24": {"removed":{},"added":{"accepted":3,"unselected":56},"kinds":{"network":3,"pocket":55,"projection":1},"identical_to_17":10,"identical_to_14":7,"decisions":0},
+        "A25": {"removed":{},"added":{"applied":4,"outside":1,"review":1,"painted":1},"kinds":{"visual":7},"identical_to_17":5,"identical_to_14":6,"decisions":0},
+        "A26": {"removed":{},"added":{"accepted":3,"unselected":9},"kinds":{"network":3,"tangent":9},"identical_to_17":10,"identical_to_14":7,"decisions":0},
+        "A27": {"removed":{"applied":6,"keep":1},"added":{"accepted":3,"keep":7,"applied":2},"kinds":{"network":3,"tangent":9,"closed_ink":7},"identical_to_17":5,"identical_to_14":5,"decisions":7}
+      },
+      "paired": {
+        "A14": {"A17":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":1}},"effects":{"f1":{"higher":3,"lower":0,"same":6,"n":9,"delta":0.0022652185360149493,"ci":[0.0,0.004869227071432114]},"usd":{"higher":9,"lower":0,"same":1,"n":10,"delta":0.025019000000000003,"ci":[0.016585035,0.03332671499999999]},"seconds":{"higher":9,"lower":1,"same":0,"n":10,"delta":14.826449999999994,"ci":[8.532903749999997,21.53401524999999]},"f1m5":{"higher":2,"lower":0,"same":7,"n":9,"delta":0.000769475079261444,"ci":[0.0,0.0018076386572968778]}}},"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":1}},"effects":{"f1":{"higher":3,"lower":1,"same":5,"n":9,"delta":0.0022126459587675537,"ci":[-4.538157592900068e-05,0.005316461636921541]},"usd":{"higher":9,"lower":0,"same":1,"n":10,"delta":0.039640600000000005,"ci":[0.025417285,0.05277967500000001]},"seconds":{"higher":10,"lower":0,"same":0,"n":10,"delta":32.37526,"ci":[20.412460000000003,43.53489824999997]},"f1m5":{"higher":2,"lower":1,"same":6,"n":9,"delta":0.0004930827615323707,"ci":[-7.24700466365993e-05,0.0015493114559766738]}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":1},"covered":{"up":0,"down":0},"severe":{"up":0,"down":1}},"effects":{"f1":{"higher":5,"lower":0,"same":4,"n":9,"delta":0.0025712330088986843,"ci":[0.0003751366772023849,0.00503360972645671]},"usd":{"higher":9,"lower":0,"same":1,"n":10,"delta":0.03106279999999999,"ci":[0.0206404,0.041289599999999996]},"seconds":{"higher":9,"lower":1,"same":0,"n":10,"delta":20.10762,"ci":[12.837395250000005,27.55253]},"f1m5":{"higher":3,"lower":1,"same":5,"n":9,"delta":0.0008784185839456985,"ci":[0.0,0.001994914470580262]}}}},
+        "A17": {"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":0}},"effects":{"f1":{"higher":3,"lower":2,"same":4,"n":9,"delta":-5.2572577247395673e-05,"ci":[-0.0012455163642133035,0.0011053853824467552]},"usd":{"higher":9,"lower":0,"same":1,"n":10,"delta":0.014621600000000002,"ci":[0.007477959999999996,0.02238764499999995]},"seconds":{"higher":10,"lower":0,"same":0,"n":10,"delta":17.548810000000003,"ci":[9.911900750000003,25.20557899999999]},"f1m5":{"higher":2,"lower":2,"same":5,"n":9,"delta":-0.0002763923177290733,"ci":[-0.0008286175950294769,3.4434145045151667e-05]}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":1},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"effects":{"f1":{"higher":4,"lower":1,"same":4,"n":9,"delta":0.0003060144728837348,"ci":[5.697124669101772e-05,0.0006441755273226793]},"usd":{"higher":7,"lower":0,"same":3,"n":10,"delta":0.006043799999999997,"ci":[0.0031871949999999955,0.008890604999999994]},"seconds":{"higher":10,"lower":0,"same":0,"n":10,"delta":5.281170000000006,"ci":[3.2898110000000087,7.017950000000006]},"f1m5":{"higher":2,"lower":1,"same":6,"n":9,"delta":0.0001089435046842545,"ci":[-1.4638277609317167e-06,0.0003199954692652243]}}}},
+        "A22": {"A17":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":2,"down":2},"covered":{"up":6,"down":5},"severe":{"up":0,"down":0}},"effects":{"f1":{"higher":6,"lower":3,"same":0,"n":9,"delta":0.005024047511646263,"ci":[-0.003649966705612647,0.012019084129308633]},"usd":{"higher":10,"lower":0,"same":0,"n":10,"delta":0.030791000000000002,"ci":[0.022463349999999997,0.03854191499999999]},"seconds":{"higher":10,"lower":0,"same":0,"n":10,"delta":28.38939,"ci":[22.27692425,34.043370499999995]},"f1m5":{"higher":6,"lower":3,"same":0,"n":9,"delta":0.005882338350907901,"ci":[-0.0027602374382308887,0.01332319408990941]}}},"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":2,"down":2},"covered":{"up":6,"down":4},"severe":{"up":0,"down":0}},"effects":{"f1":{"higher":6,"lower":3,"same":0,"n":9,"delta":0.004971474934398867,"ci":[-0.0027752392781962903,0.011330762659196662]},"usd":{"higher":10,"lower":0,"same":0,"n":10,"delta":0.045412600000000004,"ci":[0.03407852,0.05515628499999999]},"seconds":{"higher":10,"lower":0,"same":0,"n":10,"delta":45.938199999999995,"ci":[35.02106725,55.20047174999999]},"f1m5":{"higher":6,"lower":3,"same":0,"n":9,"delta":0.005605946033178827,"ci":[-0.0028333142819141335,0.012866062062457337]}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":1,"down":2},"covered":{"up":6,"down":5},"severe":{"up":0,"down":0}},"effects":{"f1":{"higher":6,"lower":3,"same":0,"n":9,"delta":0.005330061984529998,"ci":[-0.0034505974828957665,0.012455510140137998]},"usd":{"higher":10,"lower":0,"same":0,"n":10,"delta":0.0368348,"ci":[0.027912575,0.04492825999999996]},"seconds":{"higher":10,"lower":0,"same":0,"n":10,"delta":33.67056,"ci":[26.533390500000003,40.05282925]},"f1m5":{"higher":7,"lower":2,"same":0,"n":9,"delta":0.0059912818555921555,"ci":[-0.002651201088664699,0.013411811475671189]}}}}
+      },
+      "flow": {
+        "A17": {"core_missing":1024867,"core_hit":158131,"core_accept":158131,"core_new":221468,"core_fixed":169554,"no_proposal":1465212.3635909637,"not_passed":0.0,"passed":373589.53737147426,"resolved":401189.4556873277,"new_miss":1.4551915228366852e-10,"cleared":0.0,"new_extra":25922.67313056456,"core_recall":0.15429416695044332,"core_precision":0.7140128596456373},
+        "A23": {"core_missing":1024867,"core_hit":26958,"core_accept":0,"core_new":470400,"core_fixed":0,"no_proposal":1788849.7656835204,"not_passed":49952.13527891777,"passed":0.0,"resolved":0.0,"new_miss":1.3096723705530167e-10,"cleared":0.0,"new_extra":1.8189894035458565e-12,"core_recall":0.026303900896408997,"core_precision":0.057308673469387755},
+        "A24": {"core_missing":1024867,"core_hit":168851,"core_accept":158131,"core_new":3833881,"core_fixed":169554,"no_proposal":1414982.706908057,"not_passed":50229.65668290686,"passed":373589.53737147426,"resolved":401189.4556873277,"new_miss":1.4551915228366852e-10,"cleared":0.0,"new_extra":25922.67313056456,"core_recall":0.1647540607708122,"core_precision":0.044041794724458065},
+        "A25": {"core_missing":1024867,"core_hit":121545,"core_accept":121545,"core_new":324580,"core_fixed":121705,"no_proposal":1467653.6359727848,"not_passed":0.0,"passed":371148.2649896533,"resolved":371351.45878810296,"new_miss":1.4915713109076023e-10,"cleared":0.0,"new_extra":30370.828521434814,"core_recall":0.11859587634297913,"core_precision":0.37446854396450796},
+        "A26": {"core_missing":1024867,"core_hit":470478,"core_accept":158131,"core_new":657723,"core_fixed":169554,"no_proposal":895220.4845211965,"not_passed":569991.8790697674,"passed":373589.53737147426,"resolved":401189.4556873277,"new_miss":1.4551915228366852e-10,"cleared":0.0,"new_extra":25922.67313056456,"core_recall":0.4590624929868949,"core_precision":0.7153132853800156},
+        "A27": {"core_missing":1024867,"core_hit":470478,"core_accept":158131,"core_new":657723,"core_fixed":169554,"no_proposal":895220.4845211965,"not_passed":530559.5968992248,"passed":413021.8195420169,"resolved":440655.2107260874,"new_miss":1.4551915228366852e-10,"cleared":13846.0,"new_extra":26784.75840188238,"core_recall":0.4590624929868949,"core_precision":0.7153132853800156}
+      },
+      "spread": {
+        "A23": {"n":9,"proposed":{"pooled":-0.1760044961467372,"macro":-0.08645067991301908,"higher":2,"lower":3,"same":4,"largest_fraction":0.5090766349319554,"leave_one_out":[-0.20943868344867245,-0.09459590420314755]},"used":{"pooled":-0.2031700843771891,"macro":-0.12639698952654452,"higher":0,"lower":3,"same":6,"largest_fraction":0.46618238560065545,"leave_one_out":[-0.2417647044234501,-0.12620800462575882]}},
+        "A24": {"n":9,"proposed":{"pooled":0.02731651335394877,"macro":0.0847173849494031,"higher":8,"lower":0,"same":1,"largest_fraction":0.3170244225936686,"leave_one_out":[0.02208210417828746,0.03445766151786526]},"used":{"pooled":0.0,"macro":0.0,"higher":0,"lower":0,"same":9,"largest_fraction":null,"leave_one_out":[0.0,0.0]}},
+        "A25": {"n":9,"proposed":{"pooled":-0.001327642950849236,"macro":-0.004366966501353921,"higher":2,"lower":2,"same":5,"largest_fraction":0.5096330239100292,"leave_one_out":[-0.04694810171444679,0.04200352674655209]},"used":{"pooled":-0.001327642950849236,"macro":-0.004366966501353921,"higher":2,"lower":2,"same":5,"largest_fraction":0.5096330239100292,"leave_one_out":[-0.04694810171444679,0.04200352674655209]}},
+        "A26": {"n":9,"proposed":{"pooled":0.3099800357892989,"macro":0.2063887488605449,"higher":5,"lower":0,"same":4,"largest_fraction":0.5032731297284198,"leave_one_out":[0.1832249089840702,0.3658068613591406]},"used":{"pooled":0.0,"macro":0.0,"higher":0,"lower":0,"same":9,"largest_fraction":null,"leave_one_out":[0.0,0.0]}},
+        "A27": {"n":9,"proposed":{"pooled":0.3099800357892989,"macro":0.2063887488605449,"higher":5,"lower":0,"same":4,"largest_fraction":0.5032731297284198,"leave_one_out":[0.1832249089840702,0.3658068613591406]},"used":{"pooled":0.02144455155822037,"macro":0.03748038056161145,"higher":2,"lower":0,"same":7,"largest_fraction":0.7666949151409489,"leave_one_out":[0.006234875577359864,0.02882083065788719]}}
+      },
+      "cases": [
+        {
+          "A12": {"values":[0.150692,93.7817,0.0,0,2,46371,5795,0,0.9643690629725733,0.919523249283395,0.068810105518281,0.0,0.9608827434421011,0.9644260070882209,0.9593573662136249,0,8,7,0,7.417808989168227,0,0,0,23,5,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":2},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":1}}},
+          "A14": {"values":[0.159838,111.9945,0.0,0,2,47484,6487,0,0.9502234623185586,0.8915418787383217,0.06300307016703441,0.036171250557044794,0.9299578742742904,0.9576324304720124,0.9608899156057267,0,8,6,1,6.742441694790177,0,0,0,23,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.180474,128.6015,0.0,0,3,52457,7556,1,0.960702699547147,0.9097194333956206,0.04309152183644293,0.03547287048554852,0.9488851260993779,0.9638349757945145,0.9608899156057267,0,8,6,0,7.491869699490909,0,0,0,23,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":1}},"candidate":[470615.02811977506,135009.89913360693,135009.89913360693,143063.14892840857,0.0,1,0,2,1,1,0],"edits":[1,1,0]},
+          "A22": {"values":[0.155768,101.8909,0.0,0,3,48309,5915,1,0.9835864788512925,0.9556484422195233,0.03229693585767657,0.0,0.9783372764502156,0.9840335813018342,0.9818077379384065,0,8,7,0,7.710530635112463,0,0,0,23,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":1}}},
+          "A23": {"values":[0.159838,112.5915,0.0,0,2,47484,6487,0,0.9502234623185586,0.8915418787383217,0.06300307016703441,0.036171250557044794,0.9299578742742904,0.9576324304720124,0.9608899156057267,0,8,6,1,6.742441694790177,0,0,0,23,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[470615.02811977506,13757.19379844961,0.0,89501.1426356589,67073.0,2,0,2,1,0,0],"edits":[2,0,0]},
+          "A24": {"values":[0.180474,129.0802,0.0,0,3,52457,7556,1,0.960702699547147,0.9097194333956206,0.04309152183644293,0.03547287048554852,0.9488851260993779,0.9638349757945145,0.9608899156057267,0,8,6,0,7.491869699490909,0,0,0,23,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":1}},"candidate":[470615.02811977506,138095.0356589147,135009.89913360693,250898.2158382733,86933.00291837665,4,0,2,1,1,0],"edits":[4,1,0]},
+          "A25": {"values":[0.181716,133.9633,0.021878,1,3,52558,7660,1,0.9640837355263199,0.9175691037414446,0.03665058199698309,0.035180826622585024,0.9660702980449021,0.9638327310012063,0.9608899156057267,0,8,7,0,7.727923106454218,0,0,0,23,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":1}},"candidate":[470615.02811977506,196802.4032223742,196802.4032223742,204228.23985408118,0.0,1,0,2,1,1,1],"edits":[1,1,0]},
+          "A26": {"values":[0.180474,129.7058,0.0,0,3,52457,7556,1,0.960702699547147,0.9097194333956206,0.04309152183644293,0.03547287048554852,0.9488851260993779,0.9638349757945145,0.9608899156057267,0,8,6,0,7.491869699490909,0,0,0,23,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":1}},"candidate":[470615.02811977506,362190.89913360693,135009.89913360693,467183.14892840857,76917.0,2,0,2,2,2,1],"edits":[2,1,0]},
+          "A27": {"values":[0.188098,135.5835,0.007624,1,4,55814,7647,2,0.9606977219751067,0.9099037496757687,0.04309152183644293,0.03548290499520194,0.9488809410392695,0.9638298475301686,0.9608833283808025,0,8,6,0,7.491869699490909,0,0,0,23,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":1}},"candidate":[470615.02811977506,362190.89913360693,135009.89913360693,467183.14892840857,76917.0,2,0,2,2,2,1],"edits":[2,1,1]}
+        },
+        {
+          "A12": {"values":[0.152084,97.5067,0.0,0,2,43032,6602,0,0.9961688649431125,0.9771570812703096,0.007632744242609605,2.8707968797520717e-07,0.9872799281658687,0.9975389706999509,0.9971556651611725,0,10,10,0,9.921659176157178,0,0,0,26,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.17896,127.7255,0.0,0,2,44145,9067,0,0.9946622091336454,0.9739699233921602,0.007325861497253113,0.003341741068368336,0.9855836334568943,0.9958010519186083,0.9951500183635708,0,10,10,0,9.923168618897376,0,0,0,26,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.195866,135.0152,0.0,0,3,52083,9170,1,0.9946622091336454,0.9739699233921602,0.007325861497253113,0.003341741068368336,0.9855836334568943,0.9958010519186083,0.9951500183635708,0,10,10,0,9.923168618897376,0,0,0,26,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[95412.8702234382,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.152084,101.4872,0.0,0,2,43032,6602,0,0.9961688649431125,0.9771570812703096,0.007632744242609605,2.8707968797520717e-07,0.9872799281658687,0.9975389706999509,0.9971556651611725,0,10,10,0,9.921659176157178,0,0,0,26,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A23": {"values":[0.17896,128.4601,0.0,0,2,44145,9067,0,0.9946622091336454,0.9739699233921602,0.007325861497253113,0.003341741068368336,0.9855836334568943,0.9958010519186083,0.9951500183635708,0,10,10,0,9.923168618897376,0,0,0,26,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[95412.8702234382,0.0,0.0,25544.0,24685.0,1,0,0,0,0,0],"edits":[1,0,0]},
+          "A24": {"values":[0.195866,135.5658,0.0,0,3,52083,9170,1,0.9946622091336454,0.9739699233921602,0.007325861497253113,0.003341741068368336,0.9855836334568943,0.9958010519186083,0.9951500183635708,0,10,10,0,9.923168618897376,0,0,0,26,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[95412.8702234382,0.0,0.0,1212161.2294573642,1182056.6573643412,8,0,0,0,0,0],"edits":[8,0,0]},
+          "A25": {"values":[0.20545,147.7241,0.02649,1,3,52185,10108,1,0.9946622091336454,0.9739699233921602,0.007325861497253113,0.003341741068368336,0.9855836334568943,0.9958010519186083,0.9951500183635708,0,10,10,0,9.923168618897376,0,0,0,26,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[95412.8702234382,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A26": {"values":[0.195866,135.8403,0.0,0,3,52083,9170,1,0.9946622091336454,0.9739699233921602,0.007325861497253113,0.003341741068368336,0.9855836334568943,0.9958010519186083,0.9951500183635708,0,10,10,0,9.923168618897376,0,0,0,26,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[95412.8702234382,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A27": {"values":[0.195866,136.1434,0.0,0,3,52083,9170,1,0.9946622091336454,0.9739699233921602,0.007325861497253113,0.003341741068368336,0.9855836334568943,0.9958010519186083,0.9951500183635708,0,10,10,0,9.923168618897376,0,0,0,26,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[95412.8702234382,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.171476,104.6905,0.0,0,3,50138,7120,1,0.9942855144500748,0.9703216776910866,0.003298973445263227,0.008118317938553764,0.9900116431235125,0.9952041884083861,0.9959603208593288,0,13,13,0,12.96867081537367,0,0,0,24,12,12,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.179094,122.0197,0.0,0,2,46722,8565,0,0.9993320658379422,0.9888070425419577,0.0013220184004664353,1.2992577062707293e-05,0.9957840634429557,0.9999934888659253,0.9999931833467085,0,13,13,0,12.989734930601347,0,0,0,24,12,12,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.21411,144.2001,0.0,0,3,57625,9886,1,0.9993320658379422,0.9888070425419577,0.0013220184004664353,1.2992577062707293e-05,0.9957840634429557,0.9999934888659253,0.9999931833467085,0,13,13,0,12.989734930601347,0,0,0,24,12,12,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[18830.096732026144,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.171476,108.8619,0.0,0,3,50138,7120,1,0.9942855144500748,0.9703216776910866,0.003298973445263227,0.008118317938553764,0.9900116431235125,0.9952041884083861,0.9959603208593288,0,13,13,0,12.96867081537367,0,0,0,24,12,12,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A23": {"values":[0.179094,122.6115,0.0,0,2,46722,8565,0,0.9993320658379422,0.9888070425419577,0.0013220184004664353,1.2992577062707293e-05,0.9957840634429557,0.9999934888659253,0.9999931833467085,0,13,13,0,12.989734930601347,0,0,0,24,12,12,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[18830.096732026144,37.18954248366013,0.0,157405.4065359477,140877.51111111112,1,0,0,0,0,0],"edits":[1,0,0]},
+          "A24": {"values":[0.21411,144.8572,0.0,0,3,57625,9886,1,0.9993320658379422,0.9888070425419577,0.0013220184004664353,1.2992577062707293e-05,0.9957840634429557,0.9999934888659253,0.9999931833467085,0,13,13,0,12.989734930601347,0,0,0,24,12,12,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[18830.096732026144,1690.0052287581698,0.0,1263058.4313421492,1136119.8038303694,5,0,0,0,0,0],"edits":[5,0,0]},
+          "A25": {"values":[0.227776,158.4619,0.048682,1,3,57728,11232,1,0.9991182711500789,0.9883572426106926,0.0013220184004664353,0.0004410509051286977,0.9955757245890172,0.9997789234011862,0.9997685525810276,0,13,13,0,12.989734930601347,0,0,0,24,12,12,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[18830.096732026144,0.0,0.0,146600.0,95005.0,3,0,0,0,0,0],"edits":[3,1,0]},
+          "A26": {"values":[0.21411,145.1189,0.0,0,3,57625,9886,1,0.9993320658379422,0.9888070425419577,0.0013220184004664353,1.2992577062707293e-05,0.9957840634429557,0.9999934888659253,0.9999931833467085,0,13,13,0,12.989734930601347,0,0,0,24,12,12,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[18830.096732026144,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A27": {"values":[0.21411,145.6553,0.0,0,3,57625,9886,1,0.9993320658379422,0.9888070425419577,0.0013220184004664353,1.2992577062707293e-05,0.9957840634429557,0.9999934888659253,0.9999931833467085,0,13,13,0,12.989734930601347,0,0,0,24,12,12,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[18830.096732026144,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.219868,139.5222,0.0,0,3,61994,9588,1,0.9768292497737818,0.9316639429409973,0.034692948069507124,0.011370164562927951,0.9773578797992242,0.977006289268462,0.9741068317539208,0,14,12,0,12.445463821452856,2,3,0,29,7,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":1},"neg":{"up":0,"down":0},"hard":{"up":1,"down":0},"covered":{"up":1,"down":1},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.212706,162.0757,0.0,0,2,51403,10990,0,0.9767894202766215,0.9315917619676063,0.03347800781202976,0.012722666246184539,0.9712660500454956,0.9782714403348707,0.976798558555261,0,14,12,0,12.471805448683474,1,3,0,29,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.239486,170.4311,0.0,0,3,62308,11487,1,0.9767894202766215,0.9315917619676063,0.03347800781202976,0.012722666246184539,0.9712660500454956,0.9782714403348707,0.976798558555261,0,14,12,0,12.471805448683474,1,3,0,29,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[274378.51597507217,0.0,0.0,0.0,0.0,0,0,2,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.229558,148.3275,0.0,0,4,65949,9766,2,0.9796606884590677,0.9398138337154296,0.0341490098595651,0.006128984028398091,0.9798062643549528,0.9799247184809251,0.9775775689077426,0,14,12,0,12.457609469344165,0,3,0,29,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":1},"covered":{"up":1,"down":1},"severe":{"up":0,"down":0}}},
+          "A23": {"values":[0.212706,162.7168,0.0,0,2,51403,10990,0,0.9767894202766215,0.9315917619676063,0.03347800781202976,0.012722666246184539,0.9712660500454956,0.9782714403348707,0.976798558555261,0,14,12,0,12.471805448683474,1,3,0,29,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[274378.51597507217,0.0,0.0,131964.792248062,129313.79224806202,1,0,2,0,0,0],"edits":[1,0,0]},
+          "A24": {"values":[0.239486,171.1024,0.0,0,3,62308,11487,1,0.9767894202766215,0.9315917619676063,0.03347800781202976,0.012722666246184539,0.9712660500454956,0.9782714403348707,0.976798558555261,0,14,12,0,12.471805448683474,1,3,0,29,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[274378.51597507217,4604.57385620915,0.0,1318842.5984192125,1262425.17750418,8,0,2,1,0,0],"edits":[8,0,0]},
+          "A25": {"values":[0.276494,208.1019,0.063788,1,3,65377,14574,1,0.9767894202766215,0.9315917619676063,0.03347800781202976,0.012722666246184539,0.9712660500454956,0.9782714403348707,0.976798558555261,0,14,12,0,12.471805448683474,1,3,0,29,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[274378.51597507217,0.0,0.0,0.0,0.0,0,0,2,0,0,0],"edits":[0,0,0]},
+          "A26": {"values":[0.239486,171.107,0.0,0,3,62308,11487,1,0.9767894202766215,0.9315917619676063,0.03347800781202976,0.012722666246184539,0.9712660500454956,0.9782714403348707,0.976798558555261,0,14,12,0,12.471805448683474,1,3,0,29,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[274378.51597507217,16517.0,0.0,34235.0,13443.0,1,0,2,1,0,0],"edits":[1,0,0]},
+          "A27": {"values":[0.25108,178.4876,0.011594,1,4,67280,11652,2,0.9775630476840019,0.9332438887010519,0.03347800781202976,0.011140727089655302,0.9719367629466156,0.9790679957535788,0.9777449987834133,0,14,12,0,12.471805448683474,0,3,0,29,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":1},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[274378.51597507217,16517.0,0.0,34235.0,13443.0,1,0,2,1,0,0],"edits":[1,0,2]}
+        },
+        {
+          "A12": {"values":[0.140216,74.0248,0.0,0,2,47868,4448,0,0.9644467059777998,0.9140433832260954,0.06763681867348473,0.0011830298085645267,0.9490267692023392,0.9701702377151932,0.9862999932635168,0,5,4,0,4.44556279834933,0,0,0,24,6,6,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.16211,104.2871,0.0,0,2,48975,6416,0,0.9734121758229823,0.935456775382243,0.05179764496828336,8.848484917310237e-07,0.9589119296057431,0.9789481385532169,0.99248175093301,0,5,4,0,4.57553824491791,0,0,0,24,6,6,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.17266,108.4507,0.0,0,3,53950,6476,1,0.9734121758229823,0.935456775382243,0.05179764496828336,8.848484917310237e-07,0.9589119296057431,0.9789481385532169,0.99248175093301,0,5,4,0,4.57553824491791,0,0,0,24,6,6,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[293541.03146374825,0.0,0.0,0.0,0.0,0,0,1,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.140216,76.6595,0.0,0,2,47868,4448,0,0.9644467059777998,0.9140433832260954,0.06763681867348473,0.0011830298085645267,0.9490267692023392,0.9701702377151932,0.9862999932635168,0,5,4,0,4.44556279834933,0,0,0,24,6,6,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A23": {"values":[0.16211,104.8458,0.0,0,2,48975,6416,0,0.9734121758229823,0.935456775382243,0.05179764496828336,8.848484917310237e-07,0.9589119296057431,0.9789481385532169,0.99248175093301,0,5,4,0,4.57553824491791,0,0,0,24,6,6,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[293541.03146374825,0.0,0.0,0.0,0.0,0,0,1,0,0,0],"edits":[0,0,0]},
+          "A24": {"values":[0.17266,109.1198,0.0,0,3,53950,6476,1,0.9734121758229823,0.935456775382243,0.05179764496828336,8.848484917310237e-07,0.9589119296057431,0.9789481385532169,0.99248175093301,0,5,4,0,4.57553824491791,0,0,0,24,6,6,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[293541.03146374825,15924.027906976742,0.0,87234.1968992248,59976.91937984496,4,0,1,1,0,0],"edits":[4,0,0]},
+          "A25": {"values":[0.173202,109.5125,0.011092,1,3,54051,6510,1,0.9734121758229823,0.935456775382243,0.05179764496828336,8.848484917310237e-07,0.9589119296057431,0.9789481385532169,0.99248175093301,0,5,4,0,4.57553824491791,0,0,0,24,6,6,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[293541.03146374825,0.0,0.0,0.0,0.0,0,0,1,0,0,0],"edits":[0,0,0]},
+          "A26": {"values":[0.17266,109.3454,0.0,0,3,53950,6476,1,0.9734121758229823,0.935456775382243,0.05179764496828336,8.848484917310237e-07,0.9589119296057431,0.9789481385532169,0.99248175093301,0,5,4,0,4.57553824491791,0,0,0,24,6,6,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[293541.03146374825,286861.5968992248,0.0,309973.37674418604,9951.172093023255,1,0,1,1,1,1],"edits":[1,0,0]},
+          "A27": {"values":[0.177788,116.7587,0.005128,1,4,55479,6683,2,0.9734121758229823,0.935456775382243,0.05179764496828336,8.848484917310237e-07,0.9589119296057431,0.9789481385532169,0.99248175093301,0,5,4,0,4.57553824491791,0,0,0,24,6,6,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[293541.03146374825,286861.5968992248,0.0,309973.37674418604,9951.172093023255,1,0,1,1,1,1],"edits":[1,0,0]}
+        },
+        {
+          "A12": {"values":[0.190188,118.3457,0.0,0,4,56929,7633,1,0.9799654776944623,0.9445531770719889,0.02249453789209066,0.01756209360181638,0.971830114849629,0.9831658907298456,0.9872741752365604,0,9,8,0,8.768852690509938,0,0,0,30,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":1},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.18983,131.942,0.0,0,2,49910,9001,0,0.9896256960443438,0.9655939075802599,0.0028385517214768547,0.017797012057322936,0.9802950529336684,0.9927481950449489,0.9984446604700696,0,9,9,0,8.931553700633934,0,0,0,30,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.208138,139.1936,0.0,0,3,57694,9275,1,0.9896256960443438,0.9655939075802599,0.0028385517214768547,0.017797012057322936,0.9802950529336684,0.9927481950449489,0.9984446604700696,0,9,9,0,8.931553700633934,0,0,0,30,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[27905.01395517836,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.187206,121.6656,0.0,0,4,55373,7646,1,0.9802978521147732,0.9454513066712696,0.02249453789209066,0.016893758417242413,0.9721334590426198,0.9835330736884865,0.9872741752365604,0,9,8,0,8.768852690509938,0,0,0,30,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":1},"severe":{"up":0,"down":0}}},
+          "A23": {"values":[0.18983,132.8721,0.0,0,2,49910,9001,0,0.9896256960443438,0.9655939075802599,0.0028385517214768547,0.017797012057322936,0.9802950529336684,0.9927481950449489,0.9984446604700696,0,9,9,0,8.931553700633934,0,0,0,30,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[27905.01395517836,0.0,0.0,98596.0,95911.0,1,0,0,0,0,0],"edits":[1,0,0]},
+          "A24": {"values":[0.208138,139.9239,0.0,0,3,57694,9275,1,0.9896256960443438,0.9655939075802599,0.0028385517214768547,0.017797012057322936,0.9802950529336684,0.9927481950449489,0.9984446604700696,0,9,9,0,8.931553700633934,0,0,0,30,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[27905.01395517836,8071.571260149754,0.0,254878.99007486377,232409.29202003346,8,0,0,0,0,0],"edits":[8,0,0]},
+          "A25": {"values":[0.232832,168.8421,0.043002,1,3,57796,11724,1,0.9896448512367094,0.9657766219679577,0.0028034576575397254,0.01779332279748403,0.9803126790398456,0.9927674302685221,0.998466322347383,0,9,9,0,8.931752506143889,0,0,0,30,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[27905.01395517836,188.0,188.0,2289.0,0.0,1,0,0,0,0,0],"edits":[1,1,0]},
+          "A26": {"values":[0.208138,139.796,0.0,0,3,57694,9275,1,0.9896256960443438,0.9655939075802599,0.0028385517214768547,0.017797012057322936,0.9802950529336684,0.9927481950449489,0.9984446604700696,0,9,9,0,8.931553700633934,0,0,0,30,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[27905.01395517836,0.0,0.0,35694.60124826629,35694.60124826629,1,0,0,0,0,0],"edits":[1,0,0]},
+          "A27": {"values":[0.21412,144.9128,0.005982,1,4,60305,9351,2,0.9896256960443438,0.9655939075802599,0.0028385517214768547,0.017797012057322936,0.9802950529336684,0.9927481950449489,0.9984446604700696,0,9,9,0,8.931553700633934,0,0,0,30,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[27905.01395517836,0.0,0.0,35694.60124826629,35694.60124826629,1,0,0,0,0,0],"edits":[1,0,0]}
+        },
+        {
+          "A12": {"values":[0.227374,169.8675,0.0,0,3,52877,12162,1,0.9782213590924591,0.9178432762328893,0.037459922318795,0.0055779524048224765,0.9765858632815665,0.9785590414367583,0.9800482069415415,0,35,30,1,33.05888022589451,1,6,0,27,10,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":1},"neg":{"up":0,"down":0},"hard":{"up":1,"down":1},"covered":{"up":1,"down":3},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.23217,180.0462,0.0,0,2,51405,12936,0,0.9877180999944051,0.9426295079284639,0.021214056436818757,0.0031852168806147554,0.9855462202399491,0.9881479034661289,0.9902688226476168,0,35,32,1,33.51468395581619,1,6,0,27,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.277086,212.9907,0.0,0,3,62158,15277,1,0.9939107659729669,0.9548813984181389,0.006929287947554295,0.00524775767396844,0.992850857412309,0.9941625220143157,0.9947759018720039,0,35,32,1,33.595149819740605,1,6,0,27,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[258643.20821109018,174160.8617672791,174160.8617672791,236604.34733158356,24441.633420822396,1,0,3,0,0,0],"edits":[1,1,0]},
+          "A22": {"values":[0.235468,177.1765,0.0,0,3,56529,12241,1,0.9785562210022919,0.9187881952248268,0.037459922318795,0.0048856169540727355,0.9769068030844806,0.9788952323302132,0.9804064619697295,0,35,30,1,33.05888022589451,0,6,0,27,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":1},"covered":{"up":1,"down":3},"severe":{"up":0,"down":0}}},
+          "A23": {"values":[0.23217,181.062,0.0,0,2,51405,12936,0,0.9877180999944051,0.9426295079284639,0.021214056436818757,0.0031852168806147554,0.9855462202399491,0.9881479034661289,0.9902688226476168,0,35,32,1,33.51468395581619,1,6,0,27,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[258643.20821109018,0.0,0.0,0.0,0.0,0,0,3,0,0,0],"edits":[0,0,0]},
+          "A24": {"values":[0.277086,213.4691,0.0,0,3,62158,15277,1,0.9939107659729669,0.9548813984181389,0.006929287947554295,0.00524775767396844,0.992850857412309,0.9941625220143157,0.9947759018720039,0,35,32,1,33.595149819740605,1,6,0,27,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[258643.20821109018,174376.6752642116,174160.8617672791,560705.4500008052,333532.6023477126,6,0,3,0,0,0],"edits":[6,1,0]},
+          "A25": {"values":[0.291918,236.6948,0.059748,1,3,65224,16147,1,0.9939662799110495,0.9554684995386153,0.006929287947554295,0.005136535496055365,0.9927823456277056,0.9942493722439434,0.9949095363897758,0,35,32,1,33.595149819740605,1,6,0,27,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[258643.20821109018,174157.8617672791,174157.8617672791,241975.48293963252,24570.82852143482,2,0,3,0,0,0],"edits":[2,1,0]},
+          "A26": {"values":[0.277086,213.5802,0.0,0,3,62158,15277,1,0.9939107659729669,0.9548813984181389,0.006929287947554295,0.00524775767396844,0.992850857412309,0.9941625220143157,0.9947759018720039,0,35,32,1,33.595149819740605,1,6,0,27,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[258643.20821109018,174160.8617672791,174160.8617672791,238769.54418197725,25438.24234470691,2,0,3,0,0,0],"edits":[2,1,0]},
+          "A27": {"values":[0.290776,220.0977,0.01369,1,4,68348,15408,2,0.9939484790988323,0.9552655681661156,0.006929287947554295,0.0051722007798642436,0.9928866761582972,0.994200474983377,0.9948165404109341,0,35,32,1,33.595149819740605,1,6,0,27,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[258643.20821109018,174160.8617672791,174160.8617672791,238769.54418197725,25438.24234470691,2,0,3,0,0,0],"edits":[2,1,3]}
+        },
+        {
+          "A12": {"values":[0.110102,31.7232,0.0,0,2,50356,939,0,null,null,null,null,null,null,null,0,0,0,0,0,0,0,0,20,0,0,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.118538,40.7224,0.0,0,2,51399,1574,0,null,null,null,null,null,null,null,0,0,0,0,0,0,0,0,20,0,0,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.118538,40.5709,0.0,0,2,51399,1574,0,null,null,null,null,null,null,null,0,0,0,0,0,0,0,0,20,0,0,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.110102,31.9431,0.0,0,2,50356,939,0,null,null,null,null,null,null,null,0,0,0,0,0,0,0,0,20,0,0,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A23": {"values":[0.118538,40.7248,0.0,0,2,51399,1574,0,null,null,null,null,null,null,null,0,0,0,0,0,0,0,0,20,0,0,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A24": {"values":[0.118538,40.5754,0.0,0,2,51399,1574,0,null,null,null,null,null,null,null,0,0,0,0,0,0,0,0,20,0,0,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A25": {"values":[0.118538,40.7298,0.0,0,2,51399,1574,0,null,null,null,null,null,null,null,0,0,0,0,0,0,0,0,20,0,0,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A26": {"values":[0.118538,40.5727,0.0,0,2,51399,1574,0,null,null,null,null,null,null,null,0,0,0,0,0,0,0,0,20,0,0,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A27": {"values":[0.118538,40.5729,0.0,0,2,51399,1574,0,null,null,null,null,null,null,null,0,0,0,0,0,0,0,0,20,0,0,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.203368,141.533,0.0,0,3,54839,9369,1,0.974285192459118,0.9111336613069483,0.007896283274857762,0.04290457091001302,0.9680269063772321,0.9749675849146129,0.9723230743981061,0,13,12,0,12.228595540540992,4,4,0,27,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":4,"down":0},"covered":{"up":0,"down":1},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.213406,157.8165,0.0,0,2,51423,11056,0,0.9922679790013689,0.9626148807146827,0.004384195469298682,0.011057407401177291,0.986614703555198,0.9936491321180032,0.993229735190161,0,13,13,0,12.9316702725842,0,4,0,27,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.24798,177.8645,0.0,0,3,62325,12333,1,0.9922679790013689,0.9626148807146827,0.004384195469298682,0.011057407401177291,0.986614703555198,0.9936491321180032,0.993229735190161,0,13,13,0,12.9316702725842,0,4,0,27,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[36205.19401124791,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.209152,149.5111,0.0,0,3,56476,9620,1,0.9750659085257656,0.9140162539799811,0.007891802833948825,0.04140076804043614,0.9687171816421642,0.9757675546737635,0.9732648335923283,0,13,12,0,12.228616538999637,2,4,0,27,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":2,"down":0},"covered":{"up":0,"down":1},"severe":{"up":0,"down":0}}},
+          "A23": {"values":[0.213406,158.6007,0.0,0,2,51423,11056,0,0.9922679790013689,0.9626148807146827,0.004384195469298682,0.011057407401177291,0.986614703555198,0.9936491321180032,0.993229735190161,0,13,13,0,12.9316702725842,0,4,0,27,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[36205.19401124791,9199.751937984496,0.0,139836.7488372093,126692.27906976745,2,0,0,0,0,0],"edits":[2,0,0]},
+          "A24": {"values":[0.24798,178.3065,0.0,0,3,62325,12333,1,0.9922679790013689,0.9626148807146827,0.004384195469298682,0.011057407401177291,0.986614703555198,0.9936491321180032,0.993229735190161,0,13,13,0,12.9316702725842,0,4,0,27,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[36205.19401124791,10424.528408572733,0.0,399421.9133910928,346881.2501899985,7,0,0,0,0,0],"edits":[7,0,0]},
+          "A25": {"values":[0.277186,207.0411,0.06378,1,3,65393,14640,1,0.9922679790013689,0.9626148807146827,0.004384195469298682,0.011057407401177291,0.986614703555198,0.9936491321180032,0.993229735190161,0,13,13,0,12.9316702725842,0,4,0,27,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[36205.19401124791,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A26": {"values":[0.24798,178.4564,0.0,0,3,62325,12333,1,0.9922679790013689,0.9626148807146827,0.004384195469298682,0.011057407401177291,0.986614703555198,0.9936491321180032,0.993229735190161,0,13,13,0,12.9316702725842,0,4,0,27,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[36205.19401124791,9199.751937984496,0.0,19333.711627906978,7476.527131782946,2,0,0,0,0,0],"edits":[2,0,0]},
+          "A27": {"values":[0.256088,183.9899,0.008108,1,4,65809,12447,2,0.992795652937709,0.9635867544235501,0.0032701699305140277,0.011107589235694647,0.9877870567805167,0.9936491321180032,0.993229735190161,0,13,13,0,12.94470946637602,0,4,0,27,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[36205.19401124791,9199.751937984496,9199.751937984496,19333.711627906978,7476.527131782946,2,0,0,0,0,0],"edits":[2,1,0]}
+        },
+        {
+          "A12": {"values":[0.19691,122.436,0.0,0,3,56750,8341,1,0.9698457524323163,0.9275452486461766,0.0315608177085509,0.028743585652586143,0.9647109461275367,0.9702766943874027,0.970694743636133,0,18,15,1,15.925575410859711,0,0,0,32,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":2,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.199008,141.9797,0.0,0,2,49749,9951,0,0.9827123391073083,0.951251760904112,0.03354022513461866,0.0004791214035036326,0.9704520670938922,0.9855547956383509,0.989200624897612,0,18,13,1,15.274378671364579,0,0,0,32,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.241512,171.5555,0.0,0,3,60656,12020,1,0.9864274027242925,0.9589103379187511,0.026311374205708882,0.0004960786043154748,0.9743336920483336,0.9895271291002581,0.9916188213865779,0,18,13,1,15.747836309292287,0,0,0,32,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[363270.9422708618,64418.77647058824,64418.77647058824,90882.58823529413,225.7856209150327,1,0,5,2,1,0],"edits":[1,1,0]},
+          "A22": {"values":[0.19691,127.4566,0.0,0,3,56750,8341,1,0.9698457524323163,0.9275452486461766,0.0315608177085509,0.028743585652586143,0.9647109461275367,0.9702766943874027,0.970694743636133,0,18,15,1,15.925575410859711,0,0,0,32,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":2,"down":0},"severe":{"up":0,"down":0}}},
+          "A23": {"values":[0.199008,142.9568,0.0,0,2,49749,9951,0,0.9827123391073083,0.951251760904112,0.03354022513461866,0.0004791214035036326,0.9704520670938922,0.9855547956383509,0.989200624897612,0,18,13,1,15.274378671364579,0,0,0,32,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[363270.9422708618,26958.0,0.0,67121.85098039216,32864.55294117647,3,0,5,1,0,0],"edits":[3,0,0]},
+          "A24": {"values":[0.241512,172.2635,0.0,0,3,60656,12020,1,0.9864274027242925,0.9589103379187511,0.026311374205708882,0.0004960786043154748,0.9743336920483336,0.9895271291002581,0.9916188213865779,0,18,13,1,15.747836309292287,0,0,0,32,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[363270.9422708618,70632.77647058823,64418.77647058824,510255.3673202615,375931.8679738562,9,0,5,3,1,0],"edits":[9,1,0]},
+          "A25": {"values":[0.256954,193.2904,0.057946,1,3,60802,13535,1,0.9827123391073083,0.951251760904112,0.03354022513461866,0.0004791214035036326,0.9704520670938922,0.9855547956383509,0.989200624897612,0,18,13,1,15.274378671364579,0,0,0,32,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[363270.9422708618,0.0,0.0,0.0,0.0,0,0,5,0,0,0],"edits":[0,0,0]},
+          "A26": {"values":[0.241512,172.1302,0.0,0,3,60656,12020,1,0.9864274027242925,0.9589103379187511,0.026311374205708882,0.0004960786043154748,0.9743336920483336,0.9895271291002581,0.9916188213865779,0,18,13,1,15.747836309292287,0,0,0,32,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[363270.9422708618,94651.30670314637,64418.77647058824,129353.51719106248,515.4051983584131,3,0,5,3,2,0],"edits":[3,1,0]},
+          "A27": {"values":[0.249824,179.4837,0.008312,1,4,63397,12303,2,0.9878474960827005,0.961211047482928,0.02351696254266932,0.0005204078789104625,0.9797449018591518,0.9896586918042806,0.9916188213865779,0,18,13,1,15.90133082499499,0,0,0,32,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[363270.9422708618,94651.30670314637,94651.30670314637,129353.51719106248,515.4051983584131,3,0,5,3,2,0],"edits":[3,2,0]}
+        }
+      ]
+    },
+    "reg": {
+      "count": 14,
+      "fields": ["usd","seconds","paid","fresh","calls","tin","tout","review","f1","iou","miss","extra","f1v1","f1m3","f1m5","empty","roads","covered","severe","road_sum","hard","hard_n","hits","boxes","links","paths","neg","neg_n"],
+      "opportunity_fields": ["total","matched","accepted","new","risk","count","invalid","weak","touched","half","near_full"],
+      "values": {
+        "A12": {"usd":2.445044,"seconds":111.42202857142857,"paid":0.0,"fresh":0,"calls":37,"tin":679492,"tout":108606,"review":5,"f1":0.9869523146623647,"iou":0.9612897770529665,"miss":0.00969192709504498,"extra":0.015965960180794204,"f1v1":0.9856530747311549,"f1m3":0.986898550852074,"f1m5":0.9885565346899209,"empty":0,"roads":208,"covered":189,"severe":7,"road_sum":196.1419594658676,"hard":1,"hard_n":17,"hits":0,"boxes":408,"links":118,"paths":119,"neg":0,"neg_n":0,"street":0.942990189739748,"positive":14,"p50":101.75155000000001,"p95":169.84871499999997,"sheets":14,"per_sheet":0.17464600000000002},
+        "A14": {"usd":2.61928,"seconds":124.98847857142857,"paid":0.0,"fresh":0,"calls":30,"tin":671430,"tout":127642,"review":0,"f1":0.9895105070766284,"iou":0.9658360222413873,"miss":0.01010221472152353,"extra":0.01051771963676963,"f1v1":0.9877506996730826,"f1m3":0.9896917402883971,"f1m5":0.9918580931481467,"empty":0,"roads":208,"covered":193,"severe":8,"road_sum":196.8919177966459,"hard":16,"hard_n":17,"hits":3,"boxes":408,"links":118,"paths":119,"neg":0,"neg_n":0,"street":0.9465957586377207,"positive":14,"p50":122.8664,"p95":172.20298,"sheets":14,"per_sheet":0.18709142857142855},
+        "A17": {"usd":2.861674,"seconds":135.30394285714286,"paid":0.0,"fresh":0,"calls":41,"tin":758272,"tout":134513,"review":11,"f1":0.9917977562722349,"iou":0.9702079336145044,"miss":0.005721251246115106,"extra":0.01051771963676963,"f1v1":0.9907977714324693,"f1m3":0.9917808349125797,"f1m5":0.9927028645011069,"empty":0,"roads":208,"covered":194,"severe":8,"road_sum":197.0902075024551,"hard":16,"hard_n":17,"hits":3,"boxes":408,"links":118,"paths":119,"neg":0,"neg_n":0,"rings":2,"accept":1,"cuts":0,"street":0.9475490745310341,"positive":14,"p50":128.352,"p95":187.05656,"sheets":14,"per_sheet":0.2044052857142857},
+        "A22": {"usd":2.483688,"seconds":119.24985,"paid":0.0,"fresh":0,"calls":43,"tin":696384,"tout":109092,"review":11,"f1":0.9869601791373274,"iou":0.9613391900284894,"miss":0.00969192709504498,"extra":0.015950232683043034,"f1v1":0.9856602667821187,"f1m3":0.9869065789283769,"f1m5":0.9885655713600398,"empty":0,"roads":208,"covered":189,"severe":7,"road_sum":196.1419594658676,"hard":1,"hard_n":17,"hits":0,"boxes":408,"links":118,"paths":119,"neg":0,"neg_n":0,"street":0.942990189739748,"positive":14,"p50":109.1919,"p95":182.67893999999998,"sheets":14,"per_sheet":0.1774062857142857},
+        "A25": {"usd":3.01594,"seconds":145.94735,"paid":0.39666,"fresh":11,"calls":41,"tin":777240,"tout":146146,"review":11,"f1":0.9918363382873053,"iou":0.9703250310354576,"miss":0.005607122399483598,"extra":0.01055455813115983,"f1v1":0.9909578963271359,"f1m3":0.9917668383587033,"f1m5":0.9926387395724406,"empty":0,"roads":208,"covered":194,"severe":8,"road_sum":197.15337299158566,"hard":13,"hard_n":17,"hits":2,"boxes":408,"links":118,"paths":119,"neg":0,"neg_n":0,"rings":11,"accept":5,"cuts":1,"street":0.9478527547672387,"positive":14,"p50":138.29705,"p95":214.30176,"sheets":14,"per_sheet":0.2154242857142857},
+        "A23": {"usd":2.61928,"seconds":125.68752857142857,"paid":0.0,"fresh":0,"calls":30,"tin":671430,"tout":127642,"review":0,"f1":0.9895105070766284,"iou":0.9658360222413873,"miss":0.01010221472152353,"extra":0.01051771963676963,"f1v1":0.9877506996730826,"f1m3":0.9896917402883971,"f1m5":0.9918580931481467,"empty":0,"roads":208,"covered":193,"severe":8,"road_sum":196.8919177966459,"hard":16,"hard_n":17,"hits":3,"boxes":408,"links":118,"paths":119,"neg":0,"neg_n":0,"rings":31,"accept":0,"cuts":0,"street":0.9465957586377207,"positive":14,"p50":123.5423,"p95":172.82004999999998,"sheets":14,"per_sheet":0.18709142857142855},
+        "A27": {"usd":2.89573,"seconds":139.20985,"paid":0.034056,"fresh":6,"calls":47,"tin":772425,"tout":135088,"review":17,"f1":0.9918010977846987,"iou":0.9702264893793041,"miss":0.005721251246115106,"extra":0.010510968252211275,"f1v1":0.9908006206587289,"f1m3":0.9917843531914803,"f1m5":0.9927070230702093,"empty":0,"roads":208,"covered":194,"severe":8,"road_sum":197.0902075024551,"hard":16,"hard_n":17,"hits":3,"boxes":408,"links":118,"paths":119,"neg":0,"neg_n":0,"rings":6,"accept":1,"cuts":2,"street":0.9475490745310341,"positive":14,"p50":131.52745,"p95":193.34091,"sheets":14,"per_sheet":0.20683785714285713}
+      },
+      "candidates": {
+        "A17": {"total":1143482.0664594674,"matched":360592.97568019456,"accepted":356276.97568019456,"new":373394.5059127527,"risk":0.0,"count":2,"invalid":0,"weak":15,"touched":1,"half":1,"near_full":1,"recall":0.3153464197271487,"precision":0.9657158045181593,"f1":0.4754414198859552,"accepted_share":0.31157198361958166,"multiple":0.32654163704454414},
+        "A25": {"total":1143482.0664594674,"matched":446809.20763353334,"accepted":377046.2620290413,"new":1277554.8400300613,"risk":798697.0304451463,"count":11,"invalid":0,"weak":15,"touched":3,"half":3,"near_full":3,"recall":0.39074439445908987,"precision":0.349737791000048,"f1":0.36910565587486294,"accepted_share":0.3297351773924006,"multiple":1.1172495638569302},
+        "A23": {"total":1143482.0664594674,"matched":55673.0,"accepted":0.0,"new":3829778.179201086,"risk":3555141.31797617,"count":31,"invalid":0,"weak":15,"touched":3,"half":3,"near_full":0,"recall":0.048687252413480174,"precision":0.01453687325870495,"f1":0.022388934923957694,"accepted_share":0.0,"multiple":3.349224523528493},
+        "A27": {"total":1143482.0664594674,"matched":360596.89755519456,"accepted":356276.97568019456,"new":1041534.7416621542,"risk":629438.8538453317,"count":6,"invalid":0,"weak":15,"touched":1,"half":1,"near_full":1,"recall":0.3153498494923501,"precision":0.3462168693285533,"f1":0.33006327110608036,"accepted_share":0.31157198361958166,"multiple":0.9108448415697765}
+      },
+      "activity": {
+        "A17": {"removed":{},"added":{"rejected":1,"accepted":1},"kinds":{"network":2},"identical_to_17":14,"identical_to_14":13,"decisions":0},
+        "A25": {"removed":{"break":1,"applied":1},"added":{"applied":5,"empty":1,"review":5},"kinds":{"visual":13},"identical_to_17":9,"identical_to_14":9,"decisions":0},
+        "A23": {"removed":{},"added":{"unselected":31},"kinds":{"parallel":24,"projection":7},"identical_to_17":13,"identical_to_14":14,"decisions":0},
+        "A27": {"removed":{"applied":2,"break":1},"added":{"rejected":1,"keep":4,"accepted":1},"kinds":{"network":2,"tangent":4,"closed_ink":3},"identical_to_17":12,"identical_to_14":11,"decisions":6}
+      },
+      "paired": {
+        "A14": {"A17":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":0}},"effects":{"f1":{"higher":1,"lower":0,"same":13,"n":14,"delta":0.002287249195606546,"ci":[0.0,0.006861747586819638]},"usd":{"higher":11,"lower":0,"same":3,"n":14,"delta":0.01731385714285714,"ci":[0.01086065,0.02371175357142857]},"seconds":{"higher":14,"lower":0,"same":0,"n":14,"delta":10.315464285714286,"ci":[6.509063571428571,14.247121071428566]},"f1m5":{"higher":1,"lower":0,"same":13,"n":14,"delta":0.0008447713529602464,"ci":[0.0,0.0025343140588807394]}}},"A25":{"flips":{"hits":{"up":0,"down":1},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":3},"covered":{"up":1,"down":0},"severe":{"up":0,"down":0}},"effects":{"f1":{"higher":4,"lower":1,"same":9,"n":14,"delta":0.0023258312106770158,"ci":[-0.0006447003001478332,0.0072233908267827175]},"usd":{"higher":11,"lower":0,"same":3,"n":14,"delta":0.02833285714285714,"ci":[0.01728823928571429,0.039523832142857124]},"seconds":{"higher":14,"lower":0,"same":0,"n":14,"delta":20.95887142857143,"ci":[12.85663910714286,29.104792499999995]},"f1m5":{"higher":2,"lower":1,"same":11,"n":14,"delta":0.0007806464242939769,"ci":[-0.0008453452961116722,0.002860799313937171]}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":0}},"effects":{"f1":{"higher":3,"lower":0,"same":11,"n":14,"delta":0.0022905907080703774,"ci":[0.0,0.006867805790293121]},"usd":{"higher":12,"lower":0,"same":2,"n":14,"delta":0.01974642857142857,"ci":[0.012638853571428571,0.026938960714285635]},"seconds":{"higher":14,"lower":0,"same":0,"n":14,"delta":14.221371428571434,"ci":[9.776170714285717,18.95735125]},"f1m5":{"higher":3,"lower":0,"same":11,"n":14,"delta":0.0008489299220626626,"ci":[0.0,0.002541954968230168]}}}},
+        "A17": {"A25":{"flips":{"hits":{"up":0,"down":1},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":3},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"effects":{"f1":{"higher":4,"lower":1,"same":9,"n":14,"delta":3.8582015070469975e-05,"ci":[-0.0009119951098035857,0.0009155313696987173]},"usd":{"higher":10,"lower":1,"same":3,"n":14,"delta":0.011019,"ci":[0.005458028571428572,0.017005317857142845]},"seconds":{"higher":12,"lower":2,"same":0,"n":14,"delta":10.643407142857143,"ci":[5.281935178571425,16.347021071428557]},"f1m5":{"higher":1,"lower":1,"same":12,"n":14,"delta":-6.41249286662696e-05,"ci":[-0.001171830551168104,0.000979455765169295]}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"effects":{"f1":{"higher":2,"lower":0,"same":12,"n":14,"delta":3.34151246383125e-06,"ci":[0.0,9.712126664404178e-06]},"usd":{"higher":6,"lower":0,"same":8,"n":14,"delta":0.0024325714285714267,"ci":[0.001013,0.004029232142857138]},"seconds":{"higher":14,"lower":0,"same":0,"n":14,"delta":3.9059071428571435,"ci":[2.73564285714286,5.114709999999997]},"f1m5":{"higher":2,"lower":0,"same":12,"n":14,"delta":4.158569102416124e-06,"ci":[0.0,1.213759287954641e-05]}}}},
+        "A22": {"A17":{"flips":{"hits":{"up":3,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":16,"down":1},"covered":{"up":7,"down":2},"severe":{"up":2,"down":1}},"effects":{"f1":{"higher":7,"lower":6,"same":1,"n":14,"delta":0.004837577134907527,"ci":[-0.002159084699423244,0.013833349522792146]},"usd":{"higher":13,"lower":1,"same":0,"n":14,"delta":0.026999000000000002,"ci":[0.015874075000000012,0.03759470714285714]},"seconds":{"higher":13,"lower":1,"same":0,"n":14,"delta":16.05409285714286,"ci":[5.804752857142861,24.621279285714277]},"f1m5":{"higher":5,"lower":6,"same":3,"n":14,"delta":0.004137293141067192,"ci":[-0.0030076204269643193,0.013416367354500275]}}},"A25":{"flips":{"hits":{"up":2,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":13,"down":1},"covered":{"up":7,"down":2},"severe":{"up":2,"down":1}},"effects":{"f1":{"higher":7,"lower":6,"same":1,"n":14,"delta":0.004876159149977998,"ci":[-0.002100591579669455,0.01389738956689991]},"usd":{"higher":14,"lower":0,"same":0,"n":14,"delta":0.03801800000000001,"ci":[0.025873250000000004,0.051116060714285684]},"seconds":{"higher":13,"lower":1,"same":0,"n":14,"delta":26.697499999999994,"ci":[16.333907857142858,37.43690196428571]},"f1m5":{"higher":4,"lower":7,"same":3,"n":14,"delta":0.004073168212400923,"ci":[-0.0030746389863032506,0.013415202926299807]}}},"A27":{"flips":{"hits":{"up":3,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":16,"down":1},"covered":{"up":7,"down":2},"severe":{"up":2,"down":1}},"effects":{"f1":{"higher":7,"lower":6,"same":1,"n":14,"delta":0.004840918647371358,"ci":[-0.002155263037165985,0.013833729850794473]},"usd":{"higher":13,"lower":1,"same":0,"n":14,"delta":0.029431571428571435,"ci":[0.018441571428571432,0.04022272499999999]},"seconds":{"higher":13,"lower":1,"same":0,"n":14,"delta":19.960000000000004,"ci":[9.887971250000007,28.5636619642857]},"f1m5":{"higher":6,"lower":5,"same":3,"n":14,"delta":0.004141451710169608,"ci":[-0.0030026447787095773,0.013417449571747758]}}}}
+      },
+      "flow": {
+        "A17": {"core_missing":784318,"core_hit":121720,"core_accept":117404,"core_new":131900,"core_fixed":117404,"no_proposal":782889.0907792728,"not_passed":4316.0,"passed":356276.97568019456,"resolved":360191.6579723362,"new_miss":1.311946107307449e-10,"cleared":0.0,"new_extra":5.820766091346741e-11,"core_recall":0.15519215420275959,"core_precision":0.9228203184230478},
+        "A25": {"core_missing":784318,"core_hit":161835,"core_accept":117342,"core_new":789211,"core_fixed":117404,"no_proposal":696672.8588259341,"not_passed":69762.94560449202,"passed":377046.2620290413,"resolved":380907.09849117463,"new_miss":1.348325895378366e-10,"cleared":132456.76095226407,"new_extra":68121.48889434293,"core_recall":0.20633850045517252,"core_precision":0.20505923004114235},
+        "A23": {"core_missing":784318,"core_hit":55673,"core_accept":0,"core_new":3649513,"core_fixed":0,"no_proposal":1087809.0664594674,"not_passed":55673.0,"passed":0.0,"resolved":0.0,"new_miss":1.311946107307449e-10,"cleared":0.0,"new_extra":5.820766091346741e-11,"core_recall":0.07098268814434962,"core_precision":0.015254912093750591},
+        "A27": {"core_missing":784318,"core_hit":121720,"core_accept":117404,"core_new":734446,"core_fixed":117404,"no_proposal":782885.1689042728,"not_passed":4319.921875,"passed":356276.97568019456,"resolved":360191.6579723362,"new_miss":1.311946107307449e-10,"cleared":1069.0,"new_extra":83.00000000005775,"core_recall":0.15519215420275959,"core_precision":0.16573036002646893}
+      },
+      "spread": {
+        "A25": {"n":12,"proposed":{"pooled":0.07539797473194115,"macro":0.07639896799132975,"higher":3,"lower":1,"same":8,"largest_fraction":0.7385517004631795,"leave_one_out":[0.01997134798561477,0.11962238199999549]},"used":{"pooled":0.018163193772818963,"macro":0.0699334022734022,"higher":3,"lower":0,"same":9,"largest_fraction":0.9498437707310686,"leave_one_out":[0.0009303139240115395,0.027915645178628243]}},
+        "A23": {"n":12,"proposed":{"pooled":-0.2666591673136685,"macro":-0.05232537175561597,"higher":2,"lower":1,"same":9,"largest_fraction":0.8740119738196415,"leave_one_out":[-0.43079604318830006,0.07196337184926925]},"used":{"pooled":-0.31157198361958166,"macro":-0.06907365999407168,"higher":0,"lower":1,"same":11,"largest_fraction":1.0,"leave_one_out":[-0.43245655060700405,0.0]}},
+        "A27": {"n":12,"proposed":{"pooled":3.4297652014282968e-06,"macro":1.065200802460841e-05,"higher":1,"lower":0,"same":11,"largest_fraction":1.0,"leave_one_out":[0.0,5.495479661416221e-06]},"used":{"pooled":0.0,"macro":0.0,"higher":0,"lower":0,"same":12,"largest_fraction":null,"leave_one_out":[0.0,0.0]}}
+      },
+      "cases": [
+        {
+          "A12": {"values":[0.19208,132.8198,0.0,0,2,48545,9499,0,0.9951901049394695,0.978654895080371,0.00933192635167114,0.0002463916828637327,0.9955220431676239,0.995193564293519,0.9944811359429679,0,17,17,0,16.88497724672132,1,1,0,33,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":1,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.208166,148.9018,0.0,0,2,49588,10899,0,0.9917649396720923,0.9718974316264584,0.0026032431635458785,0.01380363429981219,0.9914490906478777,0.9919790524844213,0.9914503453016822,0,17,17,0,16.94405014062351,0,1,0,33,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.248622,176.0107,0.0,0,3,60536,12755,1,0.9917649396720923,0.9718974316264584,0.0026032431635458785,0.01380363429981219,0.9914490906478777,0.9919790524844213,0.9914503453016822,0,17,17,0,16.94405014062351,0,1,0,33,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[30681.812848022273,4316.0,0.0,8315.0,0.0,1,0,0,0,0,0],"edits":[1,0,0]},
+          "A22": {"values":[0.197458,145.7387,0.0,0,3,51004,9545,1,0.9951901049394695,0.978654895080371,0.00933192635167114,0.0002463916828637327,0.9955220431676239,0.995193564293519,0.9944811359429679,0,17,17,0,16.88497724672132,1,1,0,33,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":1,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.260754,185.6946,0.052588,1,3,63607,13354,1,0.9917745762664435,0.9719208927269755,0.0025840848773851332,0.013803307180848988,0.9914887100572116,0.9919790524844213,0.9914503453016822,0,17,17,0,16.944650505450046,0,1,0,33,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[30681.812848022273,194.5546875,194.5546875,281.6041666666667,0.0,2,0,0,0,0,0],"edits":[2,1,0]},
+          "A23": {"values":[0.208166,149.7008,0.0,0,2,49588,10899,0,0.9917649396720923,0.9718974316264584,0.0026032431635458785,0.01380363429981219,0.9914490906478777,0.9919790524844213,0.9914503453016822,0,17,17,0,16.94405014062351,0,1,0,33,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[30681.812848022273,5684.0,0.0,1119326.0703125,1071715.9270833333,7,0,0,0,0,0],"edits":[7,0,0]},
+          "A27": {"values":[0.253636,183.7659,0.005014,1,4,62288,12906,2,0.9917649396720923,0.9718974316264584,0.0026032431635458785,0.01380363429981219,0.9914490906478777,0.9919790524844213,0.9914503453016822,0,17,17,0,16.94405014062351,0,1,0,33,9,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[30681.812848022273,4319.921875,0.0,8384.356770833334,0.09114583333333334,2,0,0,0,0,0],"edits":[2,0,0]}
+        },
+        {
+          "A12": {"values":[0.11993,63.0256,0.0,0,2,40005,3992,0,0.9981075582463027,0.9877694300767993,0.00276413138999577,0.0010192268862874066,0.9920558020628504,0.9996141287499599,0.999786890189924,0,5,5,0,4.988448252409928,0,0,0,20,4,4,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.13882,81.0688,0.0,0,2,41130,5656,0,0.9620143634565026,0.9189692186999515,0.07319106393415999,0.0,0.9494827549452878,0.9656514674544598,0.9828043265078816,0,5,4,0,4.770506575528952,0,0,0,20,4,4,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.158516,96.6842,0.0,0,3,46103,6631,1,0.9940358521949942,0.9801759779235911,0.011857575278442053,0.0,0.9921417595767013,0.9948987921930169,0.9946311254493251,0,5,5,0,4.968796281338111,0,0,0,20,4,4,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":0}},"candidate":[429827.3462836297,356276.97568019456,356276.97568019456,365079.5059127527,0.0,1,0,1,1,1,1],"edits":[1,1,0]},
+          "A22": {"values":[0.11993,65.3762,0.0,0,2,40005,3992,0,0.9981075582463027,0.9877694300767993,0.00276413138999577,0.0010192268862874066,0.9920558020628504,0.9996141287499599,0.999786890189924,0,5,5,0,4.988448252409928,0,0,0,20,4,4,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.157118,95.7393,0.018298,1,3,46204,6471,1,0.9940360114215495,0.9802261985803725,0.011857260590169423,0.0,0.9921423231966797,0.9948987921930169,0.9946311254493251,0,5,5,0,4.96879730152049,0,0,0,20,4,4,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":0}},"candidate":[429827.3462836297,357124.1300805594,357124.1300805594,363434.6773673811,0.0,1,0,1,1,1,1],"edits":[1,1,0]},
+          "A23": {"values":[0.13882,81.798,0.0,0,2,41130,5656,0,0.9620143634565026,0.9189692186999515,0.07319106393415999,0.0,0.9494827549452878,0.9656514674544598,0.9828043265078816,0,5,4,0,4.770506575528952,0,0,0,20,4,4,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[429827.3462836297,0.0,0.0,0.0,0.0,0,0,1,0,0,0],"edits":[0,0,0]},
+          "A27": {"values":[0.158516,98.9675,0.0,0,3,46103,6631,1,0.9940358521949942,0.9801759779235911,0.011857575278442053,0.0,0.9921417595767013,0.9948987921930169,0.9946311254493251,0,5,5,0,4.968796281338111,0,0,0,20,4,4,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":1,"down":0},"severe":{"up":0,"down":0}},"candidate":[429827.3462836297,356276.97568019456,356276.97568019456,365079.5059127527,0.0,1,0,1,1,1,1],"edits":[1,1,0]}
+        },
+        {
+          "A12": {"values":[0.18496,128.73,0.0,0,2,45280,9440,0,0.9899937251962756,0.9468223755101436,0.0013881545113873053,0.01847691736029831,0.9895838365171511,0.9900116887925337,0.9906255119526473,0,27,27,0,26.88520930412686,0,10,0,25,8,8,0,0],"flip":{"hits":{"up":0,"down":2},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":10},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.209516,150.1241,0.0,0,2,48333,11285,0,0.9767854250018071,0.926212433963203,0.00036237358958277825,0.045045302950517355,0.9772054158333,0.9767517243009417,0.975972656422511,0,27,27,0,26.9681974394631,10,10,2,25,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.239132,165.5501,0.0,0,3,59086,12096,1,0.9767854250018071,0.926212433963203,0.00036237358958277825,0.045045302950517355,0.9772054158333,0.9767517243009417,0.975972656422511,0,27,27,0,26.9681974394631,10,10,2,25,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[3326.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.18496,132.7028,0.0,0,2,45280,9440,0,0.9900254111770231,0.9470087901344741,0.0013881545113873053,0.018414623253498512,0.989614526783997,0.9900434639339796,0.9906588335260379,0,27,27,0,26.88520930412686,0,10,0,25,8,8,0,0],"flip":{"hits":{"up":0,"down":2},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":10},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.26327,190.5373,0.053754,1,3,62155,13896,1,0.9767854250018071,0.926212433963203,0.00036237358958277825,0.045045302950517355,0.9772054158333,0.9767517243009417,0.975972656422511,0,27,27,0,26.9681974394631,10,10,2,25,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[3326.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A23": {"values":[0.209516,150.8176,0.0,0,2,48333,11285,0,0.9767854250018071,0.926212433963203,0.00036237358958277825,0.045045302950517355,0.9772054158333,0.9767517243009417,0.975972656422511,0,27,27,0,26.9681974394631,10,10,2,25,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[3326.0,0.0,0.0,1240987.3280839897,1118818.5284339457,3,0,0,0,0,0],"edits":[3,0,0]},
+          "A27": {"values":[0.239132,168.298,0.0,0,3,59086,12096,1,0.9767854250018071,0.926212433963203,0.00036237358958277825,0.045045302950517355,0.9772054158333,0.9767517243009417,0.975972656422511,0,27,27,0,26.9681974394631,10,10,2,25,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[3326.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.160526,94.5824,0.0,0,2,47158,6621,0,0.9758533473194302,0.9456986088237428,0.0021720843137033063,0.04517421089113439,0.9739010777584428,0.9724309241418242,0.9892985967387137,0,13,13,0,12.973230558473013,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.1797,114.1651,0.0,0,2,48265,8317,0,0.9797257569654885,0.953306879156282,0.002351019350932417,0.03756483430487362,0.9777453540242885,0.9770819910871062,0.9909513870636278,0,13,13,0,12.971640274495917,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.192024,121.0939,0.0,0,3,53282,8546,1,0.9797257569654885,0.953306879156282,0.002351019350932417,0.03756483430487362,0.9777453540242885,0.9770819910871062,0.9909513870636278,0,13,13,0,12.971640274495917,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[23641.536525307798,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.17274,103.523,0.0,0,3,52745,6725,1,0.9758533473194302,0.9456986088237428,0.0021720843137033063,0.04517421089113439,0.9739010777584428,0.9724309241418242,0.9892985967387137,0,13,13,0,12.973230558473013,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.199288,130.3732,0.019588,1,3,53384,9252,1,0.9797257569654885,0.953306879156282,0.002351019350932417,0.03756483430487362,0.9777453540242885,0.9770819910871062,0.9909513870636278,0,13,13,0,12.971640274495917,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[23641.536525307798,0.0,0.0,40647.319379844965,40647.319379844965,1,0,0,0,0,0],"edits":[1,0,0]},
+          "A23": {"values":[0.1797,114.9756,0.0,0,2,48265,8317,0,0.9797257569654885,0.953306879156282,0.002351019350932417,0.03756483430487362,0.9777453540242885,0.9770819910871062,0.9909513870636278,0,13,13,0,12.971640274495917,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[23641.536525307798,0.0,0.0,28506.0,26625.0,3,0,0,0,0,0],"edits":[3,0,0]},
+          "A27": {"values":[0.197336,127.8532,0.005312,1,4,55133,8707,2,0.9797257569654885,0.953306879156282,0.002351019350932417,0.03756483430487362,0.9777453540242885,0.9770819910871062,0.9909513870636278,0,13,13,0,12.971640274495917,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[23641.536525307798,0.0,0.0,89260.62015503876,86910.50387596898,1,0,0,0,0,0],"edits":[1,0,0]}
+        },
+        {
+          "A12": {"values":[0.187436,130.9194,0.0,0,3,45453,9653,0,0.9548372240152853,0.882272698023875,0.04729624960706254,0.043019725564504674,0.956699937517587,0.9550182627585844,0.9498973552157264,0,23,17,0,21.124066506802265,0,0,0,16,9,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":4},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.21774,161.1935,0.0,0,3,48500,12074,0,0.990440686145541,0.9540210614173481,0.00493654610647745,0.014139328224052219,0.9895812731962731,0.9904027281777246,0.992289830128682,0,23,21,0,22.38789600332825,0,0,0,16,9,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.237374,171.0057,0.0,0,4,56287,12480,1,0.990440686145541,0.9540210614173481,0.00493654610647745,0.014139328224052219,0.9895812731962731,0.9904027281777246,0.992289830128682,0,23,21,0,22.38789600332825,0,0,0,16,9,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[44610.77211927844,0.0,0.0,0.0,0.0,0,0,2,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.192112,142.6159,0.0,0,4,47391,9733,1,0.9548372240152853,0.882272698023875,0.04729624960706254,0.043019725564504674,0.956699937517587,0.9550182627585844,0.9498973552157264,0,23,17,0,21.124066506802265,0,0,0,16,9,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":4},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.241598,176.9351,0.023858,1,4,56389,12882,1,0.990440686145541,0.9540210614173481,0.00493654610647745,0.014139328224052219,0.9895812731962731,0.9904027281777246,0.992289830128682,0,23,21,0,22.38789600332825,0,0,0,16,9,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[44610.77211927844,0.0,0.0,0.0,0.0,0,0,2,0,0,0],"edits":[0,0,0]},
+          "A23": {"values":[0.21774,162.03,0.0,0,3,48500,12074,0,0.990440686145541,0.9540210614173481,0.00493654610647745,0.014139328224052219,0.9895812731962731,0.9904027281777246,0.992289830128682,0,23,21,0,22.38789600332825,0,0,0,16,9,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[44610.77211927844,0.0,0.0,0.0,0.0,0,0,2,0,0,0],"edits":[0,0,0]},
+          "A27": {"values":[0.237374,173.0735,0.0,0,4,56287,12480,1,0.990440686145541,0.9540210614173481,0.00493654610647745,0.014139328224052219,0.9895812731962731,0.9904027281777246,0.992289830128682,0,23,21,0,22.38789600332825,0,0,0,16,9,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[44610.77211927844,0.0,0.0,0.0,0.0,0,0,2,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.204474,132.131,0.0,0,3,54822,9483,1,0.9392781102685963,0.8731782715541482,0.013812973520324056,0.10337089874670663,0.9374611737482412,0.9378250794202166,0.944459592176754,0,12,11,0,11.795376276318898,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":1},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.192922,125.4595,0.0,0,2,51406,9011,0,0.985684904651241,0.9477878798553986,0.010962551687465804,0.01764498753413668,0.9856445423824525,0.9856381921405368,0.9844668661682429,0,12,12,0,11.923049313830523,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.22229,141.2426,0.0,0,3,62310,9767,1,0.985684904651241,0.9477878798553986,0.010962551687465804,0.01764498753413668,0.9856445423824525,0.9856381921405368,0.9844668661682429,0,12,12,0,11.923049313830523,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[79635.04675482596,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.209026,140.5094,0.0,0,4,56833,9536,2,0.9392781102685963,0.8731782715541482,0.013812973520324056,0.10337089874670663,0.9374611737482412,0.9378250794202166,0.944459592176754,0,12,11,0,11.795376276318898,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":1},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.245918,162.1486,0.052996,1,3,65379,11516,1,0.985684904651241,0.9477878798553986,0.010962551687465804,0.01764498753413668,0.9856445423824525,0.9856381921405368,0.9844668661682429,0,12,12,0,11.923049313830523,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[79635.04675482596,0.0,0.0,587781.277124183,583788.277124183,1,0,0,0,0,0],"edits":[1,0,0]},
+          "A23": {"values":[0.192922,126.1,0.0,0,2,51406,9011,0,0.985684904651241,0.9477878798553986,0.010962551687465804,0.01764498753413668,0.9856445423824525,0.9856381921405368,0.9844668661682429,0,12,12,0,11.923049313830523,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[79635.04675482596,0.0,0.0,224710.0,218823.0,3,0,0,0,0,0],"edits":[3,0,0]},
+          "A27": {"values":[0.226752,147.4795,0.004462,1,4,64261,9823,2,0.985684904651241,0.9477878798553986,0.010962551687465804,0.01764498753413668,0.9856445423824525,0.9856381921405368,0.9844668661682429,0,12,12,0,11.923049313830523,0,0,0,32,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[79635.04675482596,0.0,0.0,14230.258823529413,14230.258823529413,1,0,0,0,0,0],"edits":[1,0,0]}
+        },
+        {
+          "A12": {"values":[0.10882,53.635,0.0,0,2,39310,3020,0,0.9999963240119082,0.998425336083325,7.351949157962259e-06,0.0,0.9998330161160957,1.0,1.0,0,5,5,0,4.999963529386652,0,0,0,40,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.12719,69.2362,0.0,0,2,41185,4482,0,1.0,0.9986251637966952,0.0,0.0,1.0,1.0,1.0,0,5,5,0,5.0,0,0,0,40,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.12719,70.1833,0.0,0,2,41185,4482,0,1.0,0.9986251637966952,0.0,0.0,1.0,1.0,1.0,0,5,5,0,5.0,0,0,0,40,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.10882,58.3306,0.0,0,2,39310,3020,0,0.9999963240119082,0.998425336083325,7.351949157962259e-06,0.0,0.9998330161160957,1.0,1.0,0,5,5,0,4.999963529386652,0,0,0,40,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.12719,69.7663,0.0,0,2,41185,4482,0,1.0,0.9986251637966952,0.0,0.0,1.0,1.0,1.0,0,5,5,0,5.0,0,0,0,40,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A23": {"values":[0.12719,69.9453,0.0,0,2,41185,4482,0,1.0,0.9986251637966952,0.0,0.0,1.0,1.0,1.0,0,5,5,0,5.0,0,0,0,40,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,47226.0,45205.0,2,0,0,0,0,0],"edits":[2,0,0]},
+          "A27": {"values":[0.12719,72.3811,0.0,0,2,41185,4482,0,1.0,0.9986251637966952,0.0,0.0,1.0,1.0,1.0,0,5,5,0,5.0,0,0,0,40,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.173522,105.1708,0.0,0,3,51746,7003,1,0.9984252314758969,0.9878404208870581,0.0010441592300572684,0.0021048144363784624,0.997138899764258,0.9989981632504227,0.9989600908217098,0,12,12,0,11.958699100760402,0,0,0,31,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.18215,121.0296,0.0,0,2,48340,8547,0,0.9975125817073771,0.9857001478831746,0.0018290841620317094,0.003144884599554448,0.9957139537846965,0.9983795363059282,0.9981582831750819,0,12,12,0,11.927476165765485,0,0,0,31,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.192834,126.378,0.0,0,3,53312,8621,1,0.9975125817073771,0.9857001478831746,0.0018290841620317094,0.003144884599554448,0.9957139537846965,0.9983795363059282,0.9981582831750819,0,12,12,0,11.927476165765485,0,0,0,31,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[23742.738714090287,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.163214,106.4666,0.0,0,2,47227,6876,0,0.9984252314758969,0.9878404208870581,0.0010441592300572684,0.0021048144363784624,0.997138899764258,0.9989981632504227,0.9989600908217098,0,12,12,0,11.958699100760402,0,0,0,31,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.206488,142.9544,0.024338,1,3,53454,9958,1,0.9983026296619337,0.9872614790311113,0.0002507532836239772,0.0031398069898961175,0.9978255614358534,0.9984835296206477,0.9981582831750819,0,12,12,0,11.990040269887162,0,0,0,31,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[23742.738714090287,19727.57726098191,19727.57726098191,21251.133850129198,0.0,1,0,0,0,0,0],"edits":[1,1,0]},
+          "A23": {"values":[0.18215,121.7401,0.0,0,2,48340,8547,0,0.9975125817073771,0.9857001478831746,0.0018290841620317094,0.003144884599554448,0.9957139537846965,0.9983795363059282,0.9981582831750819,0,12,12,0,11.927476165765485,0,0,0,31,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[23742.738714090287,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A27": {"values":[0.192834,128.0626,0.0,0,3,53312,8621,1,0.9975125817073771,0.9857001478831746,0.0018290841620317094,0.003144884599554448,0.9957139537846965,0.9983795363059282,0.9981582831750819,0,12,12,0,11.927476165765485,0,0,0,31,8,8,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[23742.738714090287,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.133012,72.3792,0.0,0,2,44311,4439,0,1.0,0.9977403334489449,0.0,0.0,1.0,1.0,1.0,0,6,6,0,6.0,0,0,0,16,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.14951,85.6968,0.0,0,2,45430,5865,0,1.0,0.9977999272241143,0.0,0.0,1.0,1.0,1.0,0,6,6,0,6.0,0,0,0,16,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.14951,86.1528,0.0,0,2,45430,5865,0,1.0,0.9977999272241143,0.0,0.0,1.0,1.0,1.0,0,6,6,0,6.0,0,0,0,16,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.133012,76.2096,0.0,0,2,44311,4439,0,1.0,0.9977403334489449,0.0,0.0,1.0,1.0,1.0,0,6,6,0,6.0,0,0,0,16,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.14951,86.2219,0.0,0,2,45430,5865,0,1.0,0.9977999272241143,0.0,0.0,1.0,1.0,1.0,0,6,6,0,6.0,0,0,0,16,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A23": {"values":[0.14951,86.2644,0.0,0,2,45430,5865,0,1.0,0.9977999272241143,0.0,0.0,1.0,1.0,1.0,0,6,6,0,6.0,0,0,0,16,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,27839.0,26961.0,1,0,0,0,0,0],"edits":[1,0,0]},
+          "A27": {"values":[0.14951,87.7044,0.0,0,2,45430,5865,0,1.0,0.9977999272241143,0.0,0.0,1.0,1.0,1.0,0,6,6,0,6.0,0,0,0,16,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[0.0,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.167872,98.3323,0.0,0,2,48741,7039,0,0.9914758256307898,0.9742474127840232,0.01660531723464103,0.00030911586057337005,0.9884912849175467,0.9935437121066069,0.992297980901261,0,12,11,1,10.981894413790595,0,0,0,33,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.191476,124.7032,0.0,0,2,49848,9178,0,0.9936480270468746,0.978742385997634,0.01231232370723371,0.0003192481697162996,0.9906792790811789,0.9935019190718609,0.992310406410281,0,12,11,1,11.008096520261082,0,0,0,33,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.191476,125.6962,0.0,0,2,49848,9178,0,0.9936480270468746,0.978742385997634,0.01231232370723371,0.0003192481697162996,0.9906792790811789,0.9935019190718609,0.992310406410281,0,12,11,1,11.008096520261082,0,0,0,33,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[121859.01523027815,0.0,0.0,0.0,0.0,0,0,1,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.172648,111.9172,0.0,0,3,50759,7113,1,0.9915171371506546,0.9744317347042586,0.01660531723464103,0.0002251144131760338,0.9885258870504272,0.9935873757841632,0.9923499991502467,0,12,11,1,10.981894413790595,0,0,0,33,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.191476,126.0615,0.0,0,2,49848,9178,0,0.9936480270468746,0.978742385997634,0.01231232370723371,0.0003192481697162996,0.9906792790811789,0.9935019190718609,0.992310406410281,0,12,11,1,11.008096520261082,0,0,0,33,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[121859.01523027815,0.0,0.0,0.0,0.0,0,0,1,0,0,0],"edits":[0,0,0]},
+          "A23": {"values":[0.191476,125.3445,0.0,0,2,49848,9178,0,0.9936480270468746,0.978742385997634,0.01231232370723371,0.0003192481697162996,0.9906792790811789,0.9935019190718609,0.992310406410281,0,12,11,1,11.008096520261082,0,0,0,33,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[121859.01523027815,0.0,0.0,48447.0,40682.0,1,0,1,0,0,0],"edits":[1,0,0]},
+          "A27": {"values":[0.196496,131.1812,0.00502,1,3,51978,9254,1,0.993690434471189,0.9789297061110224,0.01231232370723371,0.0002333966152659629,0.990714963272573,0.9935468089229065,0.992363892775727,0,12,11,1,11.008096520261082,0,0,0,33,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[121859.01523027815,0.0,0.0,0.0,0.0,0,0,1,0,0,0],"edits":[0,0,1]}
+        },
+        {
+          "A12": {"values":[0.164714,95.5952,0.0,0,4,51282,6215,1,0.9999612930399504,0.9964422843571709,7.741092375750779e-05,0.0,0.9994796798189524,1.0,1.0,0,9,9,0,8.999221012713399,0,0,0,40,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.15507,98.0247,0.0,0,2,43075,6892,0,0.9999603508267692,0.9963515775767027,7.929520247236355e-05,0.0,0.9994734351737723,1.0,1.0,0,9,9,0,8.999202051188435,0,0,0,40,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.165664,102.9271,0.0,0,3,48087,6949,1,0.9999603508267692,0.9963515775767027,7.929520247236355e-05,0.0,0.9994734351737723,1.0,1.0,0,9,9,0,8.999202051188435,0,0,0,40,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[1058.2633228840123,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.164714,102.6323,0.0,0,4,51282,6215,1,0.9999612930399504,0.9964422843571709,7.741092375750779e-05,0.0,0.9994796798189524,1.0,1.0,0,9,9,0,8.999221012713399,0,0,0,40,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.172512,105.665,0.017442,1,3,51156,7020,1,0.9999603508267692,0.9963515775767027,7.929520247236355e-05,0.0,0.9994734351737723,1.0,1.0,0,9,9,0,8.999202051188435,0,0,0,40,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[1058.2633228840123,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A23": {"values":[0.15507,98.6187,0.0,0,2,43075,6892,0,0.9999603508267692,0.9963515775767027,7.929520247236355e-05,0.0,0.9994734351737723,1.0,1.0,0,9,9,0,8.999202051188435,0,0,0,40,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[1058.2633228840123,0.0,0.0,448922.794453106,437368.8761074008,3,0,0,0,0,0],"edits":[3,0,0]},
+          "A27": {"values":[0.165664,104.6469,0.0,0,3,48087,6949,1,0.9999603508267692,0.9963515775767027,7.929520247236355e-05,0.0,0.9994734351737723,1.0,1.0,0,9,9,0,8.999202051188435,0,0,0,40,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[1058.2633228840123,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.25947,203.3087,0.0,0,4,57435,14460,1,0.9809693255769334,0.9326703171731109,0.03548645580776649,0.002003635143322192,0.9809343908560003,0.9805879586061356,0.9827167458358023,0,35,26,5,27.82250902226505,0,3,0,30,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":3},"covered":{"up":2,"down":2},"severe":{"up":0,"down":2}}},
+          "A14": {"values":[0.225324,164.6287,0.0,0,2,51292,12274,0,0.9844195394838583,0.9402263958556168,0.028509727068764642,0.002302408789750398,0.9835101442056889,0.9849847325071468,0.9849164633027365,0,35,26,7,26.980547218250173,3,3,0,30,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.252682,179.0165,0.0,0,3,62046,12859,1,0.9844195394838583,0.9402263958556168,0.028509727068764642,0.002302408789750398,0.9835101442056889,0.9849847325071468,0.9849164633027365,0,35,26,7,26.980547218250173,3,3,0,30,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[319637.5087111397,0.0,0.0,0.0,0.0,0,0,9,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.27202,214.7463,0.0,0,5,62760,14650,2,0.9809693255769334,0.9326703171731109,0.03548645580776649,0.002003635143322192,0.9809343908560003,0.9805879586061356,0.9827167458358023,0,35,26,5,27.82250902226505,0,3,0,30,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":3},"covered":{"up":2,"down":2},"severe":{"up":0,"down":2}}},
+          "A25": {"values":[0.279204,203.8922,0.05388,1,3,65117,14897,1,0.9844195394838583,0.9402263958556168,0.028509727068764642,0.002302408789750398,0.9835101442056889,0.9849847325071468,0.9849164633027365,0,35,26,7,26.980547218250173,3,3,0,30,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[319637.5087111397,69762.94560449202,0.0,116992.12633795403,33316.26987190735,2,0,9,2,2,2],"edits":[2,0,0]},
+          "A23": {"values":[0.225324,165.1498,0.0,0,2,51292,12274,0,0.9844195394838583,0.9402263958556168,0.028509727068764642,0.002302408789750398,0.9835101442056889,0.9849847325071468,0.9849164633027365,0,35,26,7,26.980547218250173,3,3,0,30,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[319637.5087111397,49989.0,0.0,171792.0,116156.0,5,0,9,3,3,0],"edits":[5,0,0]},
+          "A27": {"values":[0.25806,185.2109,0.005378,1,4,64495,12907,2,0.9844195394838583,0.9402263958556168,0.028509727068764642,0.002302408789750398,0.9835101442056889,0.9849847325071468,0.9849164633027365,0,35,26,7,26.980547218250173,3,3,0,30,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[319637.5087111397,0.0,0.0,564580.0,528298.0,1,0,9,0,0,0],"edits":[1,0,0]}
+        },
+        {
+          "A12": {"values":[0.172514,97.4472,0.0,0,3,52572,6737,0,0.9988722611830086,0.991317292307433,0.002252936909577485,0.0,0.9957400920369036,0.9991014800766168,0.9989331862198996,0,10,10,0,9.99140317602634,0,0,0,29,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A14": {"values":[0.194188,119.3372,0.0,0,3,53679,8683,0,0.9999474370582044,0.995215009446563,0.00010512035815592573,0.0,0.9980995763239495,1.0,1.0,0,10,10,0,9.9996063764168,0,0,0,29,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.209004,130.326,0.0,0,4,58652,9170,1,0.9999474370582044,0.995215009446563,0.00010512035815592573,0.0,0.9980995763239495,1.0,1.0,0,10,10,0,9.9996063764168,0,0,0,29,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[774.223924608603,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.172514,103.3174,0.0,0,3,52572,6737,0,0.9988722611830086,0.991317292307433,0.002252936909577485,0.0,0.9957400920369036,0.9991014800766168,0.9989331862198996,0,10,10,0,9.99140317602634,0,0,0,29,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A25": {"values":[0.212736,133.6397,0.018548,1,4,58753,9523,1,0.9954248983628184,0.9859514118031866,0.00010512035815592573,0.00900529511913802,0.9940988785071612,0.9953889134384798,0.9945314574278822,0,10,10,0,9.9996063764168,0,0,0,29,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[774.223924608603,0.0,0.0,69458.0,66907.0,1,0,0,0,0,0],"edits":[1,1,0]},
+          "A23": {"values":[0.194188,120.0758,0.0,0,3,53679,8683,0,0.9999474370582044,0.995215009446563,0.00010512035815592573,0.0,0.9980995763239495,1.0,1.0,0,10,10,0,9.9996063764168,0,0,0,29,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[774.223924608603,0.0,0.0,237001.08992248063,233096.08992248063,2,0,0,0,0,0],"edits":[2,0,0]},
+          "A27": {"values":[0.209004,131.8737,0.0,0,4,58652,9170,1,0.9999474370582044,0.995215009446563,0.00010512035815592573,0.0,0.9980995763239495,1.0,1.0,0,10,10,0,9.9996063764168,0,0,0,29,7,7,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[774.223924608603,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.215714,151.8318,0.0,0,3,52832,11005,1,0.9943720743692591,0.9649772026313842,0.0034478275815278524,0.007798505959049694,0.9923018119545159,0.9942547497326161,0.9983343996634859,0,22,20,1,20.73696106607286,0,3,0,31,11,11,0,0],"flip":{"hits":{"up":0,"down":1},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":3},"covered":{"up":0,"down":0},"severe":{"up":1,"down":0}}},
+          "A14": {"values":[0.247508,186.2695,0.0,0,2,51359,14479,0,0.9912430870570403,0.9568487988802801,0.004188657770506746,0.013283446042361617,0.9899249758243902,0.9913130205074333,0.9926927395933264,0,22,20,0,21.011649717493686,3,3,1,31,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}}},
+          "A17": {"values":[0.275356,201.9881,0.0,0,3,62108,15114,1,0.9912430870570403,0.9568487988802801,0.004188657770506746,0.013283446042361617,0.9899249758243902,0.9913130205074333,0.9926927395933264,0,22,20,0,21.011649717493686,3,3,1,31,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[64687.80202540243,0.0,0.0,0.0,0.0,0,0,2,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.22052,165.4119,0.0,0,4,54905,11071,2,0.9944091795181236,0.9652982477441405,0.0034478275815278524,0.007724616544730461,0.9923372082682824,0.9942917039818547,0.9983755732227739,0,22,20,1,20.73696106607286,0,3,0,31,11,11,0,0],"flip":{"hits":{"up":0,"down":1},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":3},"covered":{"up":0,"down":0},"severe":{"up":1,"down":0}}},
+          "A25": {"values":[0.308878,233.6338,0.06137,1,3,65179,17852,1,0.9955059301879499,0.9661167475117663,0.004188657770506746,0.004799294573307928,0.9940156314860423,0.995624161999963,0.9972635331641164,0,22,20,0,21.011649717493686,0,3,0,31,11,11,0,0],"flip":{"hits":{"up":0,"down":1},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":3},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[64687.80202540243,0.0,0.0,77708.70180390231,74038.16406921094,2,0,2,0,0,0],"edits":[2,1,1]},
+          "A23": {"values":[0.247508,187.0648,0.0,0,2,51359,14479,0,0.9912430870570403,0.9568487988802801,0.004188657770506746,0.013283446042361617,0.9899249758243902,0.9913130205074333,0.9926927395933264,0,22,20,0,21.011649717493686,3,3,1,31,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[64687.80202540243,0.0,0.0,235020.89642900968,219689.89642900968,1,0,2,0,0,0],"edits":[1,0,0]},
+          "A27": {"values":[0.284226,208.4395,0.00887,1,4,66128,15197,2,0.9912474608072196,0.9569212594740868,0.004188657770506746,0.013274778212994973,0.9899291808006304,0.9913173865609943,0.9926974731953142,0,22,20,0,21.011649717493686,3,3,1,31,11,11,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0},"hard":{"up":0,"down":0},"covered":{"up":0,"down":0},"severe":{"up":0,"down":0}},"candidate":[64687.80202540243,0.0,0.0,0.0,0.0,0,0,2,0,0,0],"edits":[0,0,1]}
+        }
+      ]
+    },
+    "legacy": {
+      "count": 2,
+      "fields": ["usd","seconds","paid","fresh","calls","tin","tout","review","f1","iou","miss","extra","f1v1","f1m3","f1m5","empty"],
+      "opportunity_fields": ["total","matched","accepted","new","risk","count","invalid","weak","touched","half","near_full"],
+      "values": {
+        "A12": {"usd":0.279836,"seconds":99.84909999999999,"paid":0.0,"fresh":0,"calls":4,"tin":89473,"tout":10089,"review":0,"f1":0.9882090033498534,"iou":0.9384864327121802,"miss":0.021807507341123702,"extra":0.0014612140326850508,"f1v1":0.9816529921403051,"f1m3":0.9915854727928286,"f1m5":0.9915016675151231,"empty":0,"positive":2,"p50":99.84909999999999,"p95":113.35756,"sheets":2,"per_sheet":0.139918},
+        "A14": {"usd":0.318152,"seconds":104.9289,"paid":0.0,"fresh":0,"calls":4,"tin":93891,"tout":13037,"review":0,"f1":0.9949211446013053,"iou":0.9522798720338501,"miss":0.008180063569125613,"extra":0.0019580225951166884,"f1v1":0.9882423795617197,"f1m3":0.9983601479338623,"f1m5":0.9984651761591973,"empty":0,"positive":2,"p50":104.9289,"p95":112.72002,"sheets":2,"per_sheet":0.159076},
+        "A17": {"usd":0.339756,"seconds":107.2423,"paid":0.0,"fresh":0,"calls":5,"tin":101678,"tout":13640,"review":1,"f1":0.9949211446013053,"iou":0.9522798720338501,"miss":0.008180063569125613,"extra":0.0019580225951166884,"f1v1":0.9882423795617197,"f1m3":0.9983601479338623,"f1m5":0.9984651761591973,"empty":0,"rings":0,"accept":0,"cuts":0,"positive":2,"p50":107.2423,"p95":121.26034,"sheets":2,"per_sheet":0.169878},
+        "A22": {"usd":0.284592,"seconds":107.38215,"paid":0.0,"fresh":0,"calls":5,"tin":91511,"tout":10157,"review":1,"f1":0.9882090033498534,"iou":0.9384864327121802,"miss":0.021807507341123702,"extra":0.0014612140326850508,"f1v1":0.9816529921403051,"f1m3":0.9915854727928286,"f1m5":0.9915016675151231,"empty":0,"positive":2,"p50":107.38215,"p95":118.146195,"sheets":2,"per_sheet":0.142296},
+        "A25": {"usd":0.3435,"seconds":115.03905,"paid":0.025348,"fresh":1,"calls":5,"tin":101780,"tout":13994,"review":1,"f1":0.9949211446013053,"iou":0.9522798720338501,"miss":0.008180063569125613,"extra":0.0019580225951166884,"f1v1":0.9882423795617197,"f1m3":0.9983601479338623,"f1m5":0.9984651761591973,"empty":0,"rings":0,"accept":0,"cuts":0,"positive":2,"p50":115.03905,"p95":130.940295,"sheets":2,"per_sheet":0.17175},
+        "A23": {"usd":0.318152,"seconds":105.9801,"paid":0.0,"fresh":0,"calls":4,"tin":93891,"tout":13037,"review":0,"f1":0.9949211446013053,"iou":0.9522798720338501,"miss":0.008180063569125613,"extra":0.0019580225951166884,"f1v1":0.9882423795617197,"f1m3":0.9983601479338623,"f1m5":0.9984651761591973,"empty":0,"rings":5,"accept":0,"cuts":0,"positive":2,"p50":105.9801,"p95":113.70552,"sheets":2,"per_sheet":0.159076},
+        "A27": {"usd":0.345338,"seconds":111.54275000000001,"paid":0.005582,"fresh":1,"calls":6,"tin":104249,"tout":13684,"review":2,"f1":0.9949211446013053,"iou":0.9522798720338501,"miss":0.008180063569125613,"extra":0.0019580225951166884,"f1v1":0.9882423795617197,"f1m3":0.9983601479338623,"f1m5":0.9984651761591973,"empty":0,"rings":1,"accept":0,"cuts":0,"positive":2,"p50":111.54275000000001,"p95":127.95816500000001,"sheets":2,"per_sheet":0.172669}
+      },
+      "candidates": {
+        "A17": {"total":164617.54913305122,"matched":0.0,"accepted":0.0,"new":0.0,"risk":0.0,"count":0,"invalid":0,"weak":0,"touched":0,"half":0,"near_full":0,"recall":0.0,"precision":null,"f1":0.0,"accepted_share":0.0,"multiple":0.0},
+        "A25": {"total":164617.54913305122,"matched":0.0,"accepted":0.0,"new":0.0,"risk":0.0,"count":0,"invalid":0,"weak":0,"touched":0,"half":0,"near_full":0,"recall":0.0,"precision":null,"f1":0.0,"accepted_share":0.0,"multiple":0.0},
+        "A23": {"total":164617.54913305122,"matched":288.0,"accepted":0.0,"new":401857.0,"risk":374004.0,"count":5,"invalid":0,"weak":0,"touched":0,"half":0,"near_full":0,"recall":0.0017495097060838004,"precision":0.0007166728463110012,"f1":0.0010168153200907735,"accepted_share":0.0,"multiple":2.4411552845754088},
+        "A27": {"total":164617.54913305122,"matched":0.0,"accepted":0.0,"new":116909.0,"risk":110533.0,"count":1,"invalid":0,"weak":0,"touched":0,"half":0,"near_full":0,"recall":0.0,"precision":0.0,"f1":0.0,"accepted_share":0.0,"multiple":0.7101855216269133}
+      },
+      "activity": {
+        "A17": {"removed":{},"added":{},"kinds":{},"identical_to_17":2,"identical_to_14":2,"decisions":0},
+        "A25": {"removed":{},"added":{},"kinds":{},"identical_to_17":2,"identical_to_14":2,"decisions":0},
+        "A23": {"removed":{},"added":{"unselected":5},"kinds":{"parallel":5},"identical_to_17":2,"identical_to_14":2,"decisions":0},
+        "A27": {"removed":{},"added":{"keep":1},"kinds":{"tangent":1},"identical_to_17":2,"identical_to_14":2,"decisions":1}
+      },
+      "paired": {
+        "A14": {"A17":{"flips":{},"effects":{"f1":{"higher":0,"lower":0,"same":2,"n":2,"delta":0.0,"ci":null},"usd":{"higher":1,"lower":0,"same":1,"n":2,"delta":0.010802000000000006,"ci":null},"seconds":{"higher":1,"lower":1,"same":0,"n":2,"delta":2.3134000000000015,"ci":null},"f1m5":{"higher":0,"lower":0,"same":2,"n":2,"delta":0.0,"ci":null}}},"A25":{"flips":{},"effects":{"f1":{"higher":0,"lower":0,"same":2,"n":2,"delta":0.0,"ci":null},"usd":{"higher":1,"lower":0,"same":1,"n":2,"delta":0.012674000000000005,"ci":null},"seconds":{"higher":2,"lower":0,"same":0,"n":2,"delta":10.110149999999997,"ci":null},"f1m5":{"higher":0,"lower":0,"same":2,"n":2,"delta":0.0,"ci":null}}},"A27":{"flips":{},"effects":{"f1":{"higher":0,"lower":0,"same":2,"n":2,"delta":0.0,"ci":null},"usd":{"higher":1,"lower":0,"same":1,"n":2,"delta":0.013593000000000008,"ci":null},"seconds":{"higher":1,"lower":1,"same":0,"n":2,"delta":6.6138500000000064,"ci":null},"f1m5":{"higher":0,"lower":0,"same":2,"n":2,"delta":0.0,"ci":null}}}},
+        "A17": {"A25":{"flips":{},"effects":{"f1":{"higher":0,"lower":0,"same":2,"n":2,"delta":0.0,"ci":null},"usd":{"higher":1,"lower":0,"same":1,"n":2,"delta":0.0018719999999999987,"ci":null},"seconds":{"higher":2,"lower":0,"same":0,"n":2,"delta":7.796749999999996,"ci":null},"f1m5":{"higher":0,"lower":0,"same":2,"n":2,"delta":0.0,"ci":null}}},"A27":{"flips":{},"effects":{"f1":{"higher":0,"lower":0,"same":2,"n":2,"delta":0.0,"ci":null},"usd":{"higher":1,"lower":0,"same":1,"n":2,"delta":0.002791000000000002,"ci":null},"seconds":{"higher":2,"lower":0,"same":0,"n":2,"delta":4.300450000000005,"ci":null},"f1m5":{"higher":0,"lower":0,"same":2,"n":2,"delta":0.0,"ci":null}}}},
+        "A22": {"A17":{"flips":{},"effects":{"f1":{"higher":1,"lower":1,"same":0,"n":2,"delta":0.00671214125145192,"ci":null},"usd":{"higher":2,"lower":0,"same":0,"n":2,"delta":0.027581999999999995,"ci":null},"seconds":{"higher":1,"lower":1,"same":0,"n":2,"delta":-0.1398500000000027,"ci":null},"f1m5":{"higher":1,"lower":1,"same":0,"n":2,"delta":0.0069635086440741345,"ci":null}}},"A25":{"flips":{},"effects":{"f1":{"higher":1,"lower":1,"same":0,"n":2,"delta":0.00671214125145192,"ci":null},"usd":{"higher":2,"lower":0,"same":0,"n":2,"delta":0.029453999999999994,"ci":null},"seconds":{"higher":2,"lower":0,"same":0,"n":2,"delta":7.656899999999993,"ci":null},"f1m5":{"higher":1,"lower":1,"same":0,"n":2,"delta":0.0069635086440741345,"ci":null}}},"A27":{"flips":{},"effects":{"f1":{"higher":1,"lower":1,"same":0,"n":2,"delta":0.00671214125145192,"ci":null},"usd":{"higher":2,"lower":0,"same":0,"n":2,"delta":0.030372999999999997,"ci":null},"seconds":{"higher":1,"lower":1,"same":0,"n":2,"delta":4.160600000000002,"ci":null},"f1m5":{"higher":1,"lower":1,"same":0,"n":2,"delta":0.0069635086440741345,"ci":null}}}}
+      },
+      "flow": {
+        "A17": {"core_missing":21104,"core_hit":0,"core_accept":0,"core_new":0,"core_fixed":0,"no_proposal":164617.54913305122,"not_passed":0.0,"passed":0.0,"resolved":0.0,"new_miss":2.9103830456733704e-11,"cleared":0.0,"new_extra":7.275957614183426e-12,"core_recall":0.0,"core_precision":null},
+        "A25": {"core_missing":21104,"core_hit":0,"core_accept":0,"core_new":0,"core_fixed":0,"no_proposal":164617.54913305122,"not_passed":0.0,"passed":0.0,"resolved":0.0,"new_miss":2.9103830456733704e-11,"cleared":0.0,"new_extra":7.275957614183426e-12,"core_recall":0.0,"core_precision":null},
+        "A23": {"core_missing":21104,"core_hit":288,"core_accept":0,"core_new":401857,"core_fixed":0,"no_proposal":164329.54913305125,"not_passed":288.0,"passed":0.0,"resolved":0.0,"new_miss":2.9103830456733704e-11,"cleared":0.0,"new_extra":7.275957614183426e-12,"core_recall":0.013646702047005308,"core_precision":0.0007166728463110012},
+        "A27": {"core_missing":21104,"core_hit":0,"core_accept":0,"core_new":116909,"core_fixed":0,"no_proposal":164617.54913305122,"not_passed":0.0,"passed":0.0,"resolved":0.0,"new_miss":2.9103830456733704e-11,"cleared":0.0,"new_extra":7.275957614183426e-12,"core_recall":0.0,"core_precision":0.0}
+      },
+      "spread": {
+        "A25": {"n":2,"proposed":{"pooled":0.0,"macro":0.0,"higher":0,"lower":0,"same":2,"largest_fraction":null,"leave_one_out":[0.0,0.0]},"used":{"pooled":0.0,"macro":0.0,"higher":0,"lower":0,"same":2,"largest_fraction":null,"leave_one_out":[0.0,0.0]}},
+        "A23": {"n":2,"proposed":{"pooled":0.0017495097060838004,"macro":0.0017283038253372868,"higher":1,"lower":0,"same":1,"largest_fraction":1.0,"leave_one_out":[0.0,0.0034566076506745737]},"used":{"pooled":0.0,"macro":0.0,"higher":0,"lower":0,"same":2,"largest_fraction":null,"leave_one_out":[0.0,0.0]}},
+        "A27": {"n":2,"proposed":{"pooled":0.0,"macro":0.0,"higher":0,"lower":0,"same":2,"largest_fraction":null,"leave_one_out":[0.0,0.0]},"used":{"pooled":0.0,"macro":0.0,"higher":0,"lower":0,"same":2,"largest_fraction":null,"leave_one_out":[0.0,0.0]}}
+      },
+      "cases": [
+        {
+          "A12": {"values":[0.125184,84.8397,0.0,0,2,43617,3795,0,0.9948397540891846,0.9548634854976468,0.008226923966059056,0.002074543978890882,0.9874195624895514,0.9987777669516573,0.9987464190087001,0],"flip":{}},
+          "A14": {"values":[0.152948,96.2721,0.0,0,2,45604,6174,0,0.9945838493310512,0.9543987445660036,0.008804549237049836,0.002004506174771983,0.9870515963522237,0.998663609479473,0.9986251380968392,0],"flip":{}},
+          "A17": {"values":[0.152948,91.6667,0.0,0,2,45604,6174,0,0.9945838493310512,0.9543987445660036,0.008804549237049836,0.002004506174771983,0.9870515963522237,0.998663609479473,0.9986251380968392,0],"flip":{},"candidate":[81298.86529463658,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.12994,95.4221,0.0,0,3,45655,3863,1,0.9948397540891846,0.9548634854976468,0.008226923966059056,0.002074543978890882,0.9874195624895514,0.9987777669516573,0.9987464190087001,0],"flip":{}},
+          "A25": {"values":[0.152948,97.371,0.0,0,2,45604,6174,0,0.9945838493310512,0.9543987445660036,0.008804549237049836,0.002004506174771983,0.9870515963522237,0.998663609479473,0.9986251380968392,0],"flip":{},"candidate":[81298.86529463658,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A23": {"values":[0.152948,97.3963,0.0,0,2,45604,6174,0,0.9945838493310512,0.9543987445660036,0.008804549237049836,0.002004506174771983,0.9870515963522237,0.998663609479473,0.9986251380968392,0],"flip":{},"candidate":[81298.86529463658,0.0,0.0,51390.0,51390.0,1,0,0,0,0,0],"edits":[1,0,0]},
+          "A27": {"values":[0.152948,93.3034,0.0,0,2,45604,6174,0,0.9945838493310512,0.9543987445660036,0.008804549237049836,0.002004506174771983,0.9870515963522237,0.998663609479473,0.9986251380968392,0],"flip":{},"candidate":[81298.86529463658,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.154652,114.8585,0.0,0,2,45856,6294,0,0.9815782526105222,0.9221093799267136,0.03538809071618835,0.0008478840864792199,0.9758864217910588,0.984393178634,0.9842569160215462,0],"flip":{}},
+          "A14": {"values":[0.165204,113.5857,0.0,0,2,48287,6863,0,0.9952584398715595,0.9501609995016966,0.007555577901201388,0.0019115390154613935,0.9894331627712155,0.9980566863882516,0.9983052142215554,0],"flip":{}},
+          "A17": {"values":[0.186808,122.8179,0.0,0,3,56074,7466,1,0.9952584398715595,0.9501609995016966,0.007555577901201388,0.0019115390154613935,0.9894331627712155,0.9980566863882516,0.9983052142215554,0],"flip":{},"candidate":[83318.68383841464,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A22": {"values":[0.154652,119.3422,0.0,0,2,45856,6294,0,0.9815782526105222,0.9221093799267136,0.03538809071618835,0.0008478840864792199,0.9758864217910588,0.984393178634,0.9842569160215462,0],"flip":{}},
+          "A25": {"values":[0.190552,132.7071,0.025348,1,3,56176,7820,1,0.9952584398715595,0.9501609995016966,0.007555577901201388,0.0019115390154613935,0.9894331627712155,0.9980566863882516,0.9983052142215554,0],"flip":{},"candidate":[83318.68383841464,0.0,0.0,0.0,0.0,0,0,0,0,0,0],"edits":[0,0,0]},
+          "A23": {"values":[0.165204,114.5639,0.0,0,2,48287,6863,0,0.9952584398715595,0.9501609995016966,0.007555577901201388,0.0019115390154613935,0.9894331627712155,0.9980566863882516,0.9983052142215554,0],"flip":{},"candidate":[83318.68383841464,288.0,0.0,350467.0,322614.0,4,0,0,0,0,0],"edits":[4,0,0]},
+          "A27": {"values":[0.19239,129.7821,0.005582,1,4,58645,7510,2,0.9952584398715595,0.9501609995016966,0.007555577901201388,0.0019115390154613935,0.9894331627712155,0.9980566863882516,0.9983052142215554,0],"flip":{},"candidate":[83318.68383841464,0.0,0.0,116909.0,110533.0,1,0,0,0,0,0],"edits":[1,0,0]}
+        }
+      ]
+    },
+    "new": {
+      "count": 5,
+      "fields": ["usd","seconds","paid","fresh","calls","tin","tout","review","hits","boxes","links","paths","neg","neg_n"],
+      "opportunity_fields": ["total","matched","accepted","new","risk","count","invalid","weak","touched","half","near_full"],
+      "values": {
+        "A12": {"usd":0.727794,"seconds":110.3867,"paid":0.0,"fresh":0,"calls":14,"tin":232947,"tout":26190,"review":2,"hits":0,"boxes":158,"links":43,"paths":45,"neg":0,"neg_n":16,"p50":113.1315,"p95":127.49046,"sheets":5,"per_sheet":0.14555880000000002},
+        "A14": {"usd":0.78519,"seconds":98.37236,"paid":0.0,"fresh":0,"calls":11,"tin":229145,"tout":32690,"review":0,"hits":0,"boxes":158,"links":44,"paths":45,"neg":0,"neg_n":16,"p50":99.393,"p95":108.9192,"sheets":5,"per_sheet":0.157038},
+        "A17": {"usd":0.869884,"seconds":106.30636,"paid":0.0,"fresh":0,"calls":15,"tin":257322,"tout":35524,"review":4,"hits":0,"boxes":158,"links":44,"paths":45,"neg":0,"neg_n":16,"rings":1,"accept":0,"cuts":0,"p50":97.0249,"p95":124.75802,"sheets":5,"per_sheet":0.1739768},
+        "A22": {"usd":0.727762,"seconds":112.86243999999999,"paid":0.0,"fresh":0,"calls":14,"tin":231096,"tout":26557,"review":2,"hits":0,"boxes":158,"links":43,"paths":45,"neg":0,"neg_n":16,"p50":116.2956,"p95":128.83288,"sheets":5,"per_sheet":0.1455524},
+        "A25": {"usd":0.916206,"seconds":118.5559,"paid":0.131016,"fresh":4,"calls":15,"tin":266623,"tout":38296,"review":4,"hits":0,"boxes":158,"links":44,"paths":45,"neg":0,"neg_n":16,"rings":4,"accept":0,"cuts":0,"p50":112.3351,"p95":143.73250000000002,"sheets":5,"per_sheet":0.1832412},
+        "A23": {"usd":0.78519,"seconds":98.96668,"paid":0.0,"fresh":0,"calls":11,"tin":229145,"tout":32690,"review":0,"hits":0,"boxes":158,"links":44,"paths":45,"neg":0,"neg_n":16,"rings":7,"accept":0,"cuts":0,"p50":99.9144,"p95":109.54504,"sheets":5,"per_sheet":0.157038},
+        "A27": {"usd":0.869884,"seconds":107.82086,"paid":0.0,"fresh":0,"calls":15,"tin":257322,"tout":35524,"review":4,"hits":0,"boxes":158,"links":44,"paths":45,"neg":0,"neg_n":16,"rings":1,"accept":0,"cuts":0,"p50":98.9099,"p95":126.17710000000001,"sheets":5,"per_sheet":0.1739768}
+      },
+      "candidates": {
+
+      },
+      "activity": {
+        "A17": {"removed":{},"added":{"rejected":1},"kinds":{"network":1},"identical_to_17":5,"identical_to_14":5,"decisions":0},
+        "A25": {"removed":{},"added":{"review":2,"excluded":1,"invalid":1},"kinds":{"visual":4},"identical_to_17":5,"identical_to_14":5,"decisions":0},
+        "A23": {"removed":{},"added":{"unselected":7},"kinds":{"parallel":6,"projection":1},"identical_to_17":5,"identical_to_14":5,"decisions":0},
+        "A27": {"removed":{},"added":{"rejected":1},"kinds":{"network":1},"identical_to_17":5,"identical_to_14":5,"decisions":0}
+      },
+      "paired": {
+        "A14": {"A17":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":4,"lower":0,"same":1,"n":5,"delta":0.01693880000000001,"ci":[0.006740400000000013,0.02821600000000001]},"seconds":{"higher":4,"lower":1,"same":0,"n":5,"delta":7.934,"ci":[1.7568399999999997,14.111160000000002]}}},"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":4,"lower":0,"same":1,"n":5,"delta":0.026203200000000003,"ci":[0.010940000000000005,0.040658400000000004]},"seconds":{"higher":5,"lower":0,"same":0,"n":5,"delta":20.18354,"ci":[8.763139999999998,31.624959999999998]}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":4,"lower":0,"same":1,"n":5,"delta":0.01693880000000001,"ci":[0.006740400000000013,0.02821600000000001]},"seconds":{"higher":4,"lower":1,"same":0,"n":5,"delta":9.448500000000001,"ci":[3.253479999999999,15.643520000000004]}}}},
+        "A17": {"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":4,"lower":0,"same":1,"n":5,"delta":0.009264399999999996,"ci":[0.003927999999999998,0.014600799999999992]},"seconds":{"higher":5,"lower":0,"same":0,"n":5,"delta":12.24954,"ci":[5.375739999999999,19.12334]}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":0,"lower":0,"same":5,"n":5,"delta":0.0,"ci":[0.0,0.0]},"seconds":{"higher":5,"lower":0,"same":0,"n":5,"delta":1.514500000000001,"ci":[1.2708000000000055,1.7581999999999964]}}}},
+        "A22": {"A17":{"flips":{"hits":{"up":0,"down":0},"links":{"up":1,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":4,"lower":1,"same":0,"n":5,"delta":0.02842440000000001,"ci":[0.010675600000000007,0.042876800000000014]},"seconds":{"higher":3,"lower":2,"same":0,"n":5,"delta":-6.556079999999997,"ci":[-21.81306,5.436760000000004]}}},"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":1,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":4,"lower":1,"same":0,"n":5,"delta":0.03768880000000001,"ci":[0.015197200000000004,0.05597800000000001]},"seconds":{"higher":4,"lower":1,"same":0,"n":5,"delta":5.693460000000002,"ci":[-13.228759999999994,19.85244]}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":1,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":4,"lower":1,"same":0,"n":5,"delta":0.02842440000000001,"ci":[0.010675600000000007,0.042876800000000014]},"seconds":{"higher":3,"lower":2,"same":0,"n":5,"delta":-5.041579999999996,"ci":[-20.36312,6.969120000000006]}}}}
+      },
+      "cases": [
+        {
+          "A12": {"values":[0.162666,113.1315,0.0,0,4,53288,5609,1,0,37,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A14": {"values":[0.174648,109.2005,0.0,0,3,51199,7225,0,0,37,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.201244,124.9554,0.0,0,4,58982,8328,1,0,37,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A22": {"values":[0.164104,116.2956,0.0,0,4,52562,5898,1,0,37,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A25": {"values":[0.2088,129.9973,0.034152,1,4,62050,8470,1,0,37,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[1,0,0]},
+          "A23": {"values":[0.174648,109.8397,0.0,0,3,51199,7225,0,0,37,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[3,0,0]},
+          "A27": {"values":[0.201244,126.2758,0.0,0,4,58982,8328,1,0,37,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.118446,85.7028,0.0,0,2,42208,3403,0,0,25,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A14": {"values":[0.14379,85.8728,0.0,0,2,44645,5450,0,0,25,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.156844,92.5698,0.0,0,3,49467,5791,1,0,25,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A22": {"values":[0.118446,89.9818,0.0,0,2,42208,3403,0,0,25,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A25": {"values":[0.162886,103.1471,0.019096,1,3,49568,6375,1,0,25,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[1,0,0]},
+          "A23": {"values":[0.14379,86.4836,0.0,0,2,44645,5450,0,0,25,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[1,0,0]},
+          "A27": {"values":[0.156844,93.9632,0.0,0,3,49467,5791,1,0,25,5,5,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.167284,126.8123,0.0,0,3,51592,6410,1,0,34,10,10,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A14": {"values":[0.173218,107.794,0.0,0,2,49059,7510,0,0,34,10,10,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.207938,123.9685,0.0,0,3,59809,8832,1,0,34,10,10,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[1,0,0]},
+          "A22": {"values":[0.157714,120.3304,0.0,0,2,47072,6357,0,0,34,10,10,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A25": {"values":[0.223636,147.1663,0.050418,1,3,62878,9788,1,0,34,10,10,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[1,0,0]},
+          "A23": {"values":[0.173218,108.3664,0.0,0,2,49059,7510,0,0,34,10,10,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A27": {"values":[0.207938,125.7823,0.0,0,3,59809,8832,1,0,34,10,10,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[1,0,0]}
+        },
+        {
+          "A12": {"values":[0.156194,127.66,0.0,0,3,45367,6546,0,0,28,15,16,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A14": {"values":[0.151896,99.393,0.0,0,2,41763,6837,0,0,28,15,16,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.151896,97.0249,0.0,0,2,41763,6837,0,0,28,15,16,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A22": {"values":[0.156194,130.9585,0.0,0,3,45367,6546,0,0,28,15,16,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A25": {"values":[0.151896,100.1337,0.0,0,2,41763,6837,0,0,28,15,16,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A23": {"values":[0.151896,99.9144,0.0,0,2,41763,6837,0,0,28,15,16,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A27": {"values":[0.151896,98.9099,0.0,0,2,41763,6837,0,0,28,15,16,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.123204,98.6269,0.0,0,2,40492,4222,0,0,34,8,9,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":1},"neg":{"up":0,"down":0}}},
+          "A14": {"values":[0.141638,89.6015,0.0,0,2,42479,5668,0,0,34,9,9,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.151962,93.0132,0.0,0,3,47301,5736,1,0,34,9,9,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A22": {"values":[0.131304,106.7459,0.0,0,3,43887,4353,1,0,34,8,9,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":1},"neg":{"up":0,"down":0}}},
+          "A25": {"values":[0.168988,112.3351,0.02735,1,3,50364,6826,1,0,34,9,9,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[1,0,0]},
+          "A23": {"values":[0.141638,90.2293,0.0,0,2,42479,5668,0,0,34,9,9,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[3,0,0]},
+          "A27": {"values":[0.151962,94.1731,0.0,0,3,47301,5736,1,0,34,9,9,0,4],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]}
+        }
+      ]
+    },
+    "fresh": {
+      "count": 3,
+      "fields": ["usd","seconds","paid","fresh","calls","tin","tout","review","hits","boxes","links","paths","neg","neg_n"],
+      "opportunity_fields": ["total","matched","accepted","new","risk","count","invalid","weak","touched","half","near_full"],
+      "values": {
+        "A12": {"usd":0.615288,"seconds":142.03766666666667,"paid":0.0,"fresh":0,"calls":9,"tin":166604,"tout":28208,"review":3,"hits":0,"boxes":108,"links":27,"paths":29,"neg":0,"neg_n":0,"p50":139.625,"p95":169.0343,"sheets":3,"per_sheet":0.20509599999999997},
+        "A14": {"usd":0.620534,"seconds":149.52803333333333,"paid":0.0,"fresh":0,"calls":6,"tin":150952,"tout":31863,"review":0,"hits":0,"boxes":108,"links":27,"paths":29,"neg":0,"neg_n":0,"p50":149.002,"p95":161.77012,"sheets":3,"per_sheet":0.20684466666666668},
+        "A17": {"usd":0.645138,"seconds":155.40963333333335,"paid":0.024604,"fresh":2,"calls":8,"tin":160744,"tout":32365,"review":2,"hits":0,"boxes":108,"links":27,"paths":29,"neg":0,"neg_n":0,"rings":0,"accept":0,"cuts":0,"p50":159.4442,"p95":168.76577,"sheets":3,"per_sheet":0.215046},
+        "A22": {"usd":0.61002,"seconds":146.84290000000001,"paid":0.0,"fresh":0,"calls":8,"tin":163450,"tout":28312,"review":2,"hits":0,"boxes":108,"links":27,"paths":29,"neg":0,"neg_n":0,"p50":147.93,"p95":167.73531,"sheets":3,"per_sheet":0.20334},
+        "A25": {"usd":0.68085,"seconds":166.39923333333334,"paid":0.060316,"fresh":3,"calls":9,"tin":168835,"tout":34318,"review":3,"hits":0,"boxes":108,"links":27,"paths":29,"neg":0,"neg_n":0,"rings":0,"accept":0,"cuts":0,"p50":175.1365,"p95":175.21462,"sheets":3,"per_sheet":0.22694999999999999},
+        "A23": {"usd":0.620534,"seconds":150.15706666666668,"paid":0.0,"fresh":0,"calls":6,"tin":150952,"tout":31863,"review":0,"hits":0,"boxes":108,"links":27,"paths":29,"neg":0,"neg_n":0,"rings":0,"accept":0,"cuts":0,"p50":149.5242,"p95":162.53603999999999,"sheets":3,"per_sheet":0.20684466666666668},
+        "A27": {"usd":0.65872,"seconds":158.993,"paid":0.013582,"fresh":1,"calls":9,"tin":166745,"tout":32523,"review":3,"hits":0,"boxes":108,"links":27,"paths":29,"neg":0,"neg_n":0,"rings":0,"accept":0,"cuts":0,"p50":160.9744,"p95":170.04379,"sheets":3,"per_sheet":0.21957333333333331}
+      },
+      "candidates": {
+
+      },
+      "activity": {
+        "A17": {"removed":{},"added":{},"kinds":{},"identical_to_17":3,"identical_to_14":3,"decisions":0},
+        "A25": {"removed":{},"added":{},"kinds":{},"identical_to_17":3,"identical_to_14":3,"decisions":0},
+        "A23": {"removed":{},"added":{},"kinds":{},"identical_to_17":3,"identical_to_14":3,"decisions":0},
+        "A27": {"removed":{"keep":4},"added":{},"kinds":{"closed_ink":4},"identical_to_17":3,"identical_to_14":3,"decisions":1}
+      },
+      "paired": {
+        "A14": {"A17":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":2,"lower":0,"same":1,"n":3,"delta":0.008201333333333338,"ci":null},"seconds":{"higher":3,"lower":0,"same":0,"n":3,"delta":5.8816000000000015,"ci":null}}},"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":3,"lower":0,"same":0,"n":3,"delta":0.020105333333333336,"ci":null},"seconds":{"higher":3,"lower":0,"same":0,"n":3,"delta":16.871199999999998,"ci":null}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":3,"lower":0,"same":0,"n":3,"delta":0.012728666666666666,"ci":null},"seconds":{"higher":3,"lower":0,"same":0,"n":3,"delta":9.464966666666669,"ci":null}}}},
+        "A17": {"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":3,"lower":0,"same":0,"n":3,"delta":0.011903999999999998,"ci":null},"seconds":{"higher":3,"lower":0,"same":0,"n":3,"delta":10.989599999999996,"ci":null}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":1,"lower":0,"same":2,"n":3,"delta":0.004527333333333328,"ci":null},"seconds":{"higher":3,"lower":0,"same":0,"n":3,"delta":3.583366666666668,"ci":null}}}},
+        "A22": {"A17":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":3,"lower":0,"same":0,"n":3,"delta":0.011706000000000003,"ci":null},"seconds":{"higher":2,"lower":1,"same":0,"n":3,"delta":8.566733333333332,"ci":null}}},"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":3,"lower":0,"same":0,"n":3,"delta":0.023610000000000003,"ci":null},"seconds":{"higher":3,"lower":0,"same":0,"n":3,"delta":19.556333333333328,"ci":null}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":3,"lower":0,"same":0,"n":3,"delta":0.016233333333333332,"ci":null},"seconds":{"higher":2,"lower":1,"same":0,"n":3,"delta":12.1501,"ci":null}}}}
+      },
+      "cases": [
+        {
+          "A12": {"values":[0.173724,114.186,0.0,0,3,50732,7226,1,0,34,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A14": {"values":[0.189734,136.3933,0.0,0,2,48202,9333,0,0,34,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.189734,136.9832,0.0,0,2,48202,9333,0,0,34,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A22": {"values":[0.177876,122.6628,0.0,0,3,52098,7368,1,0,34,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A25": {"values":[0.20457,148.8379,0.014836,1,3,53125,9832,1,0,34,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A23": {"values":[0.189734,136.9652,0.0,0,2,48202,9333,0,0,34,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A27": {"values":[0.203316,144.9531,0.013582,1,3,54203,9491,1,0,34,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.21381,139.625,0.0,0,3,62125,8956,1,0,45,7,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A14": {"values":[0.222458,163.1888,0.0,0,2,51539,11938,0,0,45,7,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.232964,169.8015,0.010506,1,3,56512,11994,1,0,45,7,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A22": {"values":[0.21381,147.93,0.0,0,3,62125,8956,1,0,45,7,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A25": {"values":[0.237926,175.2233,0.015468,1,3,56613,12470,1,0,45,7,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A23": {"values":[0.222458,163.9818,0.0,0,2,51539,11938,0,0,45,7,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A27": {"values":[0.232964,171.0515,0.0,0,3,56512,11994,1,0,45,7,9,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]}
+        },
+        {
+          "A12": {"values":[0.227754,172.302,0.0,0,3,53747,12026,1,0,29,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A14": {"values":[0.208342,149.002,0.0,0,2,51211,10592,0,0,29,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.22244,159.4442,0.014098,1,3,56030,11038,1,0,29,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A22": {"values":[0.218334,169.9359,0.0,0,2,49227,11988,0,0,29,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A25": {"values":[0.238354,175.1365,0.030012,1,3,59097,12016,1,0,29,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A23": {"values":[0.208342,149.5242,0.0,0,2,51211,10592,0,0,29,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A27": {"values":[0.22244,160.9744,0.0,0,3,56030,11038,1,0,29,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]}
+        }
+      ]
+    },
+    "unseen": {
+      "count": 3,
+      "fields": ["usd","seconds","paid","fresh","calls","tin","tout","review","hits","boxes","links","paths","neg","neg_n"],
+      "opportunity_fields": ["total","matched","accepted","new","risk","count","invalid","weak","touched","half","near_full"],
+      "values": {
+        "A14": {"usd":0.510474,"seconds":126.08966666666666,"paid":0.510474,"fresh":6,"calls":6,"tin":141502,"tout":22747,"review":0,"hits":2,"boxes":113,"links":30,"paths":30,"neg":0,"neg_n":0,"p50":129.173,"p95":134.9348,"sheets":3,"per_sheet":0.170158},
+        "A17": {"usd":0.551488,"seconds":136.1968,"paid":0.041014,"fresh":3,"calls":9,"tin":156119,"tout":23925,"review":3,"hits":2,"boxes":113,"links":30,"paths":30,"neg":0,"neg_n":0,"rings":0,"accept":0,"cuts":0,"p50":141.9858,"p95":146.10375,"sheets":3,"per_sheet":0.18382933333333332},
+        "A25": {"usd":0.570386,"seconds":140.4492,"paid":0.059912,"fresh":3,"calls":9,"tin":162358,"tout":24567,"review":3,"hits":2,"boxes":113,"links":30,"paths":30,"neg":0,"neg_n":0,"rings":1,"accept":0,"cuts":0,"p50":142.3035,"p95":142.88454,"sheets":3,"per_sheet":0.19012866666666664},
+        "A23": {"usd":0.510474,"seconds":127.14106666666666,"paid":0.0,"fresh":0,"calls":6,"tin":141502,"tout":22747,"review":0,"hits":2,"boxes":113,"links":30,"paths":30,"neg":0,"neg_n":0,"rings":2,"accept":0,"cuts":0,"p50":130.5026,"p95":135.70729999999998,"sheets":3,"per_sheet":0.170158},
+        "A27": {"usd":0.551488,"seconds":137.4926,"paid":0.0,"fresh":0,"calls":9,"tin":156119,"tout":23925,"review":3,"hits":2,"boxes":113,"links":30,"paths":30,"neg":0,"neg_n":0,"rings":0,"accept":0,"cuts":0,"p50":143.1706,"p95":147.42103,"sheets":3,"per_sheet":0.18382933333333332}
+      },
+      "candidates": {
+
+      },
+      "activity": {
+        "A17": {"removed":{},"added":{},"kinds":{},"identical_to_17":3,"identical_to_14":3,"decisions":0},
+        "A25": {"removed":{},"added":{"painted":1},"kinds":{"visual":1},"identical_to_17":3,"identical_to_14":3,"decisions":0},
+        "A23": {"removed":{},"added":{"unselected":2},"kinds":{"parallel":2},"identical_to_17":3,"identical_to_14":3,"decisions":0},
+        "A27": {"removed":{},"added":{},"kinds":{},"identical_to_17":3,"identical_to_14":3,"decisions":0}
+      },
+      "paired": {
+        "A14": {"A17":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":3,"lower":0,"same":0,"n":3,"delta":0.013671333333333332,"ci":null},"seconds":{"higher":3,"lower":0,"same":0,"n":3,"delta":10.107133333333337,"ci":null}}},"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":3,"lower":0,"same":0,"n":3,"delta":0.019970666666666664,"ci":null},"seconds":{"higher":3,"lower":0,"same":0,"n":3,"delta":14.359533333333337,"ci":null}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":3,"lower":0,"same":0,"n":3,"delta":0.013671333333333332,"ci":null},"seconds":{"higher":3,"lower":0,"same":0,"n":3,"delta":11.402933333333342,"ci":null}}}},
+        "A17": {"A25":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":3,"lower":0,"same":0,"n":3,"delta":0.006299333333333333,"ci":null},"seconds":{"higher":2,"lower":1,"same":0,"n":3,"delta":4.252399999999999,"ci":null}}},"A27":{"flips":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"effects":{"usd":{"higher":0,"lower":0,"same":3,"n":3,"delta":0.0,"ci":null},"seconds":{"higher":3,"lower":0,"same":0,"n":3,"delta":1.2958000000000045,"ci":null}}}}
+      },
+      "cases": [
+        {
+          "A14": {"values":[0.177736,129.173,0.177736,2,2,51228,7528,0,1,37,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.1978,146.5613,0.020064,1,3,56050,8570,1,1,37,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A25": {"values":[0.198788,142.3035,0.021052,1,3,59119,8055,1,1,37,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A23": {"values":[0.177736,130.5026,0.0,0,2,51228,7528,0,1,37,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A27": {"values":[0.1978,147.8933,0.0,0,3,56050,8570,1,1,37,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]}
+        },
+        {
+          "A14": {"values":[0.154382,113.521,0.154382,2,2,42941,6850,0,1,31,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.164812,120.0433,0.01043,1,3,47761,6929,1,1,31,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A25": {"values":[0.18252,136.095,0.028138,1,3,50830,8086,1,1,31,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[1,0,0]},
+          "A23": {"values":[0.154382,114.635,0.0,0,2,42941,6850,0,1,31,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A27": {"values":[0.164812,121.4139,0.0,0,3,47761,6929,1,1,31,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]}
+        },
+        {
+          "A14": {"values":[0.178356,135.575,0.178356,2,2,47333,8369,0,0,45,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}}},
+          "A17": {"values":[0.188876,141.9858,0.01052,1,3,52308,8426,1,0,45,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A25": {"values":[0.189078,142.9491,0.010722,1,3,52409,8426,1,0,45,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]},
+          "A23": {"values":[0.178356,136.2856,0.0,0,2,47333,8369,0,0,45,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[2,0,0]},
+          "A27": {"values":[0.188876,143.1706,0.0,0,3,52308,8426,1,0,45,10,10,0,0],"flip":{"hits":{"up":0,"down":0},"links":{"up":0,"down":0},"neg":{"up":0,"down":0}},"edits":[0,0,0]}
+        }
+      ]
+    }
+  }
+}

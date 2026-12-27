@@ -222,3 +222,95 @@ def test_arbiter_abstention_and_budget_never_autorun_a_safe_looking_cap():
     agent.source = image
     agent.gateway.call = lambda *a: (_ for _ in ()).throw(AssertionError("no option to review"))
     assert complete(agent, mask, inv, [])[1:] == ([], [])
+
+
+def test_rotating_the_sheet_preserves_the_join_even_with_a_wraparound_cap():
+    image, mask, inv = sample()
+    source = np.asarray(image)
+    vertices = np.array([[210, 268], [68, 268], [68, 180], [210, 180]], int)
+    for _ in range(4):
+        # The crossing end is last->first and may be vertical, horizontal or reversed.
+        inv["roads"] = [dict(polygon=vertices.tolist(), fixed_edges=[3])]
+        agent = SimpleNamespace(
+            source=Image.fromarray(source), guard="tangents", check=lambda: None
+        )
+        out, proposals, edits = complete(agent, mask, inv, [])
+        assert len(proposals) == 1 and len(edits) == 1
+        assert edits[0]["outcome"] == "applied"
+        assert cv2.countNonZero(out & ~mask) == 229 * 89
+        assert np.all((out & mask) == mask)
+        vertices = np.column_stack([vertices[:, 1], mask.shape[1] - 1 - vertices[:, 0]])
+        source = np.rot90(source).copy()
+        mask = np.rot90(mask).copy()
+
+
+def test_extension_clipped_by_page_does_not_gain_an_invented_second_mouth():
+    image, mask, inv = sample(through=False)
+    agent = SimpleNamespace(source=image, guard="tangents", check=lambda: None)
+    out, p, edits = complete(agent, mask, inv, [])
+    assert len(p) == 1 and not p[0]["through"] and not p[0]["auto"] and not edits and out is mask
+    assert all(0 <= x < image.width and 0 <= y < image.height for x, y in p[0]["polygon"])
+
+
+def test_duplicate_vote_cannot_commit_a_change():
+    image, mask, inv = sample()
+
+    def answer(*_):
+        vote = dict(target=1, verdict="street", fact="A street.")
+        return dict(name="decide_polygons", arguments=dict(votes=[vote, vote]))
+
+    agent = _agent(image, answer)
+    agent.guard = "arbiter"
+    out, p, e = complete(agent, mask, inv, [])
+    assert out is mask and not e
+    assert len(p) == 1 and p[0]["verdict"] == "invalid"
+
+
+def test_visual_abstains_on_unusable_or_over_budget_response_without_retry():
+    from streetops.provider import UnusableToolOutput
+    from streetops.store import Limit
+
+    image, mask, inv = sample()
+    inv["unresolved"] = [dict(box=[204, 155, 459, 287], evidence="uncertain")]
+    original = mask.copy()
+
+    for response, reason in (
+        (Limit("full"), "budget"),
+        (UnusableToolOutput("truncated"), "invalid"),
+        (dict(name="propose_footprints", arguments={"edits": None}), None),
+        (dict(name="wrong", arguments={"edits": []}), None),
+    ):
+        calls, events = [], []
+
+        def answer(step, *args, response=response, calls=calls):
+            calls.append(step)
+            if isinstance(response, Exception):
+                raise response
+            return response
+
+        agent = _agent(image, answer)
+        agent.log = lambda key, data, events=events: events.append((key, data))
+        out, proposals, edits = complete(agent, mask, inv, [])
+        assert calls == ["discover.0"]
+        assert np.array_equal(out, original) and not proposals and not edits
+        if reason:
+            assert ("footprint_skip", {"reason": reason}) in events
+        else:
+            assert ("tool_rejected", {"step": "discover.0", "category": "footprint"}) in events
+
+
+def test_cancellation_stops_visual_generation_before_sending_any_images():
+    import pytest
+
+    image, mask, inv = sample()
+    inv["unresolved"] = [dict(box=[204, 155, 459, 287], evidence="uncertain")]
+
+    def cancel():
+        raise InterruptedError("cancelled")
+
+    for guard in ("footprints", "arbiter"):
+        agent = _agent(image, lambda *args: pytest.fail("no request after cancellation"))
+        agent.guard = guard
+        agent.check = cancel
+        with pytest.raises(InterruptedError, match="cancelled"):
+            complete(agent, mask, inv, [])
