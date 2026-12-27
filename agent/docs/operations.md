@@ -92,7 +92,7 @@ export STREETOPS_MEMORY=atlas STREETOPS_TRIM_OVERLAP=1 STREETOPS_GUARD=focused
 
 ### 启用局部重构
 
-A28 的队列和故障处理随服务生效。启用 A29.3 的新图处理时，保持原账本、凭据和在线开关不动，在**提交端**设定以下变量并重启。提交端和 worker 需安装同一版本。只有普通 Initial 且基础切片不超过 12 张时才走这条路线，离线演示和 MAX 不会走这里。
+A28 的队列和故障处理随服务生效。启用 A29.4 的新图处理时，保持原账本、凭据和在线开关不动，在**提交端**设定以下变量并重启。提交端和 worker 需安装同一版本。只有普通 Initial 且基础切片不超过 12 张时才走这条路线，离线演示和 MAX 不会走这里。
 
 ```sh
 export STREETOPS_STREET_POLICY=evidence STREETOPS_MEMORY=evidence
@@ -101,6 +101,7 @@ export STREETOPS_TRANSPORT=websocket STREETOPS_GUARD=reconstruct
 ```
 
 - 在任务详情确认 `guard=reconstruct`，再看 `frontage`、`review_detail`、`discovery` 和 `boundary_checked`。没有触发原尺寸复核时可以没有 `review_detail`。遇到 `shorter_span`，放大核对墙两端有没有多涂或断路。
+- A29.4 增加 `wall_spans`。在已完成复核的首稿上，按边查找局部连续的实体墙线。出现 `applied` 时，用提醒定位修边两端，核对真实墙面、通路宽度和是否有漏掉的门口。若只看到虚线、文字或电车轨道，请用画笔恢复并保存修订。`protected` 表示候选触及其他道路或已锁定的范围。`area`、`pinch` 等标记表示本段没有写入。已有降级标记时不会执行此项复查。
 - 遇到 `unconfirmed_end` 或语义复核不确定，先定位该提醒。首稿上橙色虚线只表示建议。按住空格核对原图，必要时用画笔修订。确认提醒不会自动把建议并入结果。新修订重新签收。
 - 遇到 `degraded`，先看跳过的步骤和原因。仅限已有有效输入的可选环节。检查受影响的路段、建筑和出口，明确确认所有提醒后才可签收。生成计费未确定时禁止跳过核对。
 - 关闭新几何只需把提交端改回 `STREETOPS_GUARD=arbiter` 并重启。选择 `off` 可关闭这组复核。新提交才应用新配置，不会改动既有任务、已付费记录或数据库版本。复现旧代码的试验应在独立离线工作区运行。

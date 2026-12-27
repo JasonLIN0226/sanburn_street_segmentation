@@ -297,3 +297,13 @@ def test_generated_shoulders_preserve_clearance_after_local_reconstruction():
     assert rows["neck_held"] == rows["neck_total"] == 8
     assert rows.get("shoulder_ok", 0) + rows["shoulder_recovered"] == rows["shoulder_total"]
     assert "neck_recovered" not in rows
+
+
+def test_only_continuous_printed_wall_spans_are_fitted():
+    from scripts.check_topology import span_stress
+
+    rows = span_stress(8)["by_scenario"]
+    assert rows["solid"]["fitted"] == rows["solid"]["trials"] == 8
+    assert not rows["solid"].get("outside")
+    for pattern in ("ink", "wash", "dash", "crossing"):
+        assert rows[pattern]["held"] == rows[pattern]["trials"] == 8

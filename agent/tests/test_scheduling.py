@@ -531,3 +531,55 @@ def test_wall_review_keeps_exact_vote_and_creates_a_signed_checkpoint(
     with pytest.raises(Conflict, match="acknowledgement"):
         artifacts.decide(db, job, "operator", approval_all.model_copy(update={"acknowledged": ids}))
     assert artifacts.decide(db, job, "operator", approval_all) == "approved"
+
+
+def test_retry_wave_uses_one_probe_even_when_that_probe_exits(live):
+    """Competing clients share the longest cooldown and a single recovery lease."""
+    from time import time
+
+    db = Store(replace(live.settings, live_slots=4))
+    for i in range(16):
+        make(db, i)
+
+    def claims(pool):
+        return [r for r in pool.map(lambda _: db.claim(), range(12)) if r]
+
+    first = time()
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        running = claims(pool)
+        assert len(running) == 4
+        pending = [
+            (item, db.reserve(item["id"], item["lease"], "read", "original", USD // 10))
+            for item in running
+        ]
+
+        def rate_limit(pair, seconds):
+            item, ref = pair
+            assert db.settle(ref, "refused", 0, cooldown=seconds)
+            db.fail(
+                item["id"],
+                item["lease"],
+                "rate limit",
+                temporary=scheduling.Temporary("rate_limit"),
+            )
+
+        list(pool.map(rate_limit, pending, [90, 120, 60, 45]))
+        with db.connection() as con:
+            gate = con.execute("SELECT until,failures FROM provider_gate").fetchone()
+            assert gate["until"] >= first + 120 and gate["failures"] == 1
+        assert db.ledger()["pending"] == db.ledger()["spent"] == 0
+        assert claims(pool) == []
+        advance(db)
+        (probe,) = claims(pool)
+        assert summary(db)["scheduler"]["circuit"] == "probing"
+        expire(db, probe["id"])
+        (replacement,) = claims(pool)
+        assert probe["lease"] != replacement["lease"]
+        with pytest.raises(LostLease):
+            db.reserve(probe["id"], probe["lease"], "read", "original", USD // 10)
+        ref = db.reserve(replacement["id"], replacement["lease"], "read", "original", USD // 10)
+        assert claims(pool) == []
+        assert db.settle(ref, "done", USD // 100, {}, {"valid": True})
+        assert len(claims(pool)) == 3
+        assert summary(db)["scheduler"]["circuit"] == "closed"
+        assert db.ledger()["spent"] == USD // 100
