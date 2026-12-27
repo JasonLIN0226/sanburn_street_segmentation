@@ -52,6 +52,10 @@ class Unconfirmed(Exception):
     """A request may already have reached the model. Do not retry it."""
 
 
+class Throttled(Exception):
+    """Explicit pre-generation rate limit. No response event has started."""
+
+
 class Refused(Exception):
     """A response.create was rejected before generation."""
 
@@ -78,6 +82,11 @@ def receive(ws, timeout=480):
                     404,
                 ):
                     raise MissingParent
+                if event["status"] == 429:
+                    from .scheduling import RATE_CODES
+
+                    if (error.get("code") or error.get("type")) in RATE_CODES:
+                        raise Throttled
                 raise Refused
             raise Unconfirmed
         if kind in ("response.completed", "response.failed", "response.incomplete"):

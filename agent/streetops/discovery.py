@@ -16,9 +16,8 @@ from .contracts import Model, Point, function_tool
 from .focus import STEP, _inputs, _intrusions, _paint, _unexplained
 from .frontage import fit_enclosure
 from .masks import fingerprint
-from .provider import UnusableToolOutput
+from .provider import OPTIONAL_FAILURES, skipped
 from .stencil import PolygonEdit, _window, apply, cells
-from .store import Limit
 
 
 @dataclass
@@ -421,8 +420,8 @@ def _request(agent, fields, items):
         response = agent.gateway.call(
             step, guide, list(_inputs(agent.source, fields[0], items, network=True)), args, 3584
         )
-    except (Limit, UnusableToolOutput) as exc:
-        agent.log("footprint_skip", dict(reason="budget" if isinstance(exc, Limit) else "invalid"))
+    except OPTIONAL_FAILURES as exc:
+        agent.log("footprint_skip", dict(reason=skipped(agent, step, exc)))
         return []
     agent.log("proposal", dict(step=step, tool=name))
     try:

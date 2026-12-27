@@ -31,7 +31,7 @@ def expire(store, job):
 
 
 def test_atomic_project_budget(tmp_path):
-    s = Store(Settings(tmp_path, live=True, budget=dollars("1.5")))
+    s = Store(Settings(tmp_path, live=True, live_slots=8, budget=dollars("1.5")))
     keys = [make(s, i) for i in range(8)]
 
     def try_spend(job):

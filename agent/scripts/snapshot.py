@@ -22,8 +22,18 @@ SIDECAR = "snapshot.json"
 
 
 def index_files(con):
-    if con.execute("pragma user_version").fetchone()[0] != 1:
+    version = con.execute("pragma user_version").fetchone()[0]
+    if version not in (1, 2):
         raise ValueError("Unexpected schema")
+    if version == 2:
+        tables = {v[0] for v in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if (
+            not {"turns", "delays", "provider_gate"} <= tables
+            or not con.execute(
+                "SELECT 1 FROM provider_gate WHERE id=1 AND failures>=0 AND until>=0"
+            ).fetchone()
+        ):
+            raise ValueError("Incomplete scheduling state")
     if (
         con.execute("pragma integrity_check").fetchall() != [("ok",)]
         or con.execute("pragma foreign_key_check").fetchone()

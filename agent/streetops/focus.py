@@ -11,11 +11,10 @@ from pydantic import Field
 from .config import NETWORK_GUARDS
 from .contracts import Exclusion, Model, function_tool
 from .masks import fingerprint
-from .provider import UnusableToolOutput, pixels, text
+from .provider import OPTIONAL_FAILURES, pixels, skipped, text
 from .render import _simple_change, alert
 from .self_review import _severs
 from .sketch import ATLAS_DESCRIPTION, Course, InferredStart, Sketch
-from .store import Limit
 
 STEP = 4
 # A street word at the start of a note can earn a look even when the survey
@@ -297,9 +296,10 @@ def focus(agent, plan, survey, validate, guide):
                 tools,
                 3584,
             )
-        except (UnusableToolOutput, Limit) as exc:
+        except OPTIONAL_FAILURES as exc:
+            reason = skipped(agent, step, exc)
             for d in decisions:
-                d["outcome"] = "budget" if isinstance(exc, Limit) else "invalid"
+                d["outcome"] = reason
         else:
             agent.log("proposal", dict(step=step, tool=tool))
             try:

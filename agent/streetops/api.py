@@ -19,7 +19,7 @@ from . import artifacts
 from .config import MAX_INVENTORY, MAX_UPLOAD, ROOT, USD, Settings, dollars, workflow_version
 from .contracts import Correction, Decision
 from .metrics import prometheus, public_job, summary
-from .store import Conflict, Store
+from .store import Conflict, QueueFull, Store
 from .worker import worker
 
 ASSETS = ROOT / "web"
@@ -129,6 +129,12 @@ def create_app(settings: Settings | None = None, *, embedded=True, seed=False):
     @app.exception_handler(ValueError)
     async def value(request, exc):
         return error(str(exc)[:200] if type(exc) is ValueError else "Invalid data or shape", 422)
+
+    @app.exception_handler(QueueFull)
+    async def overloaded(request, exc):
+        response = error(str(exc), 503)
+        response.headers["Retry-After"] = "30"
+        return response
 
     @app.exception_handler(Conflict)
     async def conflict(request, exc):

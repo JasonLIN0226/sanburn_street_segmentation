@@ -8,6 +8,7 @@ import time
 import uuid
 from contextlib import contextmanager
 
+from . import scheduling
 from .config import LEAN_MODES, MAX_CALLS, Settings
 from .masks import fingerprint, json_bytes
 
@@ -26,6 +27,10 @@ class LostLease(Conflict):
     pass
 
 
+class QueueFull(Conflict):
+    """Retry the same idempotent request once a lane has capacity."""
+
+
 class Limit(Conflict):
     pass
 
@@ -34,7 +39,8 @@ def encode(data):
     return json_bytes(data).decode()
 
 
-DDL = """
+DDL = (
+    """
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS jobs(
  id TEXT PRIMARY KEY, name TEXT NOT NULL, mode TEXT NOT NULL, state TEXT NOT NULL,
@@ -64,8 +70,10 @@ CREATE TABLE IF NOT EXISTS revisions(
 CREATE TABLE IF NOT EXISTS decisions(
  job TEXT PRIMARY KEY REFERENCES jobs(id),rev INTEGER NOT NULL, actor TEXT NOT NULL,
  at REAL NOT NULL, decision TEXT NOT NULL);
-PRAGMA user_version=1;
 """
+    + scheduling.SCHEMA
+    + "\nPRAGMA user_version=2;"
+)
 
 
 class Store:
@@ -77,10 +85,10 @@ class Store:
         self.cases = self.root / "cases"
         self.cases.mkdir(exist_ok=True, mode=0o700)
         with self.connection() as con:
-            if con.execute("PRAGMA user_version").fetchone()[0] not in (0, 1):
+            if con.execute("PRAGMA user_version").fetchone()[0] not in (0, 1, 2):
                 raise RuntimeError("Unsupported database version")
             con.execute("PRAGMA journal_mode=WAL")
-            con.executescript(DDL)
+            con.executescript("BEGIN IMMEDIATE;\n" + DDL)
             con.execute("INSERT OR IGNORE INTO settings VALUES ('budget',?)", (settings.budget,))
             con.execute(
                 "UPDATE settings SET value=min(value,?) WHERE key='budget'", (settings.budget,)
@@ -121,6 +129,15 @@ class Store:
         with self.connection() as con:
             return self._job(con, job)
 
+    def _admit(self, con, mode):
+        total = con.execute(
+            """SELECT count(*) FROM jobs WHERE state IN ('queued','running')
+               AND (mode='replay')=?""",
+            (mode == "replay",),
+        ).fetchone()[0]
+        if total >= self.settings.lane_limit:
+            raise QueueFull("Task queue full. Retry later with the same idempotency key.")
+
     def submit(self, job, name, mode, actor, sha, size, config, cap, idem):
         if not idem or len(idem) > 128:
             raise ValueError("Invalid idempotency key")
@@ -133,6 +150,7 @@ class Store:
                 if sig != known["request_hash"]:
                     raise Conflict("Idempotency key reused with different input")
                 return known["id"]
+            self._admit(con, mode)
             now = time.time()
             con.execute(
                 """INSERT INTO jobs(id,name,mode,state,stage,created,updated,actor,source,
@@ -150,8 +168,8 @@ class Store:
         return job
 
     def claim(self, only=None):
-        now = time.time()
         with self.connection(True) as con:
+            now = time.time()
             for row in con.execute(
                 "SELECT id,attempt FROM jobs WHERE state='running' AND lease_until<=?", (now,)
             ).fetchall():
@@ -172,18 +190,10 @@ class Store:
                     (state, now, message, job),
                 )
                 self._event(con, job, "system", "lease_expired", {"next": state})
-            args = []
-            query = "SELECT id FROM jobs WHERE state='queued'"
-            if not self.settings.live:
-                query += " AND mode='replay'"
-            if only:
-                query += " AND id=?"
-                args.append(only)
-            row = con.execute(query + " ORDER BY created,id LIMIT 1", args).fetchone()
-            if not row:
-                return None
-            job = row["id"]
             token = uuid.uuid4().hex
+            job = scheduling.select(con, self.settings, only, token, now)
+            if job is None:
+                return None
             con.execute(
                 """UPDATE jobs SET state='running',lease=?,lease_until=?,attempt=attempt+1,
                          started=COALESCE(started,?),updated=?,error=NULL WHERE id=?""",
@@ -207,13 +217,29 @@ class Store:
         with self.connection() as con:
             self._owned(con, job, token)
 
+    def check_provider(self, job, token):
+        with self.connection() as con:
+            self._owned(con, job, token)
+            scheduling.check_gate(con, token, time.time())
+
+    def pause_provider(self, job, token, seconds=0):
+        """Called on a failed token count, before any billable generation."""
+        with self.connection(True) as con:
+            self._owned(con, job, token)
+            until = scheduling.trip(con, time.time(), seconds)
+            self._event(con, job, "worker", "provider_paused", {"until": until})
+
     def heartbeat(self, job, token):
         with self.connection(True) as con:
             self._owned(con, job, token)
-            con.execute(
-                "UPDATE jobs SET lease_until=? WHERE id=?",
-                (time.time() + self.settings.lease_seconds, job),
-            )
+            # A wedged process can still have a healthy heartbeat thread.
+            started = con.execute(
+                "SELECT at FROM events WHERE job=? AND kind='claimed' ORDER BY seq DESC LIMIT 1",
+                (job,),
+            ).fetchone()[0]
+            deadline = started + self.settings.attempt_seconds
+            until = min(deadline, time.time() + self.settings.lease_seconds)
+            con.execute("UPDATE jobs SET lease_until=? WHERE id=?", (until, job))
 
     def trace(self, job, token, kind, data=None, stage=None):
         with self.connection(True) as con:
@@ -225,12 +251,24 @@ class Store:
                 )
             self._event(con, job, "worker", kind, data)
 
-    def fail(self, job, token, reason):
+    def fail(self, job, token, reason, *, temporary=None):
         with self.connection(True) as con:
-            self._owned(con, job, token)
+            item = self._owned(con, job, token)
             uncertain = con.execute(
                 "SELECT 1 FROM calls WHERE job=? AND state IN ('pending','unknown')", (job,)
             ).fetchone()
+            if temporary and not uncertain and item["mode"] != "replay":
+                now = time.time()
+                details = scheduling.defer(con, item, temporary.reason, now)
+                if details:
+                    con.execute(
+                        """UPDATE jobs SET state='queued',stage='backoff',lease=NULL,
+                           lease_until=NULL,updated=?,error=NULL WHERE id=?""",
+                        (now, job),
+                    )
+                    self._event(con, job, "worker", "deferred", details)
+                    return
+                reason = "Automatic recovery exhausted. Check provider status before retry."
             state = "needs_check" if uncertain else "failed"
             con.execute(
                 "UPDATE jobs SET state=?,lease=NULL,lease_until=NULL,updated=?,error=? WHERE id=?",
@@ -247,7 +285,7 @@ class Store:
             }
             if action not in allowed or current["state"] not in allowed[action][0]:
                 raise Conflict("Operation is unavailable in this state")
-            if action == "retry" and current["attempt"] >= 5:
+            if action == "retry" and current["attempt"] >= scheduling.MAX_CLAIMS:
                 raise Conflict("Retry budget exhausted")
             if (
                 action == "retry"
@@ -256,6 +294,8 @@ class Store:
                 ).fetchone()
             ):
                 raise Conflict("An outstanding model request must be reconciled first")
+            if action == "retry":
+                self._admit(con, current["mode"])
             state = allowed[action][1]
             con.execute(
                 "UPDATE jobs SET state=?,lease=NULL,lease_until=NULL,updated=?,error=NULL WHERE id=?",
@@ -397,6 +437,7 @@ class Store:
             item = self._owned(con, job, token)
             if not self.settings.live or item["mode"] == "replay" or amount <= 0:
                 raise Limit("Model invocation not allowed")
+            scheduling.check_gate(con, token, time.time())
             total, charges, pending = con.execute(
                 """SELECT COUNT(*),COALESCE(SUM(COALESCE(spent,reserved)),0),
                      COUNT(*) FILTER (WHERE spent IS NULL) FROM calls WHERE job=?""",
@@ -423,7 +464,7 @@ class Store:
             )
             return ref
 
-    def settle(self, ref, state, spent=None, usage=None, result=None):
+    def settle(self, ref, state, spent=None, usage=None, result=None, *, cooldown=None):
         """Always account for an in-flight call even if a user cancelled meanwhile."""
         if state not in ("done", "unknown", "refused", "invalid"):
             raise ValueError("Bad settlement")
@@ -456,6 +497,11 @@ class Store:
                     "usage": usage or {},
                 },
             )
+            if cooldown is not None:
+                until = scheduling.trip(con, now, cooldown)
+                self._event(con, row["job"], "worker", "provider_paused", {"until": until})
+            elif state in {"done", "invalid"} and spent <= row["reserved"]:
+                scheduling.receipt(con, row["job"], now)
             if spent is not None:
                 # A receipt may arrive after a different worker recovered an expired lease.
                 # Only the last unresolved charge unlocks an explicit, checkpointed retry.
@@ -488,6 +534,8 @@ class Store:
                 item = self._job(con, job)
                 if item["state"] != "review" or not edits:
                     raise Conflict("Corrections require a candidate in review")
+            if con.execute("SELECT 1 FROM calls WHERE job=? AND spent IS NULL", (job,)).fetchone():
+                raise Conflict("Cannot publish while a model charge is unresolved")
             if item["revision"] != expected:
                 raise Conflict("Candidate has changed. Refresh before saving.")
             rev = expected + 1

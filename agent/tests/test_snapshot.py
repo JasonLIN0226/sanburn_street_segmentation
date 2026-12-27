@@ -14,7 +14,8 @@ module = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts" / "s
 capture, verify = module["capture"], module["verify"]
 
 
-def test_isolated_backup_restore_and_corruption(store, queued, tmp_path):
+@pytest.mark.parametrize("schema", [1, 2])
+def test_isolated_backup_restore_and_corruption(store, queued, tmp_path, schema):
     target = tmp_path / "snapshot"
     with pytest.raises(ValueError, match="drained"):
         capture(store.root, target)
@@ -37,6 +38,13 @@ def test_isolated_backup_restore_and_corruption(store, queued, tmp_path):
     # A private side file or unrelated registry must never travel with the backup.
     (store.root / "unexpected.txt").write_text("private")
     (store.cases / queued / "sidecar.bin").write_text("extra")
+    with store.connection(True) as con:
+        if schema == 1:
+            for name in ("delays", "turns", "provider_gate"):
+                con.execute("DROP TABLE " + name)
+            con.execute("PRAGMA user_version=1")
+        else:
+            con.execute("UPDATE provider_gate SET failures=2,until=100")
     result = capture(store.root, target)
     assert result == verify(target)
     assert result["jobs"] == result["revisions"] == 1
@@ -48,6 +56,11 @@ def test_isolated_backup_restore_and_corruption(store, queued, tmp_path):
     shutil.copytree(target, restore)
     recovered = Store(Settings(restore))
     assert recovered.job(queued)["state"] == "approved"
+    with recovered.connection() as con:
+        assert con.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert con.execute("SELECT failures FROM provider_gate").fetchone()[0] == (
+            2 if schema == 2 else 0
+        )
     assert recovered.revision(queued) == first
     with deliver(recovered, queued) as z:
         assert verify_bundle(z)["revision"] == 1
@@ -65,3 +78,10 @@ def test_snapshot_refuses_to_follow_links(store, queued, tmp_path):
     with pytest.raises(ValueError, match="linked"):
         capture(store.root, tmp_path / "copy")
     assert not (tmp_path / "copy").exists()
+
+
+def test_snapshot_refuses_missing_scheduler(store, tmp_path):
+    with store.connection(True) as con:
+        con.execute("DELETE FROM provider_gate")
+    with pytest.raises(ValueError, match="scheduling"):
+        capture(store.root, tmp_path / "copy")

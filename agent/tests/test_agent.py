@@ -85,7 +85,6 @@ class Simulator:
         self.bodies = []
         self.paid = []
         self.counted = []
-        self.delays = []
 
     def respond(self, req):
         assert req.headers["Authorization"] == "Bearer not-a-real-credential"
@@ -203,9 +202,7 @@ class Simulator:
         return httpx.Response(200, json=obj)
 
     def gateway(self, store, item):
-        return Gateway(
-            store, item, transport=httpx.MockTransport(self.respond), sleep=self.delays.append
-        )
+        return Gateway(store, item, transport=httpx.MockTransport(self.respond))
 
 
 def run(live, scan, inventory, script, mode="initial", cap=None):
@@ -253,7 +250,6 @@ def test_live_contract_and_revision_limit(live, scan, inventory, mode, script):
         ["missing", "missing"],
         ["count_failed"],
         ["quota"],
-        ["429"] * 3,
         ["incomplete"],
         ["repeated"],
         ["forbidden"],
@@ -263,11 +259,7 @@ def test_live_contract_and_revision_limit(live, scan, inventory, mode, script):
 def test_stop_with_bounded_errors(live, scan, inventory, script):
     sim, data = run(live, scan, inventory, script)
     assert data["state"] == "failed" and data["pending_usd"] == 0 and not data["revision"]
-    if script[0] == "429":
-        assert sim.delays == [2, 4]
-    else:
-        assert sim.delays == []
-    expected = 0 if script[0] in ["count_failed", "quota", "429"] else amount() * len(sim.paid)
+    expected = 0 if script[0] in ["count_failed", "quota"] else amount() * len(sim.paid)
     assert data["spent_usd"] == expected / USD
 
 
@@ -284,6 +276,11 @@ def test_ambiguous_holds(live, scan, inventory, failure):
     with pytest.raises(Conflict):
         live.reconcile(sim.paid[-1], "operator", 0, "second")
     live.control(data["id"], "operator", "retry")
+    # Acknowledging a charge does not bypass the provider cooldown.
+    if failure in ("lost", "5xx"):
+        assert live.claim(data["id"]) is None
+        with live.connection(True) as con:
+            con.execute("UPDATE provider_gate SET until=0")
     sim.script = ["plan"]
     assert run_one(live, data["id"], gateway_factory=sim.gateway) == "review"
     assert len(sim.paid) == 3

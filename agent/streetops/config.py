@@ -103,8 +103,17 @@ class Settings:
     street_policy: str = "solid"
     trim_overlap: bool = False
     guard: str = "off"
+    live_slots: int = 2
+    lane_limit: int = 256
+    attempt_seconds: int = 7200
 
     def __post_init__(self):
+        if type(self.live_slots) is not int or not 1 <= self.live_slots <= 64:
+            raise ValueError("STREETOPS_LIVE_SLOTS must be between 1 and 64")
+        if type(self.lane_limit) is not int or not 1 <= self.lane_limit <= 100000:
+            raise ValueError("STREETOPS_LANE_LIMIT must be between 1 and 100000")
+        if type(self.attempt_seconds) is not int or self.attempt_seconds < self.lease_seconds:
+            raise ValueError("STREETOPS_ATTEMPT_SECONDS must allow at least one lease")
         if self.guard not in GUARDS:
             raise ValueError("STREETOPS_GUARD must be one of " + ", ".join(GUARDS))
         if self.guard != "off" and self.street_policy != "evidence":
@@ -126,6 +135,9 @@ class Settings:
         values = dict(
             data=path("STREETOPS_DATA") or default_data(),
             live=os.getenv("STREETOPS_LIVE") == "1",
+            lane_limit=int(os.getenv("STREETOPS_LANE_LIMIT", "256")),
+            attempt_seconds=int(os.getenv("STREETOPS_ATTEMPT_SECONDS", "7200")),
+            live_slots=int(os.getenv("STREETOPS_LIVE_SLOTS", "2")),
             compact=os.getenv("STREETOPS_COMPACT", "1") == "1",
             transport=os.getenv("STREETOPS_TRANSPORT", "http"),
             guard=os.getenv("STREETOPS_GUARD", "off"),

@@ -239,6 +239,7 @@ function working() {
   const j = job
   const stage = {
     submitted: "Waiting for a worker",
+    backoff: "Waiting to resume",
     validate: "Verifying source",
     observe: "Reading the map",
     plan: "Tracing roads",
@@ -249,8 +250,14 @@ function working() {
   $("#progress").textContent = running(j.state)
     ? stage[j.stage] || stateLabel(j.state)
     : stateLabel(j.state)
+  const wait = j.scheduling
+  const reason = wait?.retry_in_s > 0
+    ? "Provider paused · eligible in " + wait.retry_in_s + "s"
+    : wait?.reason === "circuit"
+      ? "Checking provider availability"
+      : wait?.reason === "capacity" ? "All live workers are busy" : ""
   $("#progress-body").textContent =
-    j.error ||
+    j.error || reason ||
     (running(j.state)
       ? modeLabel(j.mode) + " · " + j.requests + " model requests"
       : "This job is closed.")

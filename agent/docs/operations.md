@@ -206,13 +206,31 @@ stateDiagram-v2
   review --> rejected : reject with reason
   queued --> cancelled
   running --> cancelled
-  running --> queued : safe lease recovery
+  running --> queued : safe lease recovery or delayed retry
   running --> needs_check : unresolved charge
   running --> failed : validation or exhausted retries
   needs_check --> failed : reconciled or late receipt
   cancelled --> queued : explicit retry if settled
   failed --> queued : explicit retry if settled
 ```
+
+### A28 调度与故障隔离
+
+在同一主机本地盘上运行 API 和多个 worker。独立的 `streetops worker` 进程一次处理一张图。进程数决定总吞吐上限。保留一个 `STREETOPS_LIVE=0` 的 worker 可让离线回放在其他进程繁忙时仍有容量。
+
+| 设置 | 默认值 | 作用 |
+|---|---|---|
+| `STREETOPS_LIVE_SLOTS` | 2 | 在线任务同时持有的有效租约上限，所有在线进程共用。增加 worker 不会绕过该上限 |
+| `STREETOPS_LANE_LIMIT` | 256 | 在线与回放分别限制排队加执行中的任务总量。超出时新提交返回 503 与 Retry-After，旧幂等键仍能查询原任务 |
+| `STREETOPS_ATTEMPT_SECONDS` | 7200 | 单次领取的续租上限，至少等于租期。超时后的旧进程不能再发起付费请求或提交草稿。仍须用进程管理器处置挂死的进程 |
+
+**升级时先排空旧工作流，停止旧进程并备份数据库和 cases。** 所有进程使用相同代码、依赖、调度上限和同一供应商项目。首次启动在事务内从 v1 新增调度表和索引并升至 v2。已签收的数据和费用记录保留。旧二进制拒绝 v2，回退前停止所有写入，保留新账本和所有未结费用，按备份流程演练恢复。不能用升级前备份覆盖升级后产生的新费用或新审批。禁止多主机共享 SQLite。
+
+领取时先看可运行的任务，按提交者上次服务时间与任务创建时间中的较晚者排序，同一提交者内先进先出。未到期的任务不占 worker。临时故障最多自动延后两次，含人工重试共五次领取。多进程共享指数退避窗口与随机抖动，遵循供应商允许的最短等待。冷却结束后只有一个有效租约可以探测，收到有效计费回执才恢复。回放不受此限制。签名匹配的已完成步骤直接恢复。外部调用不能保证恰好一次。
+
+用 `streetops stats`、`GET /api/summary` 的 `scheduler` 和 `/metrics` 查看冷却、并发、待运行量、降级待审量。用 `streetops inspect JOB_ID` 查看 `scheduling` 和 `deferred` 事件。等待秒数是最早可领取时间，实际还要等待可用容量。`process` 只尝试领取一次，需要常驻 worker 才会自动唤醒。
+
+可用 `uv run --frozen python -m pytest -q -s tests/test_scheduling.py tests/test_worker_pool.py` 在临时库重跑故障演练。设计参考 [AWS 退避与抖动](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)、[Azure 熔断恢复](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)、[资源隔离](https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead) 和 [HTTP 等待提示](https://www.rfc-editor.org/rfc/rfc9110.html#name-retry-after)。
 
 以 SQLite WAL 作为同机共享状态，写事务串行。幂等键按操作者隔离，同键不同参数冲突。每次领取任务生成独立租约。默认 90 秒到期，每 30 秒续期。失去租约的执行者无法提交新版本。无未结费用的租约异常到第三次转为失败，含显式重试最多五次领取。已确认的函数结果按任务、阶段和输入指纹恢复。
 
@@ -222,8 +240,10 @@ stateDiagram-v2
 | 新提议的出口 | 查找 `Provisional` 复核框，检查两条街边、纸面空白与真实纸边。若延伸穿过了障碍、越过图框或进入别的地块，修订后再签收。 |
 | 长距离推断被暂缓 | 在复核清单中查看 `Held a blank projection` 框。结合原图核对纸边、两侧街线和街道宽度。若确认出口，补画并按常规签收。原始端点仍在复核说明与工具记录中。 |
 | 需要参数补救 | 每步至多补救一次。绘图阶段的活动连接仅发送与上次工具参数绑定的文字反馈。缺少有效父响应时重建独立请求。关注 `fallbacks`、`count_requests` 和 `attempted_json_bytes`。 |
-| 明确限流 | HTTP 只对可识别的 429 限流最多退避两次。WebSocket 明确拒绝时停止。额度不足、长退避或不确定响应停止。 |
-| 网络超时、5xx 或用量缺失 | 保留预占，状态为 `needs_check`。先确认原 worker 已停止，再核对供应商记录。严禁猜测为零、抹掉数据库或直接重发。 |
+| 明确限流 | HTTP 或 WebSocket 在生成前明确拒绝，且返回可识别的 429 限流码时先记录零费用，再延后领取。HTTP 支持秒数和日期两种 Retry-After。异常时长或大于一天的值停止本任务。额度不足不自动重试。 |
+| 计数接口短暂故障 | 计数阶段的传输错误、408、500、502、503、504 可以延后领取。计数阶段没有发出推理。 |
+| 首稿的可选复核不可用 | 已有有效草稿时，局部检查遇到可恢复故障、预算限制或已结算的不可用输出，保留本步输入，在复核清单中显示跳过的步骤及原因。必须逐项签收。MAX 和独立自审的必需步骤不得跳过。 |
+| 生成请求网络超时、5xx 或用量缺失 | 保留预占，状态为 `needs_check`。先确认原 worker 已停止，再核对供应商记录。严禁猜测为零、抹掉数据库或直接重发。 |
 | 费用已核实 | 用下方命令登记金额和非敏感凭证编号。迟到的完整回执可直接解除待核对状态。两种情况均需显式重试。 |
 | 升级后旧检查点拒绝 | 恢复原工作流与依赖再运行旧作业，或在许可范围内另建任务。已产出草稿仍可查看。 |
 | 审批冲突或文件损坏 | 重新载入版本。校验失败时停止出包，排查磁盘和备份。提交相同请求不会覆盖旧结果。 |

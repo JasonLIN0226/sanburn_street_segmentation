@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
+import random
 import signal
+import sqlite3
 import threading
 import time
 from contextlib import contextmanager
@@ -19,6 +21,7 @@ from .contracts import load_inventory
 from .masks import digest
 from .provider import Gateway, ProviderFailure
 from .render import render
+from .scheduling import Temporary
 from .self_review import review_draft
 from .store import Conflict, LostLease, Store
 
@@ -57,8 +60,12 @@ def lease(store, item):
 def execute(store: Store, item, check, gateway_factory):
     job, token = item["id"], item["lease"]
 
+    skipped = []
+
     def log(kind, data, stage=None):
         store.trace(job, token, kind, data, stage)
+        if kind == "degraded":
+            skipped.append(f"{data['step']} ({data['reason']})")
 
     log("stage", {}, "validate")
     image = read_scan(store, item)
@@ -144,6 +151,16 @@ def execute(store: Store, item, check, gateway_factory):
                     "description": "Compare the inner bank with the ink center. Confirm that the street width and exits are preserved.",
                 }
             )
+    if skipped:
+        alerts.append(
+            {
+                "kind": "escalation",
+                "description": "Optional checks skipped: "
+                + ", ".join(skipped)
+                + ". Inspect missing streets, junctions and building edges before approval.",
+                "box": None,
+            }
+        )
     log("stage", {"alert_count": len(alerts)}, "verify")
     build_revision(
         store,
@@ -181,7 +198,10 @@ def run_one(store: Store, only=None, *, gateway_factory=Gateway):
             span.set_status(StatusCode.ERROR, "lost lease")
         except Exception as error:
             # Do not expose raw provider responses, prompts, credentials or paths.
-            if isinstance(error, (ProviderFailure, Conflict)):
+            temporary = error if isinstance(error, Temporary) else None
+            if temporary:
+                reason = "Provider unavailable. Check the request ledger."
+            elif isinstance(error, (ProviderFailure, Conflict)):
                 reason = str(error)[:280]
             elif isinstance(error, ValueError) and type(error) is ValueError:
                 reason = "Validation failed. Inspect source, inventory, or pinned workflow."
@@ -190,7 +210,7 @@ def run_one(store: Store, only=None, *, gateway_factory=Gateway):
             span.set_status(StatusCode.ERROR, type(error).__name__)
             LOGGER.warning("Job %s stopped (%s)", job, type(error).__name__)
             try:
-                store.fail(job, token, reason)
+                store.fail(job, token, reason, temporary=temporary)
             except LostLease:
                 pass
     return store.job(job)["state"]
@@ -218,9 +238,23 @@ def worker(store: Store, stop=None):
             signal.signal(sig, lambda *_: stop.set())
     provider = setup_tracing(store.settings)
     try:
+        delay = 0.5
         while not stop.is_set():
-            if run_one(store) is None:
-                stop.wait(0.65)
+            try:
+                state = run_one(store)
+            except sqlite3.OperationalError as exc:
+                if getattr(exc, "sqlite_errorcode", 0) & 255 not in (
+                    sqlite3.SQLITE_BUSY,
+                    sqlite3.SQLITE_LOCKED,
+                ):
+                    raise
+                LOGGER.warning("Worker waiting for local database lock")
+                stop.wait(random.uniform(delay, delay * 1.5))
+                delay = min(5, delay * 2)
+                continue
+            delay = 0.5
+            if state is None:
+                stop.wait(random.uniform(0.5, 0.8))
     finally:
         if provider:
             provider.shutdown()

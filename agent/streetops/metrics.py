@@ -7,6 +7,7 @@ import time
 from collections import Counter
 from statistics import mean, median, quantiles
 
+from . import scheduling
 from .config import USD
 from .contracts import tiles
 from .evaluation import ratio
@@ -94,6 +95,10 @@ def trace_measures(job, events):
         "api_s": round(sum(x["seconds"] for x in model), 4),
         "backoff_s": sum(e["data"]["seconds"] for e in events if e["kind"] == "backoff"),
         "render_s": round(sum(e["data"]["seconds"] for e in events if e["kind"] == "rendered"), 4),
+        "dispatch_deferrals": kinds["deferred"],
+        "scheduled_wait_s": round(
+            sum(e["data"]["seconds"] for e in events if e["kind"] == "deferred"), 3
+        ),
         "checkpoints_used": kinds["checkpoint_reused"],
         "survey_reused": bool(kinds["survey_reused"]),
         "count_drift": kinds["count_drift"],
@@ -123,6 +128,7 @@ def trace_measures(job, events):
             result["transport"]["source_views"] = result["transport"]["image_occurrences"] - probes
     last_claim = max((i for i, e in enumerate(events) if e["kind"] == "claimed"), default=0)
     attempt = events[last_claim:]
+    result["degraded"] = any(e["kind"] == "degraded" for e in attempt)
 
     def entries(kind):
         return [e["data"] for e in attempt if e["kind"] == kind]
@@ -267,11 +273,13 @@ def summary(store):
           LEFT JOIN latest l ON j.id=l.job LEFT JOIN events e ON e.seq=l.seq""")
         rows = [dict(r) for r in result]
         money = store._ledger(con)
+        queue = scheduling.snapshot(con, store.settings, stamp)
     cohorts = {}
     for row in rows:
         key = (row["workflow"], row["mode"], row["route"], row["transport"])
         cohorts.setdefault(key, []).append(row)
     return {
+        "scheduler": queue,
         "by_version": [
             dict(workflow=w, mode=m, route=r, transport=t, **cohort(group, now=stamp))
             for (w, m, r, t), group in sorted(cohorts.items())
@@ -318,6 +326,9 @@ def public_job(store, job):
         "pending_usd": money["pending"] / USD,
         "cap_usd": row["cap"] / USD,
     }
+    if row["state"] == "queued":
+        with store.connection() as con:
+            result["scheduling"] = scheduling.waiting(con, row, store.settings, time.time())
     if row["revision"]:
         record = store.revision(job, row["revision"])
         result["candidate"] = record["meta"]
@@ -369,6 +380,14 @@ def prometheus(data):
         "mean_approved_edit_fraction",
     ):
         add(k, [({"mode": m}, g[k]) for m, g in data["by_mode"].items()])
+    for k, v in data.get("scheduler", {}).items():
+        if k == "circuit":
+            add(
+                "provider_circuit",
+                [({"state": s}, int(s == v)) for s in ("closed", "open", "half_open", "probing")],
+            )
+        else:
+            add("scheduler_" + k, [({}, v)])
     for k, v in data["ledger"].items():
         add("ledger_" + k, [({}, v)])
     return "\n".join(lines) + "\n"

@@ -13,10 +13,9 @@ from .config import ROOT
 from .contracts import Model, function_tool
 from .frontage import fit_enclosure, shoulders
 from .masks import fingerprint
-from .provider import UnusableToolOutput, pixels, text
+from .provider import OPTIONAL_FAILURES, pixels, skipped, text
 from .render import padded_box
 from .stencil import PolygonEdit, _overlaps, _window, apply, cells, seams
-from .store import Limit
 
 SLOTS = 6
 
@@ -229,8 +228,8 @@ def review(agent, mask, options):
         answer = agent.gateway.call(
             step, guide, list(views(agent.source, mask, options, local=local)), args, 1536
         )
-    except (Limit, UnusableToolOutput) as exc:
-        verdict = "budget" if isinstance(exc, Limit) else "invalid"
+    except OPTIONAL_FAILURES as exc:
+        verdict = skipped(agent, step, exc)
     else:
         agent.log("proposal", dict(step=step, tool=tool))
         try:

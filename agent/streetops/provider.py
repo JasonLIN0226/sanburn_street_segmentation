@@ -18,8 +18,17 @@ from opentelemetry import trace
 from PIL import Image
 
 from .config import EFFORT, LEAN_MODES, MODEL
-from .continuation import MissingParent, Parent, Refused, SheetSession, Unconfirmed, open_socket
+from .continuation import (
+    MissingParent,
+    Parent,
+    Refused,
+    SheetSession,
+    Throttled,
+    Unconfirmed,
+    open_socket,
+)
 from .masks import fingerprint, json_bytes
+from .scheduling import RATE_CODES, Temporary, retry_after
 from .store import Limit, Store
 
 ENDPOINT = "https://api.openai.com/v1/responses"
@@ -32,6 +41,22 @@ class ProviderFailure(Exception):
 
 class UnusableToolOutput(ProviderFailure):
     """A completed, metered request produced no valid tool payload."""
+
+
+OPTIONAL_FAILURES = (Limit, UnusableToolOutput, Temporary)
+
+
+def skipped(agent, step, error):
+    """Only optional stages with a validated input may keep an unchanged draft."""
+    reason = (
+        error.reason
+        if isinstance(error, Temporary)
+        else "budget"
+        if isinstance(error, Limit)
+        else "invalid"
+    )
+    agent.log("degraded", dict(step=step, reason=reason))
+    return reason
 
 
 def cost(usage: dict) -> int:
@@ -147,11 +172,10 @@ def _reason(response):
 
 
 class Gateway:
-    def __init__(self, store: Store, item, *, transport=None, sleep=time.sleep, dial=None):
+    def __init__(self, store: Store, item, *, transport=None, dial=None):
         self.store = store
         self.job = item["id"]
         self.token = item["lease"]
-        self.sleep = sleep
         self.lean = (
             item["config"].get("memory") in LEAN_MODES
             and item["config"].get("route") == "compact"
@@ -179,45 +203,31 @@ class Gateway:
             self.session.close()
         self.client.close()
 
-    def _wait(self, response, n):
-        code, _ = _reason(response)
-        if (
-            response.status_code != 429
-            or code not in ("rate_limit_exceeded", "rate_limit_error")
-            or n >= 2
-        ):
-            return False
-        try:
-            delay = float(response.headers.get("retry-after", 0))
-        except ValueError:
-            return False
-        if not math.isfinite(delay) or delay > 45:
-            return False
-        delay = max(2 ** (n + 1), delay)
-        self.store.trace(self.job, self.token, "backoff", {"seconds": delay})
-        self.sleep(delay)
-        self.store.check(self.job, self.token)
-        return True
-
     def _count(self, payload, *, probes=0):
-        for attempt in range(3):
-            self.store.check(self.job, self.token)
+        self.store.check_provider(self.job, self.token)
+        data = json_bytes(payload)
+        self._transfer("count", "http", payload, size=len(data), probes=probes)
+        try:
+            reply = self.client.post(ENDPOINT + "/input_tokens", content=data)
+        except httpx.TransportError:
+            self.store.pause_provider(self.job, self.token)
+            raise Temporary("count_unavailable") from None
+        if reply.status_code == 200:
             try:
-                data = json_bytes(payload)
-                self._transfer("count", "http", payload, size=len(data), probes=probes)
-                reply = self.client.post(ENDPOINT + "/input_tokens", content=data)
-                if reply.status_code == 200:
-                    return reply.json()["input_tokens"]
-                if self._wait(reply, attempt):
-                    continue
-            except (httpx.HTTPError, ValueError, KeyError, TypeError):
-                raise ProviderFailure(
-                    "Token count unavailable. No inference started for this step."
-                ) from None
-            raise ProviderFailure(
-                f"Count endpoint HTTP {reply.status_code} {' '.join(_reason(reply))}".strip()
-            )
-        raise ProviderFailure("Token count unavailable")
+                return reply.json()["input_tokens"]
+            except (ValueError, KeyError, TypeError, RecursionError):
+                raise ProviderFailure("Invalid token count. No inference started.") from None
+        status = reply.status_code
+        code, _ = _reason(reply)
+        limited = status == 429 and code in RATE_CODES
+        if limited or status in (408, 500, 502, 503, 504):
+            delay = retry_after(reply.headers.get("retry-after"), time.time())
+            self.store.pause_provider(self.job, self.token, delay or 0)
+            if delay is not None:
+                raise Temporary("rate_limit" if limited else "count_unavailable")
+        elif status == 429 and code == "insufficient_quota":
+            self.store.pause_provider(self.job, self.token, 300)
+        raise ProviderFailure(f"Count endpoint HTTP {status} {code}".strip())
 
     def _transfer(self, kind, channel, payload, *, size, probes=0):
         parts = [
@@ -299,7 +309,7 @@ class Gateway:
             )
         return None, {}, amount
 
-    def _send(self, step, signature, request, amount, session, attempt):
+    def _send(self, step, signature, request, amount, session):
         frame = {"type": "response.create", **request} if session else request
         payload = json_bytes(frame)
         ref = self.store.reserve(self.job, self.token, step, signature, amount)
@@ -318,19 +328,35 @@ class Gateway:
         except MissingParent:
             self.store.settle(ref, "refused", 0)
             raise
+        except Throttled:
+            self.store.settle(ref, "refused", 0, cooldown=0)
+            raise Temporary("rate_limit") from None
         except Refused:
             self.store.settle(ref, "refused", 0)
             raise ProviderFailure("WebSocket request rejected before generation.") from None
         except (httpx.HTTPError, Unconfirmed):
-            self.store.settle(ref, "unknown")
+            self.store.settle(ref, "unknown", cooldown=0)
             raise ProviderFailure(
                 "Unconfirmed provider response. Reservation held. No automatic retry."
             ) from None
         if reply.status_code != 200:
             rejected = reply.status_code in (400, 401, 403, 404, 413, 422, 429)
-            self.store.settle(ref, "refused" if rejected else "unknown", 0 if rejected else None)
-            if self._wait(reply, attempt):
-                return None, ref
+            code, _ = _reason(reply)
+            limited = reply.status_code == 429 and code in RATE_CODES
+            delay = retry_after(reply.headers.get("retry-after"), time.time())
+            cooldown = None
+            if limited or reply.status_code >= 500:
+                cooldown = delay or 0
+            elif reply.status_code == 429 and code == "insufficient_quota":
+                cooldown = 300
+            self.store.settle(
+                ref,
+                "refused" if rejected else "unknown",
+                0 if rejected else None,
+                cooldown=cooldown,
+            )
+            if limited and delay is not None:
+                raise Temporary("rate_limit")
             raise ProviderFailure(
                 f"Responses HTTP {reply.status_code} {' '.join(_reason(reply))}".strip()
             )
@@ -399,11 +425,10 @@ class Gateway:
             span.set_attribute("gen_ai.request.model", MODEL)
             span.set_attribute("gen_ai.provider.name", "openai")
             span.set_attribute("streetops.step", step)
-            for attempt in range(3):
+            # Only an explicitly missing WebSocket parent allows an immediate HTTP fallback.
+            for _ in range(2):
                 try:
-                    obj, ref = self._send(
-                        step, signature, request | extra, amount, session, attempt
-                    )
+                    obj, ref = self._send(step, signature, request | extra, amount, session)
                 except MissingParent:
                     if not session or not extra:
                         raise ProviderFailure("Unexpected missing response ID") from None
@@ -416,8 +441,6 @@ class Gateway:
                     )
                     session, extra = None, {}
                     amount = self._full_count(step, body, content, max_tokens)
-                    continue
-                if obj is None:
                     continue
                 try:
                     if obj.get("service_tier") not in ("default", None) or not (
@@ -485,4 +508,4 @@ class Gateway:
                     if session.parent is None:
                         session.close()
                 return result
-        raise ProviderFailure("Rate limit exhausted")
+        raise ProviderFailure("Continuation fallback exhausted")
