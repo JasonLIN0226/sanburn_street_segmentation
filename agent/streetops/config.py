@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 MODEL = "gpt-6.2-sol"
 EFFORT = "medium"
 LEAN_MODES = ("lean", "evidence", "facts", "atlas", "concise")
+DISCOVERY_GUARDS = ("corridors",)
 REVIEW_GUARDS = ("adjudicate", "local_review", "bank_review")
 POLYGON_GUARDS = ("stencil", *REVIEW_GUARDS)
 GUARDS = (
@@ -27,6 +28,7 @@ GUARDS = (
     "network",
     "hybrid",
     *POLYGON_GUARDS,
+    *DISCOVERY_GUARDS,
 )
 MEMORY_MODES = ("sheet", *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")

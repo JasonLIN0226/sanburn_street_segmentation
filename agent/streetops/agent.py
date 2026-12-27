@@ -10,6 +10,7 @@ from PIL import Image
 from pydantic import ValidationError
 
 from .config import (
+    DISCOVERY_GUARDS,
     GUARDS,
     LEAN_MODES,
     MEMORY_MODES,
@@ -573,6 +574,7 @@ class VisionAgent:
                 "network",
                 "hybrid",
                 *POLYGON_GUARDS,
+                *DISCOVERY_GUARDS,
             ):
                 from .frontage import limit_frontage
                 from .render import padded_box
@@ -591,7 +593,14 @@ class VisionAgent:
                             label=item["label"],
                         )
                     )
-                if self.guard in ("passages", "revisit", "network", "hybrid", *POLYGON_GUARDS):
+                if self.guard in (
+                    "passages",
+                    "revisit",
+                    "network",
+                    "hybrid",
+                    *POLYGON_GUARDS,
+                    *DISCOVERY_GUARDS,
+                ):
                     from .passages import connect
 
                     phase = time.monotonic()
@@ -636,6 +645,28 @@ class VisionAgent:
                             alert(
                                 "boundary",
                                 f"Check polygon {e['action']} ({e['evidence']}).",
+                                padded_box(e["polygon"], self.source.size),
+                            )
+                        )
+            if route == "compact" and self.guard in DISCOVERY_GUARDS:
+                from .discovery import complete
+
+                phase = time.monotonic()
+                mask, proposals, changes = complete(self, mask, inv, candidates)
+                self.log(
+                    "discovery",
+                    dict(
+                        seconds=round(time.monotonic() - phase, 4),
+                        proposals=proposals,
+                        edits=changes,
+                    ),
+                )
+                for e in changes:
+                    if e["outcome"] == "applied":
+                        alerts.append(
+                            alert(
+                                "boundary",
+                                f"Check {e['action']} at the proposed street footprint.",
                                 padded_box(e["polygon"], self.source.size),
                             )
                         )
