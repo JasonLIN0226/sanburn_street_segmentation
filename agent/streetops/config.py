@@ -30,6 +30,7 @@ GUARDS = (
     "hybrid",
     *POLYGON_GUARDS,
     *DISCOVERY_GUARDS,
+    "material",
 )
 MEMORY_MODES = ("sheet", *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")

@@ -60,13 +60,16 @@ def lease(store, item):
 def execute(store: Store, item, check, gateway_factory):
     job, token = item["id"], item["lease"]
 
+    guard = item["config"].get("guard")
+    strict = guard in ("reconstruct", "material")
+    compact = item["mode"] == "initial" and item["config"].get("route") == "compact"
     skipped = []
     locked = []
     considered = []
 
     def log(kind, data, stage=None):
         store.trace(job, token, kind, data, stage)
-        if item["config"].get("guard") == "reconstruct":
+        if strict:
             if kind == "discovery":
                 considered.extend(e["polygon"] for e in data.get("proposals", []))
                 locked.extend(e["polygon"] for e in data["edits"] if e["outcome"] == "applied")
@@ -111,8 +114,9 @@ def execute(store: Store, item, check, gateway_factory):
                 options["street_policy"] = "evidence"
             if item["config"].get("trim_overlap"):
                 options["trim_overlap"] = True
-            if item["config"].get("guard"):
-                options["guard"] = item["config"]["guard"]
+            if guard:
+                # The material check is downstream of all requests and votes.
+                options["guard"] = "reconstruct" if guard == "material" else guard
             agent = VisionAgent(image, gateway, log, check, **options)
             if item["mode"] == "self_review":
                 inv, parent = load_parent(store, item)
@@ -134,12 +138,7 @@ def execute(store: Store, item, check, gateway_factory):
         finally:
             gateway.close()
     check()
-    if (
-        item["mode"] == "initial"
-        and item["config"].get("guard") == "reconstruct"
-        and item["config"].get("route") == "compact"
-        and not skipped
-    ):
+    if compact and strict and not skipped:
         from .frontage import verify_frontages
         from .render import alert, padded_box
 
@@ -157,6 +156,21 @@ def execute(store: Store, item, check, gateway_factory):
                         label=span["label"],
                     )
                 )
+    if compact and guard == "material":
+        from .material import inspect, review_alert
+
+        start = time.monotonic()
+        mask, findings = inspect(
+            image, mask, inventory, locked + considered, check, advisory=bool(skipped)
+        )
+        log(
+            "material_checked",
+            dict(findings=findings, seconds=round(time.monotonic() - start, 4)),
+        )
+        for finding in findings:
+            if finding["outcome"] == "applied":
+                locked.append(finding["polygon"])
+            alerts.append(review_alert(finding, image.size))
     center = surface = None
     if item["config"].get("surface") and item["mode"] == "initial":
         from .surface import inner_surface
@@ -168,7 +182,7 @@ def execute(store: Store, item, check, gateway_factory):
             inventory,
             check,
             locked=locked,
-            strict=item["config"].get("guard") == "reconstruct",
+            strict=strict,
         )
         log(
             "boundary_checked",
