@@ -86,8 +86,13 @@ class Settings:
     memory: str = "sheet"
     street_policy: str = "solid"
     trim_overlap: bool = False
+    guard: str = "off"
 
     def __post_init__(self):
+        if self.guard not in ("off", "geometry"):
+            raise ValueError("STREETOPS_GUARD must be off or geometry")
+        if self.guard != "off" and self.street_policy != "evidence":
+            raise ValueError("STREETOPS_GUARD requires the evidence street policy")
         if self.memory not in MEMORY_MODES:
             raise ValueError("STREETOPS_MEMORY must be one of " + ", ".join(MEMORY_MODES))
         if self.street_policy not in STREET_POLICIES:
@@ -105,6 +110,7 @@ class Settings:
             live=os.getenv("STREETOPS_LIVE") == "1",
             compact=os.getenv("STREETOPS_COMPACT", "1") == "1",
             transport=os.getenv("STREETOPS_TRANSPORT", "http"),
+            guard=os.getenv("STREETOPS_GUARD", "off"),
             memory=os.getenv("STREETOPS_MEMORY", "sheet"),
             street_policy=os.getenv("STREETOPS_STREET_POLICY", "solid"),
             trim_overlap=os.getenv("STREETOPS_TRIM_OVERLAP", "0") == "1",

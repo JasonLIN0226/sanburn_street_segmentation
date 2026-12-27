@@ -180,6 +180,8 @@ def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=No
         if config["route"] == "compact":
             config["transport"] = store.settings.transport
             config["trim_overlap"] = store.settings.trim_overlap
+            if store.settings.guard != "off":
+                config["guard"] = store.settings.guard
             config["memory"] = "off" if store.settings.memory == "review" else store.settings.memory
         if replay is not None:
             if len(replay) > MAX_INVENTORY:

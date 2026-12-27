@@ -93,6 +93,8 @@ def execute(store: Store, item, check, gateway_factory):
                 options["street_policy"] = "evidence"
             if item["config"].get("trim_overlap"):
                 options["trim_overlap"] = True
+            if item["config"].get("guard"):
+                options["guard"] = item["config"]["guard"]
             agent = VisionAgent(image, gateway, log, check, **options)
             if item["mode"] == "self_review":
                 inv, parent = load_parent(store, item)

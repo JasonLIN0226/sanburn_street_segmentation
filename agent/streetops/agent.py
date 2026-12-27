@@ -89,11 +89,16 @@ class VisionAgent:
         memory="sheet",
         street_policy="solid",
         trim_overlap=False,
+        guard="off",
     ):
         if memory not in MEMORY_MODES:
             raise ValueError("Unknown compact memory mode")
         self.memory = memory
         self.street_policy = street_policy
+        if guard not in ("off", "geometry") or (guard != "off" and street_policy != "evidence"):
+            raise ValueError("Unsupported guard configuration")
+        self.guard = guard
+        self.guard_alerts = []
         self.trim_overlap = trim_overlap
         self.source = source
         self.gateway = gateway
@@ -451,9 +456,17 @@ class VisionAgent:
             # Register the actual supplied windows. No invented tile-level observations.
             if plan.aliases or plan.dismissed:
                 raise ValueError("Leave aliases and dismissed empty. Use unresolved for doubts.")
-            return check_plan(plan, notes.index(windows, plan), size)
+            check_plan(plan, notes.index(windows, plan), size)
+            return plan
 
-        inventory = self.call("sheet.0", "trace", content, ["trace_map"], 14336, checked)
+        plan = self.call("sheet.0", "trace", content, ["trace_map"], 14336, checked)
+        if self.guard != "off":
+            from .refine import guard
+
+            plan, self.guard_alerts = guard(
+                self, plan, checked, policy("redraw", self.street_policy)
+            )
+        inventory = check_plan(plan, notes.index(windows, plan), size)
         self.log(
             "observed",
             {
@@ -518,7 +531,7 @@ class VisionAgent:
                 },
             )
             if mode == "initial":
-                return inv, mask, alerts, roads, None
+                return inv, mask, [*alerts, *self.guard_alerts], roads, None
             qa = self.review(revision, inv, mask)
             reviews.append(qa)
             verdict = qa["verdict"]
