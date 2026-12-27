@@ -547,7 +547,7 @@ class VisionAgent:
                 mask, alerts, roads = render(
                     self.source, inv, self.check, trace_banks=True, trace_stats=trace_stats
                 )
-            if route == "compact" and self.guard == "frontage":
+            if route == "compact" and self.guard in ("frontage", "passages"):
                 from .frontage import limit_frontage
                 from .render import padded_box
 
@@ -565,6 +565,27 @@ class VisionAgent:
                             label=item["label"],
                         )
                     )
+                if self.guard == "passages":
+                    from .passages import connect
+
+                    phase = time.monotonic()
+                    mask, added, candidates = connect(self.source, mask, inv, self.check)
+                    self.log(
+                        "passages",
+                        dict(
+                            seconds=round(time.monotonic() - phase, 4),
+                            added=added,
+                            candidates=candidates,
+                        ),
+                    )
+                    for q in added:
+                        alerts.append(
+                            alert(
+                                "uncertain",
+                                "Inspect this possible passage and its two openings.",
+                                padded_box(q["banks"], self.source.size),
+                            )
+                        )
             self.log("bank_trace", trace_stats)
             spans = [s["via"] for r in inv["roads"] for s in r.get("inferred_edges", ())]
             if spans:
