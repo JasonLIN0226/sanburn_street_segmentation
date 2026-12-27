@@ -9,7 +9,7 @@ from opentelemetry import trace
 from PIL import Image
 from pydantic import ValidationError
 
-from .config import GUARDS, LEAN_MODES, MEMORY_MODES, ROOT, STREET_POLICIES
+from .config import GUARDS, LEAN_MODES, MEMORY_MODES, POLYGON_GUARDS, ROOT, STREET_POLICIES
 from .contracts import (
     Batch,
     Details,
@@ -486,13 +486,13 @@ class VisionAgent:
             return plan
 
         plan = self.call("sheet.0", "trace", content, ["trace_map"], 14336, checked)
-        if self.guard in ("geometry", "focused", "hybrid"):
+        if self.guard in ("geometry", "focused", "hybrid", *POLYGON_GUARDS):
             from .refine import guard
 
             plan, self.guard_alerts = guard(
                 self, plan, checked, policy("redraw", self.street_policy)
             )
-        if self.guard in ("focused", "revisit", "network", "hybrid"):
+        if self.guard in ("focused", "revisit", "network", "hybrid", *POLYGON_GUARDS):
             from .focus import focus
 
             guide = policy("network" if self.guard == "network" else "focus", self.street_policy)
@@ -547,8 +547,14 @@ class VisionAgent:
                 "execute_tool render", record_exception=False, set_status_on_exception=False
             ):
                 trace_stats = {}
+                cuts = [] if route == "compact" and self.guard in POLYGON_GUARDS else None
                 mask, alerts, roads = render(
-                    self.source, inv, self.check, trace_banks=True, trace_stats=trace_stats
+                    self.source,
+                    inv,
+                    self.check,
+                    trace_banks=True,
+                    trace_stats=trace_stats,
+                    fitted_cuts=cuts,
                 )
             if route == "compact" and self.guard in (
                 "frontage",
@@ -556,6 +562,7 @@ class VisionAgent:
                 "revisit",
                 "network",
                 "hybrid",
+                *POLYGON_GUARDS,
             ):
                 from .frontage import limit_frontage
                 from .render import padded_box
@@ -574,7 +581,7 @@ class VisionAgent:
                             label=item["label"],
                         )
                     )
-                if self.guard in ("passages", "revisit", "network", "hybrid"):
+                if self.guard in ("passages", "revisit", "network", "hybrid", *POLYGON_GUARDS):
                     from .passages import connect
 
                     phase = time.monotonic()
@@ -593,6 +600,21 @@ class VisionAgent:
                                 "uncertain",
                                 "Inspect this possible passage and its two openings.",
                                 padded_box(q["banks"], self.source.size),
+                            )
+                        )
+            if cuts is not None:
+                from .stencil import repair
+
+                phase = time.monotonic()
+                mask, edits = repair(self.source, mask, inv, cuts, self.check)
+                self.log("repair", dict(seconds=round(time.monotonic() - phase, 4), edits=edits))
+                for e in edits:
+                    if e["outcome"] == "applied":
+                        alerts.append(
+                            alert(
+                                "boundary",
+                                f"Check polygon {e['action']} ({e['evidence']}).",
+                                padded_box(e["polygon"], self.source.size),
                             )
                         )
             self.log("bank_trace", trace_stats)

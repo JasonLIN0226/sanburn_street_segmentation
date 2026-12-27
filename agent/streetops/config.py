@@ -15,7 +15,18 @@ ROOT = Path(__file__).resolve().parent
 MODEL = "gpt-6.2-sol"
 EFFORT = "medium"
 LEAN_MODES = ("lean", "evidence", "facts", "atlas", "concise")
-GUARDS = ("off", "geometry", "focused", "frontage", "passages", "revisit", "network", "hybrid")
+POLYGON_GUARDS = ("stencil",)
+GUARDS = (
+    "off",
+    "geometry",
+    "focused",
+    "frontage",
+    "passages",
+    "revisit",
+    "network",
+    "hybrid",
+    *POLYGON_GUARDS,
+)
 MEMORY_MODES = ("sheet", *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")
 USD = 1_000_000_000  # integer nanodollars, including sub-cent cache reads

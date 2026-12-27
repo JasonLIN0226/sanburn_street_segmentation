@@ -176,7 +176,13 @@ def exclusion_mask(image, item):
 
 
 def render(
-    image: Image.Image, inventory: dict, check=lambda: None, *, trace_banks=False, trace_stats=None
+    image: Image.Image,
+    inventory: dict,
+    check=lambda: None,
+    *,
+    trace_banks=False,
+    trace_stats=None,
+    fitted_cuts=None,
 ):
     """Return an 8-bit mask, review prompts and an inventory of road evidence."""
     check()
@@ -208,7 +214,10 @@ def render(
     junctions = possible_junction_gaps(mask, gray, inventory["roads"], inventory["exclusions"])
     for item in inventory["exclusions"]:
         check()
-        cv2.fillPoly(mask, [_fit(gray, item, 0.035, weak)], 0)
+        ring = _fit(gray, item, 0.035, weak)
+        cv2.fillPoly(mask, [ring], 0)
+        if fitted_cuts is not None:
+            fitted_cuts.append(ring)
     alerts = [
         alert(
             "junction",
