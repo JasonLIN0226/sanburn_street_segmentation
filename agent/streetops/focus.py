@@ -91,15 +91,45 @@ def _draft(plan, shape):
     return draft
 
 
-def targets(image, plan, survey):
+def _unexplained(draft, paint, issues):
+    """Recover inspection locations from uncovered areas, never from issue text."""
+    gap = cv2.distanceTransform(1 - draft, cv2.DIST_L2, 5) * STEP
+    for issue in issues:
+        if not issue.box:
+            continue
+        a, b, c, d = issue.box
+        x, y = a // STEP, b // STEP
+        window = np.s_[y : (d + STEP - 1) // STEP, x : (c + STEP - 1) // STEP]
+        free = (draft[window] == 0) & (paint[window] == 0)
+        distance = gap[window]
+        if not free.size or free.mean() < 0.35 or distance.min() > 450:
+            continue
+        valid = free & (distance >= 36) & (distance <= 1050)
+        area = cv2.countNonZero(np.uint8(valid)) * STEP**2
+        if area < 12000:
+            continue
+        # Choose actual paper near the box center. Long boxes often include
+        # several mouths separated by ink or an already explained crossing.
+        v, u = np.nonzero(valid[::3, ::3])
+        if not len(u):
+            continue
+        v, u = 3 * v, 3 * u
+        i = np.argmin((u - free.shape[1] / 2) ** 2 + (v - free.shape[0] / 2) ** 2)
+        yield (1, min(area, 1000000)), "add", (int(x + u[i]) * STEP, int(y + v[i]) * STEP)
+
+
+def targets(image, plan, survey, *, revisit=False):
     """Select at most three localized checks, including at most one paint conflict."""
     w, h = image.size
     draft = _draft(plan, ((h + STEP - 1) // STEP, (w + STEP - 1) // STEP))
     if not draft.any() or min(w, h) < 256:
         return draft, None, []
     paint = _paint(image, draft)
-    risks = sorted(_intrusions(draft, paint), reverse=True)[:1]
+    risks = [] if revisit else sorted(_intrusions(draft, paint), reverse=True)[:1]
     risks.extend(sorted(_leads(draft, paint, survey), reverse=True))
+    if revisit:
+        # Mix different sources without forwarding earlier model judgments.
+        risks.extend(sorted(_unexplained(draft, paint, plan.unresolved), reverse=True))
     selected = []
     for _, action, (x, y) in risks:
         if any(
@@ -107,7 +137,7 @@ def targets(image, plan, survey):
             for q in selected
         ):
             continue
-        size = 2560
+        size = 3328 if revisit else 2560
         left = max(0, min(x - size // 2, w - size))
         top = max(0, min(y - size // 2, h - size))
         box = [left, top, min(w, left + size), min(h, top + size)]
@@ -222,11 +252,11 @@ def _apply(plan, draft, paint, item, edit, validate):
     return revised, draft ^ change
 
 
-def focus(agent, plan, survey, validate, guide):
+def focus(agent, plan, survey, validate, guide, *, revisit=False):
     """One optional call on disagreements only. Keep the validated draft on abstention."""
     start = time.monotonic()
     agent.check()
-    draft, paint, items = targets(agent.source, plan, survey)
+    draft, paint, items = targets(agent.source, plan, survey, revisit=revisit)
     decisions = [dict(**q, outcome="declined") for q in items]
     if items:
         tool, step = "adjust_focus", "focus.0"
