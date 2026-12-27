@@ -202,3 +202,24 @@ def test_local_guard_has_explicit_frontage_contract():
     result, edits, decisions = inspect(agent, mask, inventory, [], [], [])
     assert edits[0]["outcome"] == "applied" and decisions[0]["verdict"] == "frontage"
     assert not result[230, 718] and result[312, 718]
+
+
+def test_early_paint_only_review_is_deferred_to_rendered_wall_check():
+    from streetops.focus import focus
+    from streetops.sketch import Survey
+
+    agent = fake([])
+    agent.guard = "bank_review"
+    ImageDraw.Draw(agent.source).rectangle(
+        [408, 234, 539, 372], fill="salmon", outline="black", width=5
+    )
+    ring = [[30, 188], [898, 188], [898, 541], [30, 541]]
+    plan = SimpleNamespace(roads=[SimpleNamespace(polygon=ring)], exclusions=[])
+    survey = Survey(landmarks=[], regions=[])
+    same, _ = focus(agent, plan, survey, lambda p: p, "")
+    assert same is plan and not agent.calls and agent.events[0][0] == "focus_deferred"
+    mask = np.zeros((740, 960), np.uint8)
+    cv2.fillPoly(mask, [np.int32(ring)], 255)
+    result, edits, votes = inspect(agent, mask, dict(roads=[]), [], [], [])
+    assert agent.calls == ["repair.0"] and votes[0]["verdict"] == "invalid"
+    assert not edits and np.array_equal(result, mask)

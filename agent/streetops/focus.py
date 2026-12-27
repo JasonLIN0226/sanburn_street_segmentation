@@ -274,6 +274,10 @@ def focus(agent, plan, survey, validate, guide):
     start = time.monotonic()
     agent.check()
     draft, paint, items = targets(agent.source, plan, survey, strategy=agent.guard)
+    if agent.guard == "bank_review" and items and not any(q["action"] == "add" for q in items):
+        # A color cue alone can wait for the post-render wall check.
+        agent.log("focus_deferred", dict(count=len(items), reason="paint_only"))
+        items = []
     decisions = [dict(**q, outcome="declined") for q in items]
     if items:
         tool, step = "adjust_focus", "focus.0"

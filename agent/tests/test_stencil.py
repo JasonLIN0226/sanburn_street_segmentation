@@ -115,3 +115,81 @@ def test_preserve_elevated_decks_blank_sheets_and_input_limits():
         repair(image, mask[:5], dict(roads=[]), [])
     with pytest.raises(ValueError):
         apply(mask > 0, [edit], roads, [])
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_real_shoulder_requires_continuous_wall_and_clear_paper(reverse):
+    from streetops.frontage import shoulders
+
+    img = Image.new("RGB", (1100, 1060), "ivory")
+    ring = [[162, 319], [925, 319], [925, 925], [162, 925]]
+    record = road(ring[::-1] if reverse else ring, 1)
+    record.update(fixed_edges=[1, 3], radius=12)
+    mask = np.zeros(img.size[::-1], np.uint8)
+    cv2.fillPoly(mask, [np.int32(ring)], 255)
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([125, 92, 953, 270], fill="salmon")
+    assert not list(shoulders(img, mask, [record]))
+    draw.line([125, 270, 953, 270], fill="black", width=4)
+    (p,) = shoulders(img, mask, [record])
+    # A fill that would exceed the transaction budget stays a proposal.
+    narrow = mask.copy()
+    narrow[575:, :] = 0
+    assert (
+        apply(narrow, [PolygonEdit("add", "printed_shoulder", p)], [record], [])[1][0]["outcome"]
+        == "area"
+    )
+    out, actions = apply(mask, [PolygonEdit("add", "printed_shoulder", p)], [record], [])
+    assert actions[0]["outcome"] == "applied"
+    assert out[280, 420] and not out[269, 420] and not out[310, 133]
+    draw.line([140, 309, 956, 309], fill="black", width=4)
+    assert not list(shoulders(img, mask, [record]))
+
+
+def test_fill_stops_at_an_unconfirmed_opening_or_fixed_edge():
+    from streetops.frontage import shoulders
+
+    img = Image.new("RGB", (1050, 810), "ivory")
+    ring = [[125, 330], [896, 330], [896, 600], [125, 600]]
+    item = road(ring, 0)
+    mask = np.zeros(img.size[::-1], np.uint8)
+    cv2.fillPoly(mask, [np.int32(ring)], 255)
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([82, 92, 941, 265], fill="salmon", outline="black", width=5)
+    assert not list(shoulders(img, mask, [item]))
+    item["inferred_edges"][0]["via"] = "width"
+    assert len(list(shoulders(img, mask, [item]))) == 1
+    draw.rectangle([450, 112, 580, 299], fill="ivory")
+    assert not list(shoulders(img, mask, [item]))
+
+
+@pytest.mark.parametrize("angle", [0, 23, 53, -30])
+def test_four_wall_vote_is_offered_a_whole_footprint_even_when_a_label_touches_ink(angle):
+    from streetops.frontage import fit_enclosure
+
+    img = np.full((620, 620, 3), 247, np.uint8)
+    mat = cv2.getRotationMatrix2D((300, 300), angle, 1)
+
+    def rotated(points):
+        return np.int32(np.rint(cv2.transform(np.float32([points]), mat)[0]))
+
+    raw = rotated([[192, 218], [386, 218], [386, 366], [192, 366]])
+    cell = rotated(
+        [
+            [196, 222],
+            [252, 222],
+            [252, 249],
+            [275, 249],
+            [275, 222],
+            [382, 222],
+            [382, 362],
+            [196, 362],
+        ]
+    )
+    cv2.fillPoly(img, [raw], (250, 192, 75))
+    assert fit_enclosure(Image.fromarray(img), cell.tolist()) == cell.tolist()
+    cv2.polylines(img, [raw], True, (35, 31, 26), 4)
+    cv2.line(img, *rotated([[260, 218], [260, 249]]), (45, 44, 43), 6)
+    p = np.int32(fit_enclosure(Image.fromarray(img), cell.tolist()))
+    assert len(p) == 4 and cv2.isContourConvex(p)
+    assert 0.94 < cv2.contourArea(p) / cv2.contourArea(raw) < 1.06

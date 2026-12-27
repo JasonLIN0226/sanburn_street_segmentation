@@ -11,6 +11,7 @@ from pydantic import Field
 
 from .config import ROOT
 from .contracts import Model, function_tool
+from .frontage import fit_enclosure, shoulders
 from .masks import fingerprint
 from .provider import UnusableToolOutput, pixels, text
 from .render import padded_box
@@ -215,7 +216,7 @@ def review(agent, mask, options):
     if not options:
         return []
     tool, step = "decide_polygons", "repair.0"
-    local = getattr(agent, "guard", None) == "local_review"
+    local = getattr(agent, "guard", None) in {"local_review", "bank_review"}
     schema = LocalVotes if local else Votes
     args = [function_tool(tool, schema, "Vote on every proposed street or building correction.")]
     agent.check()
@@ -265,8 +266,16 @@ def inspect(agent, mask, inventory, cuts, before, suggestions):
         before,
         suggestions,
         agent.check,
-        local=getattr(agent, "guard", None) == "local_review",
+        local=getattr(agent, "guard", None) in {"local_review", "bank_review"},
     )
+    if getattr(agent, "guard", None) == "bank_review":
+        # Refine the shape BEFORE the vote. The model sees the actual proposed delta.
+        options = [
+            Option(PolygonEdit("remove", "closed_ink", fit_enclosure(agent.source, q.edit.polygon)))
+            if q.edit.evidence == "closed_ink"
+            else q
+            for q in options
+        ]
     votes = review(agent, mask, options)
     decisions = []
     overrides = {}
@@ -279,6 +288,11 @@ def inspect(agent, mask, inventory, cuts, before, suggestions):
             if option.exclusion is not None:
                 overrides[len(edits)] = option.exclusion
             edits.append(option.edit)
+    if getattr(agent, "guard", None) == "bank_review":
+        for ring in islice(
+            shoulders(agent.source, mask, roads, agent.check), min(4, 16 - len(edits))
+        ):
+            edits.append(PolygonEdit("add", "printed_shoulder", ring))
     result, actions = apply(
         mask, edits, roads, cuts, agent.check, overrides=overrides, frontages=frontages
     )

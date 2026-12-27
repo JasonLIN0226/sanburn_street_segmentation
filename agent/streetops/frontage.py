@@ -125,3 +125,139 @@ def limit_frontage(image, mask, inventory, check=lambda: None):
     if not accepted or topology(out) != topology(mask):
         return mask, []
     return out, accepted
+
+
+def fit_enclosure(image, polygon):
+    """Repair letter-shaped notches only when all four straight printed walls agree."""
+    poly = np.int32(polygon)
+    rect = cv2.minAreaRect(poly)
+    width, height = rect[1]
+    area = cv2.contourArea(poly)
+    if min(width, height) < 30 or area < 0.70 * width * height:
+        return polygon
+    corners = cv2.boxPoints(rect).astype(float)
+    direction = np.roll(corners, -1, axis=0) - corners
+    unit = direction / np.linalg.norm(direction, axis=1)[:, None]
+    normal = np.column_stack([unit[:, 1], -unit[:, 0]]) * np.sign(
+        cv2.contourArea(np.float32(corners), oriented=True)
+    )
+    x, y, w, h = cv2.boundingRect(poly)
+    left, top = max(0, x - 35), max(0, y - 35)
+    source = np.asarray(
+        image.crop(
+            (left, top, min(image.width, x + w + 35), min(image.height, y + h + 35))
+        ).convert("L")
+    )
+    origin = [left, top]
+    shift = []
+    offset = np.arange(-9, 19)
+    for a, d, n in zip(corners, direction, normal, strict=True):
+        grid = a + np.linspace(0.05, 0.95, 48)[:, None, None] * d + offset[:, None] * n - origin
+        if (grid < 0).any() or (grid >= source.shape[::-1]).any():
+            return polygon
+        light = cv2.remap(source, np.float32(grid), None, cv2.INTER_LINEAR).astype(np.float32)
+        side = np.minimum(light[:, :6].max(1), light[:, -7:].max(1))
+        dip = side[:, None] - light[:, 7:-7]
+        strength = (dip > 27).mean(0)
+        i = np.argmax(strength + np.minimum(dip, 75).mean(0) / 300)
+        if strength[i] < 0.70 or min(np.mean(p > 27) for p in np.array_split(dip[:, i], 3)) < 0.50:
+            return polygon
+        shift.append(n * offset[i + 7])
+    moved = np.int32(np.rint(corners + shift + np.roll(shift, 1, axis=0)))
+    if not area < cv2.contourArea(moved) <= area * 1.65 or not cv2.isContourConvex(moved):
+        return polygon
+    return moved.tolist()
+
+
+def _shoulder(rgb, mask, a, b, sign, radius, paper):
+    """Require a pale missing strip up to the FIRST printed wall with color beyond."""
+    length = np.linalg.norm(b - a)
+    if length < 150:
+        return
+    u = (b - a) / length
+    n = sign * np.array([u[1], -u[0]])
+    limit = min(96, length * 0.35)
+    along = np.arange(6, length - 6, 5)
+    dist = np.arange(-34, limit + 51, 2)
+    grid = np.float32(a + along[:, None, None] * u + dist[:, None] * n)
+    if (grid < 0).any() or (grid >= mask.shape[::-1]).any():
+        return
+    road = cv2.remap(mask, grid, None, cv2.INTER_NEAREST) > 0
+    # Most of the registered inner side must still be street. A boundary
+    # internal to a junction or an island cannot seed an outward expansion.
+    present = road[:, 0] & road[:, 9] & ~road[:, -1]
+    if present.mean() < 0.72:
+        return
+    patch = cv2.remap(rgb, grid, None, cv2.INTER_LINEAR)
+    lab = cv2.cvtColor(patch, cv2.COLOR_RGB2LAB).astype(np.float32)
+    L = lab[:, :, 0]
+    painted = (np.linalg.norm(lab[:, :, 1:] - paper[1:], axis=2) > 9) & (L > 80)
+    shoulders = cv2.dilate(L, np.ones((1, 5), np.uint8))
+    stroke = (L < paper[0] - 32) & (
+        L + 19 < np.minimum(np.roll(shoulders, 5, 1), np.roll(shoulders, -5, 1))
+    )
+    stroke &= (dist >= -12) & (dist <= limit)
+    hit = stroke.argmax(1)
+    d = dist[hit]
+    # A nearer bank beats a brighter or more regular one farther away.
+    ok = present & stroke.any(1) & (d >= max(12, radius))
+    q = np.arange(len(hit))
+    after = painted[q[:, None], hit[:, None] + np.arange(5, 17)]
+    ok &= (after.mean(1) >= 0.62) & ~road[q, hit + 4]
+    gap = (dist[None, :] >= -6) & (dist[None, :] < d[:, None] - 5)
+    ok &= (gap & painted).sum(1) <= 0.08 * gap.sum(1)
+    if ok.mean() < 0.64:
+        return
+    slope, intercept = np.polyfit(along[ok], d[ok], 1)
+    near = ok & (abs(d - (intercept + slope * along)) < 7)
+    if (
+        abs(slope) > 0.20
+        or near.mean() < 0.60
+        or min(s.mean() for s in np.array_split(near, 4)) < 0.39
+    ):
+        return
+    # Do not interpolate across a doorway or an unverified strip in a long face.
+    if np.max(np.diff(along[near])) > min(60, 0.15 * length):
+        return
+    slope, intercept = np.polyfit(along[near], d[near], 1)
+    lo, hi = along[near][[0, -1]]
+    first, last = intercept + slope * lo - 2, intercept + slope * hi - 2
+    if min(first, last) < 8 or max(first, last) > limit:
+        return
+    # A real obstruction at any substantial part of the fitted strip vetoes it.
+    band = (dist[None, :] >= 6) & (dist[None, :] < intercept + slope * along[:, None] - 5)
+    support = (along >= lo) & (along <= hi)
+    if (
+        not (band & support[:, None]).any()
+        or painted[band & support[:, None]].mean() > 0.035
+        or ((stroke & band).any(1) & support).sum() > 0.08 * support.sum()
+    ):
+        return
+    p, r = a + lo * u, a + hi * u
+    return np.int32(np.rint([p - 15 * n, r - 15 * n, r + last * n, p + first * n]))
+
+
+def shoulders(image, mask, roads, check=lambda: None):
+    """Recover supported width without lengthening streets, inferring exits or crossing a junction."""
+    rgb = np.asarray(image if image.mode == "RGB" else image.convert("RGB"))
+    paper = _paper(rgb, mask)
+    if paper is None:
+        return
+    for r in roads:
+        check()
+        ring = np.int32(r["polygon"])
+        sign = np.sign(cv2.contourArea(ring, oriented=True))
+        fixed = set(r.get("fixed_edges", ()))
+        width = {e["index"] for e in r.get("inferred_edges", ()) if e["via"] == "width"}
+        if not sign:
+            continue
+        for i, a in enumerate(ring):
+            if i in fixed - width:
+                continue
+            if i and i % 64 == 0:
+                check()
+            region = _shoulder(
+                rgb, mask, a, ring[(i + 1) % len(ring)], sign, r.get("radius", 0), paper
+            )
+            if region is not None:
+                yield region.tolist()
