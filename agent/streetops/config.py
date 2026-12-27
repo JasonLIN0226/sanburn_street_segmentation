@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent
 MODEL = "gpt-6.2-sol"
 EFFORT = "medium"
 LEAN_MODES = ("lean", "evidence", "facts", "atlas")
+GUARDS = ("off", "geometry", "focused", "frontage")
 MEMORY_MODES = ("sheet", *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")
 USD = 1_000_000_000  # integer nanodollars, including sub-cent cache reads
@@ -89,8 +90,8 @@ class Settings:
     guard: str = "off"
 
     def __post_init__(self):
-        if self.guard not in ("off", "geometry", "focused"):
-            raise ValueError("STREETOPS_GUARD must be off, geometry or focused")
+        if self.guard not in GUARDS:
+            raise ValueError("STREETOPS_GUARD must be one of " + ", ".join(GUARDS))
         if self.guard != "off" and self.street_policy != "evidence":
             raise ValueError("STREETOPS_GUARD requires the evidence street policy")
         if self.memory == "atlas" and self.street_policy != "evidence":

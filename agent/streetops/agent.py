@@ -9,7 +9,7 @@ from opentelemetry import trace
 from PIL import Image
 from pydantic import ValidationError
 
-from .config import LEAN_MODES, MEMORY_MODES, ROOT, STREET_POLICIES
+from .config import GUARDS, LEAN_MODES, MEMORY_MODES, ROOT, STREET_POLICIES
 from .contracts import (
     Batch,
     Details,
@@ -105,9 +105,7 @@ class VisionAgent:
             raise ValueError("Atlas requires the evidence street policy")
         self.memory = memory
         self.street_policy = street_policy
-        if guard not in ("off", "geometry", "focused") or (
-            guard != "off" and street_policy != "evidence"
-        ):
+        if guard not in GUARDS or (guard != "off" and street_policy != "evidence"):
             raise ValueError("Unsupported guard configuration")
         self.guard = guard
         self.guard_alerts = []
@@ -488,7 +486,7 @@ class VisionAgent:
             return plan
 
         plan = self.call("sheet.0", "trace", content, ["trace_map"], 14336, checked)
-        if self.guard != "off":
+        if self.guard in ("geometry", "focused"):
             from .refine import guard
 
             plan, self.guard_alerts = guard(
@@ -549,6 +547,24 @@ class VisionAgent:
                 mask, alerts, roads = render(
                     self.source, inv, self.check, trace_banks=True, trace_stats=trace_stats
                 )
+            if route == "compact" and self.guard == "frontage":
+                from .frontage import limit_frontage
+                from .render import padded_box
+
+                phase = time.monotonic()
+                mask, changes = limit_frontage(self.source, mask, inv, self.check)
+                self.log(
+                    "frontage", dict(seconds=round(time.monotonic() - phase, 4), changes=changes)
+                )
+                for item in changes:
+                    alerts.append(
+                        alert(
+                            "boundary",
+                            "Check the printed wall and road width at this frontage.",
+                            padded_box(item["wall"], self.source.size),
+                            label=item["label"],
+                        )
+                    )
             self.log("bank_trace", trace_stats)
             spans = [s["via"] for r in inv["roads"] for s in r.get("inferred_edges", ())]
             if spans:
