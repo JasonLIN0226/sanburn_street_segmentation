@@ -378,6 +378,21 @@ export class MapView {
         const [l, t] = this.screen(a0, a1),
           [r, b] = this.screen(a2, a3)
         const active = this.focused === a.id
+        // A held suggestion is a review annotation. It never enters the editable mask layer.
+        if (active && a.suggestion?.length >= 3 && this.rev === 1 && !this.comparing && !this.strokes.length) {
+          ctx.save()
+          ctx.beginPath()
+          for (const point of a.suggestion) ctx.lineTo(...this.screen(...point))
+          ctx.closePath()
+          ctx.setLineDash([8, 4])
+          ctx.strokeStyle = "#fff"
+          ctx.lineWidth = 5
+          ctx.stroke()
+          ctx.strokeStyle = "#dc4b13"
+          ctx.lineWidth = 2.5
+          ctx.stroke()
+          ctx.restore()
+        }
         let px = (l + r) / 2,
           py = (t + b) / 2
         if (active || r - l > 130 || b - t > 100) {

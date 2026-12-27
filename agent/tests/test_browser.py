@@ -23,7 +23,7 @@ pytestmark = [
 
 
 @pytest.fixture
-def local_web(tmp_path, request, scan, inventory, make_alternative):
+def local_web(tmp_path, request, scan, inventory, make_alternative, monkeypatch):
     # Bind the port before starting the background service to avoid a port allocation race.
     self_review = getattr(request, "param", None) == "self_review"
     cfg = Settings(tmp_path / "ui-test", live=self_review)
@@ -33,13 +33,31 @@ def local_web(tmp_path, request, scan, inventory, make_alternative):
         from streetops.store import Store
 
         job = make_alternative(Store(Settings(cfg.data, live=True)), scan, inventory)
-    elif getattr(request, "param", None) == "context":
+    elif getattr(request, "param", None) in ("context", "handoff"):
         import hashlib
         import json
         from io import BytesIO
 
         from streetops.artifacts import submit
 
+        if request.param == "handoff":
+            from streetops import worker
+
+            render = worker.render
+
+            def suggest(*args, **kwargs):
+                mask, alerts, roads = render(*args, **kwargs)
+                alerts.append(
+                    dict(
+                        kind="escalation",
+                        description="Confirm the proposed street end.",
+                        box=[2, 3, 175, 96],
+                        suggestion=[[22, 18], [140, 18], [140, 42], [22, 42]],
+                    )
+                )
+                return mask, alerts, roads
+
+            monkeypatch.setattr(worker, "render", suggest)
         road = inventory["roads"][0]
         road["polygon"][1:1] = [[60, 40], [120, 40]]
         road["fixed_edges"] = [1, 3, 5]
@@ -394,3 +412,43 @@ def test_paid_visual_review_is_explicit_and_idempotent(local_web):
             assert not errors
         finally:
             browser.close()
+
+
+@pytest.mark.parametrize("local_web", ["handoff"], indirect=True)
+def test_held_candidate_is_a_temporary_outline_only_on_locate(local_web):
+    from playwright.sync_api import expect, sync_playwright
+
+    url, store, job = local_web
+    before = store.revision(job)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(
+            channel=os.getenv("STREETOPS_BROWSER_CHANNEL", "chrome"), headless=True
+        )
+        try:
+            page = browser.new_page(viewport=dict(width=1280, height=880))
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(url)
+            expect(page.locator("#mapState")).to_have_text("Preview")
+            risk = page.locator("article.risk").filter(has_text="Confirm the proposed street end.")
+            expect(risk).to_have_count(1)
+            orange = """() => {
+              const c=document.querySelector('#map')
+              const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+              for(let i=0;i<d.length;i+=4) if(d[i]===220 && d[i+1]===75 && d[i+2]===19) return true
+              return false
+            }"""
+            assert not page.evaluate(orange)
+            if not risk.locator("[data-focus]").is_visible():
+                risk.locator("[data-open]").click()
+            risk.locator("[data-focus]").click()
+            page.wait_for_function(orange, timeout=4000)
+            risk.locator("[data-focus]").blur()
+            page.keyboard.down("Space")
+            page.wait_for_function("() => !(" + orange + ")()", timeout=4000)
+            page.keyboard.up("Space")
+            page.wait_for_function(orange, timeout=4000)
+            assert not errors
+        finally:
+            browser.close()
+    assert store.revision(job) == before and store.decision(job) is None

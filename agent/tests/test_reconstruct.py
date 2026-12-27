@@ -271,3 +271,50 @@ def test_native_views_are_bounded_and_include_the_obstructed_end_without_repaint
         )
         == 2
     )
+
+
+def test_terminal_evidence_is_symmetric_and_a_frame_clip_is_not_a_printed_stop():
+    from streetops.reconstruct import Fit, end_evidence
+
+    scan, old, cap, ring = street()
+    fit = Fit(ring, [[[130, 142], [130, 302]]], "original")
+
+    def category(pixels):
+        return end_evidence(Image.fromarray(pixels), pixels.shape[:2], cap, fit)
+
+    assert category(scan) == "paired_banks"
+    for row in (142, 302):
+        single = scan.copy()
+        single[row - 4 : row + 5] = 245
+        assert category(single) == "unconfirmed"
+        assert category(single[:, :633]) == "unconfirmed"
+        single[:, 633:] = 245
+        assert category(single) == "printed_end"
+    assert (
+        end_evidence(Image.fromarray(scan), old.shape, cap, Fit(ring, fit.mouths * 2, "original"))
+        == "second_mouth"
+    )
+
+
+@pytest.mark.parametrize("pair", [True, False])
+def test_positive_vote_alone_cannot_create_an_unconfirmed_end(pair):
+    from streetops.discovery import Proposal, _vote
+
+    image, old, inv = sample(through=False)
+    paper = np.asarray(image).copy()
+    if not pair:
+        paper[265:274] = 239
+    agent = _agent(Image.fromarray(paper), approvals)
+    agent.guard = "reconstruct"
+    ring = [[198, 180], [394, 180], [394, 268], [198, 268]]
+    cap = (np.float64([210, 180]), np.float64([210, 268]), np.float64([1, 0]), 88.0)
+    # Original coarse support and a confident vote are deliberately identical.
+    q = Proposal("tangent", ring, [0.89, 0.89], False, 0, False, True)
+    out, rows, edits = _vote(agent, old, inv, [(q, cap)], strict=True)
+    assert len(rows) == 1 and rows[0]["verdict"] == "street"
+    if pair:
+        assert rows[0]["end_evidence"] == "paired_banks" and edits[0]["outcome"] == "applied"
+        assert out[202, 365]
+    else:
+        assert rows[0]["reason"] == "unconfirmed_end" and rows[0]["outcome"] == "held"
+        assert not edits and np.array_equal(out, old)

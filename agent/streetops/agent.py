@@ -688,7 +688,23 @@ class VisionAgent:
                                 padded_box(q["previous_polygon"], self.source.size),
                             )
                         )
-                    if q.get("outcome") == "held":
+                    if self.guard == "reconstruct" and (
+                        q.get("reason") == "unconfirmed_end" or q.get("outcome") == "uncertain"
+                    ):
+                        why = (
+                            "The proposed end lacks an independent street connection or printed boundary."
+                            if q.get("reason") == "unconfirmed_end"
+                            else "The image review was inconclusive."
+                        )
+                        alerts.append(
+                            alert(
+                                "escalation",
+                                f"{why} The orange outline shows a proposed {q['action']} only. Inspect the source and edit manually if justified.",
+                                padded_box(q["polygon"], self.source.size),
+                                suggestion=q["polygon"],
+                            )
+                        )
+                    elif q.get("outcome") == "held":
                         alerts.append(
                             alert(
                                 "uncertain",

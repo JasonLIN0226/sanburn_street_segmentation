@@ -515,7 +515,7 @@ def _vote(agent, mask, inventory, proposals, *, strict=False):
     pixel_limit = cv2.countNonZero(mask) * 0.10 if strict else None
     for entry in proposals:
         if strict:
-            from .reconstruct import limit_fit, rebuild
+            from .reconstruct import end_evidence, limit_fit, rebuild
 
             proposal, cap = entry
             agent.check()
@@ -526,7 +526,11 @@ def _vote(agent, mask, inventory, proposals, *, strict=False):
                 held.append(dict(row, action="add", outcome="held", reason="obstructed"))
                 continue
             edit = Link("add", proposal.kind, fit.polygon, fit.mouths, proposal.polygon)
-            row.update(polygon=edit.polygon, through=len(fit.mouths) == 2)
+            row.update(
+                polygon=edit.polygon,
+                through=len(fit.mouths) == 2,
+                end_evidence=end_evidence(agent.source, mask.shape, cap, fit),
+            )
             if fit.method != "original":
                 row["previous_polygon"] = proposal.polygon
         else:
@@ -571,6 +575,11 @@ def _vote(agent, mask, inventory, proposals, *, strict=False):
             vote, action=edit.action, auto=False, outcome="eligible" if approve else vote["verdict"]
         )
         log.append(row)
+        if approve and strict and row.get("end_evidence") == "unconfirmed":
+            # Preserve the model finding and exact candidate for the reviewer,
+            # but don't commit an extension supported only by a single wall.
+            row.update(outcome="held", reason="unconfirmed_end")
+            continue
         if approve:
             if vote["verdict"] == "frontage":
                 frontages.add(len(edits))

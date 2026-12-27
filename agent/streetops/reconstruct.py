@@ -126,8 +126,8 @@ def _outline(bits, initial, forbidden, origin, shape):
         return ring
 
 
-def _breaks(gray, cap, origin, length):
-    """Physical ends of sustained printed banks. Never cut at an arbitrary area."""
+def _bank_samples(gray, cap, origin, length):
+    """Return separate sight lines for each bank and mark unsampled paper."""
     a, b, unit, width = cap
     across = (b - a) / width
     stations = np.arange(0, length, 4)
@@ -141,6 +141,12 @@ def _breaks(gray, cap, origin, length):
         evidence = inside & (
             np.minimum(strip[:, :5].max(1), strip[:, -5:].max(1)) - strip[:, 5:-5].min(1) > 30
         )
+        yield stations, inside, evidence
+
+
+def _breaks(gray, cap, origin, length, *, visible=False):
+    """Distinguish a physical end from the limit of the field of view."""
+    for stations, inside, evidence in _bank_samples(gray, cap, origin, length):
         runs = cv2.morphologyEx(
             np.uint8(evidence[:, None]), cv2.MORPH_CLOSE, np.ones((5, 1), np.uint8)
         )
@@ -152,8 +158,39 @@ def _breaks(gray, cap, origin, length):
                 and evidence[lo:hi].mean() >= 0.75
                 and hi + 8 <= len(stations)
                 and not evidence[hi : hi + 8].any()
+                and (not visible or inside[hi : hi + 8].all())
             ):
                 yield float(stations[hi - 1])
+
+
+def end_evidence(image, shape, cap, fit):
+    """Find a positive anchor for the retained end, independent of the vote.
+
+    A collision explains where to stop growing. It does not by itself establish
+    that a street reaches the obstacle. Sample the proposed length, never the
+    discarded suffix. A clipped bank is unknown, not a visible end.
+    """
+    if len(fit.mouths) == 2:
+        return "second_mouth"
+    roi, origin = _window(fit.polygon, shape)
+    box = (roi[1].start, roi[0].start, roi[1].stop, roi[0].stop)
+    gray = np.asarray(image.crop(box).convert("L"))
+    a, b, unit, width = cap
+    axis = np.array([b[1] - a[1], a[0] - b[0]])
+    length = np.max((np.float64(fit.polygon) - a) @ (axis / (axis @ unit)))
+    # Reuse the same 16 stations and 75% ink criterion as a printed stop.
+    # The two banks must be present over the same run near the proposed end.
+    signals = []
+    for stations, _, seen in _bank_samples(gray, cap, origin, length):
+        tail = seen[stations >= length - max(64, width)]
+        if len(tail) < 16:
+            break
+        signals.append(np.convolve(tail, np.ones(16), "valid") >= 12)
+    if len(signals) == 2 and (signals[0] & signals[1]).any():
+        return "paired_banks"
+    if any(abs(z - length) <= 8 for z in _breaks(gray, cap, origin, length + 48, visible=True)):
+        return "printed_end"
+    return "unconfirmed"
 
 
 def limit_fit(image, mask, polygon, cap, fit, max_pixels):
