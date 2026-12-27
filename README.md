@@ -25,6 +25,8 @@ A28 shares a queue, provider cooldown and live capacity across workers on one ma
 
 A29.4 can stop a proposed extension at a printed wall, protect narrow branches and check each junction entrance. A separate check trims overpaint only where continuous ink separates building color from street paper. A proposed end without independent evidence stays visible to the reviewer without entering the mask. This option is off by default. On three selected development scans, mean interior F1 moved from 98.020% to 98.868%. One recovered street drove the gain. Mean excess coverage also increased slightly. On 13 regression sheets with no skipped review, mean interior F1 moved from 99.184% to 99.197%. Difficult building windows with overlap dropped from 13 to 10 of 14. All three fixes came from two related scans already seen during development. Drafts with a skipped review are counted separately.
 
+A29.4.1 keeps valid drafts when optional review is explicitly refused for insufficient quota. It handles a straight bank split into short segments as a single edge while preserving turns and marked exits. The patch reproduced all 37 archived A29.4 masks byte for byte. Open **Reports → Workspace** to check shared capacity, pending jobs and any skipped reviews.
+
 [Enable local reconstruction](agent/docs/operations.md#启用局部重构) · [Fault drills and 37 archived scans](agent/evaluation/reliability.md) · [Aggregate results](agent/evaluation/reports/sol-a28-a29.json)
 
 ## Can the tool recover the full footprint of a missing street?

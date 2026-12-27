@@ -19,7 +19,7 @@ uv run --frozen streetops serve --demo
 | Reports → Street checks | 默认比较[跨城审核规则](../evaluation/review-memory.md)与无记忆的图内漏画、多画、建筑触碰、每图费用和耗时。四版[本图笔记](../evaluation/interior-review.md)试验在 Archive → Survey notes 下。 |
 | Reports → Archive → NY2 pilot | 默认显示 A03.1，并可展开四版对照。若正查看匹配的 A03 首稿，摘要跟随该稿。调整 5 / 10 / 15 / 20 px 只改变复核口径。只有展示匹配原图和掩码的 A03 首稿时才可点 Area 1–3，定位三个窗口。 |
 | Reports → Archive → Metric library | 筛选 45 项原始定义，展开中文判读和证据。 |
-| Reports → Workspace | 当前工作区的队列、计费和审批状态。启用付费功能时顶栏保留实时用量入口。 |
+| Reports → Workspace | 查看在线名额和等待量。遇到限流或跳过复核时，留意暂停时长和待人工确认数量。启用付费功能时顶栏保留用量入口。 |
 | 顶栏图名 | 打开图幅队列。A01、A02、A03、A03.1 是同一开发图的四次试验。 |
 | Review → Locate | 每次展开一项。优先核对断路、误画的通路和沿街建筑。无定位框时根据证据查找。每次勾选 Reviewed 后定位下一项，仍可撤回勾选。 |
 | Overlay | 按 1–4 切换叠加、原稿、掩码和分屏。按住空格查看原图，F 适配。可比较时选 Compare ink center，退回时选 Return to inner bank。 |
@@ -92,7 +92,7 @@ export STREETOPS_MEMORY=atlas STREETOPS_TRIM_OVERLAP=1 STREETOPS_GUARD=focused
 
 ### 启用局部重构
 
-A28 的队列和故障处理随服务生效。启用 A29.4 的新图处理时，保持原账本、凭据和在线开关不动，在**提交端**设定以下变量并重启。提交端和 worker 需安装同一版本。只有普通 Initial 且基础切片不超过 12 张时才走这条路线，离线演示和 MAX 不会走这里。
+A28 的队列和故障处理随服务生效。启用 A29.4.1 的新图处理时，保持原账本、凭据和在线开关不动，在**提交端**设定以下变量并重启。提交端和 worker 需安装同一版本。只有普通 Initial 且基础切片不超过 12 张时才走这条路线，离线演示和 MAX 不会走这里。
 
 ```sh
 export STREETOPS_STREET_POLICY=evidence STREETOPS_MEMORY=evidence
@@ -101,6 +101,7 @@ export STREETOPS_TRANSPORT=websocket STREETOPS_GUARD=reconstruct
 ```
 
 - 在任务详情确认 `guard=reconstruct`，再看 `frontage`、`review_detail`、`discovery` 和 `boundary_checked`。没有触发原尺寸复核时可以没有 `review_detail`。遇到 `shorter_span`，放大核对墙两端有没有多涂或断路。
+- A29.4.1 在核实墙线时把同向、严格共线的自由边当作一段。转角、固定边和出口端点仍会分段。街道清单、审核界面中的原始顶点及其编号保持不变。遇到只差一个像素的拐点，也仍按两条边处理。
 - A29.4 增加 `wall_spans`。在已完成复核的首稿上，按边查找局部连续的实体墙线。出现 `applied` 时，用提醒定位修边两端，核对真实墙面、通路宽度和是否有漏掉的门口。若只看到虚线、文字或电车轨道，请用画笔恢复并保存修订。`protected` 表示候选触及其他道路或已锁定的范围。`area`、`pinch` 等标记表示本段没有写入。已有降级标记时不会执行此项复查。
 - 遇到 `unconfirmed_end` 或语义复核不确定，先定位该提醒。首稿上橙色虚线只表示建议。按住空格核对原图，必要时用画笔修订。确认提醒不会自动把建议并入结果。新修订重新签收。
 - 遇到 `degraded`，先看跳过的步骤和原因。仅限已有有效输入的可选环节。检查受影响的路段、建筑和出口，明确确认所有提醒后才可签收。生成计费未确定时禁止跳过核对。
@@ -248,6 +249,8 @@ stateDiagram-v2
 
 领取时先看可运行的任务，按提交者上次服务时间与任务创建时间中的较晚者排序，同一提交者内先进先出。未到期的任务不占 worker。临时故障最多自动延后两次，含人工重试共五次领取。多进程共享指数退避窗口与随机抖动，遵循供应商允许的最短等待。冷却结束后只有一个有效租约可以探测，收到有效计费回执才恢复。回放不受此限制。签名匹配的已完成步骤直接恢复。外部调用不能保证恰好一次。
 
+在 **Reports → Workspace** 查看本次读取时的工作区状态。Live queue 中等待数已经包含延后任务。Provider 只在暂停、等待探测或探测中显示。Drafts with skipped checks 只统计仍在审核的降级任务。打开对应图幅查看具体原因。关闭后再打开报告可以刷新。
+
 用 `streetops stats`、`GET /api/summary` 的 `scheduler` 和 `/metrics` 查看冷却、并发、待运行量、降级待审量。用 `streetops inspect JOB_ID` 查看 `scheduling` 和 `deferred` 事件。等待秒数是最早可领取时间，实际还要等待可用容量。`process` 只尝试领取一次，需要常驻 worker 才会自动唤醒。
 
 可用 `uv run --frozen python -m pytest -q -s tests/test_scheduling.py tests/test_worker_pool.py` 在临时库重跑故障演练。设计参考 [AWS 退避与抖动](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)、[Azure 熔断恢复](https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker)、[资源隔离](https://learn.microsoft.com/en-us/azure/architecture/patterns/bulkhead) 和 [HTTP 等待提示](https://www.rfc-editor.org/rfc/rfc9110.html#name-retry-after)。
@@ -261,6 +264,7 @@ stateDiagram-v2
 | 长距离推断被暂缓 | 在复核清单中查看 `Held a blank projection` 框。结合原图核对纸边、两侧街线和街道宽度。若确认出口，补画并按常规签收。原始端点仍在复核说明与工具记录中。 |
 | 需要参数补救 | 每步至多补救一次。绘图阶段的活动连接仅发送与上次工具参数绑定的文字反馈。缺少有效父响应时重建独立请求。关注 `fallbacks`、`count_requests` 和 `attempted_json_bytes`。 |
 | 明确限流 | HTTP 或 WebSocket 在生成前明确拒绝，且返回可识别的 429 限流码时先记录零费用，再延后领取。HTTP 支持秒数和日期两种 Retry-After。异常时长或大于一天的值停止本任务。额度不足不自动重试。 |
+| 明确额度不足 | `insufficient_quota` 与暂时限流分开处理。生成前的明确拒绝使共享在线队列暂停至少五分钟。HTTP 返回更长且有效的等待提示时，以该提示为准。必需步骤停止，核实账户后再人工重试。可选复核标为 `provider_quota`，保留有效底稿并要求确认。WebSocket 已开始返回生成事件后报错，按未决费用处理。 |
 | 计数接口短暂故障 | 计数阶段的传输错误、408、500、502、503、504 可以延后领取。计数阶段没有发出推理。 |
 | 首稿的可选复核不可用 | 已有有效草稿时，局部检查遇到可恢复故障、预算限制或已结算的不可用输出，保留本步输入，在复核清单中显示跳过的步骤及原因。必须逐项签收。MAX 和独立自审的必需步骤不得跳过。 |
 | 生成请求网络超时、5xx 或用量缺失 | 保留预占，状态为 `needs_check`。先确认原 worker 已停止，再核对供应商记录。严禁猜测为零、抹掉数据库或直接重发。 |
