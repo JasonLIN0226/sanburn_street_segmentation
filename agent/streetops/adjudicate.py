@@ -15,7 +15,17 @@ from .frontage import fit_enclosure, shoulders
 from .masks import fingerprint
 from .provider import OPTIONAL_FAILURES, UnusableToolOutput, pixels, skipped, text
 from .render import padded_box
-from .stencil import PolygonEdit, _overlaps, _window, apply, cells, footprint, seams
+from .stencil import (
+    Link,
+    PolygonEdit,
+    _envelope,
+    _overlaps,
+    _window,
+    apply,
+    cells,
+    footprint,
+    seams,
+)
 
 SLOTS = 6
 
@@ -180,7 +190,54 @@ def propose(image, mask, cuts, before, suggestions, check, *, local=False):
     return (adds[:3] + remove[:3] + adds[3:] + remove[3:])[:SLOTS]
 
 
-def views(image, mask, options, *, local=False):
+def _contacts(edit, mask, scale):
+    """Locate material boundaries that disappear at whole-proposal scale.
+
+    Keep both pixels and coordinates native. Ignore rounding seams and never
+    spend detail views on an unmodified envelope or a clear full-scale crop.
+    """
+    if not isinstance(edit, Link) or edit.polygon == edit.envelope or scale * 7 >= 3:
+        return
+    region, origin = _window(edit.polygon, mask.shape)
+    old = mask[region]
+    ink = footprint(edit, old, origin)
+    omitted = _envelope(edit.envelope, old.shape, origin) & ~old & ~ink
+    solid = cv2.erode(omitted, np.ones((3, 3), np.uint8))
+    boundary = cv2.dilate(solid, np.ones((5, 5), np.uint8)) & ink
+    n, labels, stats, centers = cv2.connectedComponentsWithStats(boundary, connectivity=8)
+    a, b = np.float64(edit.mouths[0])
+    axis = np.array([b[1] - a[1], a[0] - b[0]])
+    axis /= np.linalg.norm(axis)
+    stations = (np.float64(edit.polygon) - a) @ axis
+    if abs(stations.min()) > abs(stations.max()):
+        axis = -axis
+        stations = -stations
+    for k in sorted(range(1, n), key=lambda k: -stats[k, cv2.CC_STAT_AREA]):
+        if stats[k, cv2.CC_STAT_AREA] < 16:
+            break
+        # If a long contact runs up the flank and across the stop, a centroid
+        # can place the very end outside the crop. Center the terminal face.
+        x, y, w, h = stats[k, :4]
+        rows, cols = np.nonzero(labels[y : y + h, x : x + w] == k)
+        sites = np.column_stack([cols + x, rows + y]) + origin
+        on_end = (sites - a) @ axis >= stations.max() - 7
+        aim = sites[on_end].mean(axis=0) if on_end.any() else centers[k] + origin
+        yield np.int32(np.rint(aim))
+
+
+def _overlay(scan, road, change, adding):
+    for field, tint, alpha in [
+        (road, (7, 100, 250), 95),
+        (change, (252, 107, 0) if adding else (228, 12, 132), 175),
+    ]:
+        matte = Image.fromarray(field).resize(scan.size, Image.Resampling.BOX)
+        scan.paste(tint, mask=matte.point(lambda v, a=alpha: v * a / 255))
+    return scan
+
+
+def views(image, mask, options, *, local=False, details=None):
+    picked = []
+
     yield text(dict(targets=len(options)))
     for n, option in enumerate(options, 1):
         p = option.edit
@@ -199,13 +256,32 @@ def views(image, mask, options, *, local=False):
         road = mask[y:v, x:u]
         change = footprint(p, road, np.int32([x, y]))
         adding = p.action == "add"
-        for field, tint, alpha in [
-            (road, (7, 100, 250), 95),
-            (change, (252, 107, 0) if adding else (228, 12, 132), 175),
-        ]:
-            matte = Image.fromarray(field).resize(preview.size, Image.Resampling.BOX)
-            preview.paste(tint, mask=matte.point(lambda v, a=alpha: v * a / 255))
+        _overlay(preview, road, change, adding)
         yield from pixels(preview, dict(target=n, view="registered proposal"))
+        if len(picked) >= 2:
+            continue
+        scale = min(preview.width / (u - x), preview.height / (v - y))
+        for point in _contacts(p, mask, scale):
+            # Use the exact change already shown. Repainting inside a new
+            # 512 px window could clip diagonal strokes differently.
+            origin = np.clip(point - 256, [x, y], np.maximum([x, y], [u - 512, v - 512]))
+            left, top = map(int, origin)
+            right, bottom = min(u, left + 512), min(v, top + 512)
+            if any(np.max(np.abs(other - origin)) < 256 for other in picked):
+                continue
+            picked.append(origin)
+            bounds = [left, top, right, bottom]
+            if details is not None:
+                details.append(dict(target=n, box=bounds, preview_scale=round(scale, 4)))
+            sl = np.s_[top - y : bottom - y, left - x : right - x]
+            raw = image.crop(bounds).convert("RGB")
+            yield from pixels(raw, dict(target=n, view="same target, native contact, original"))
+            yield from pixels(
+                _overlay(raw, road[sl], change[sl], adding),
+                dict(target=n, view="same contact, exact proposed change at scan resolution"),
+            )
+            if len(picked) == 2:
+                break
 
 
 def review(agent, mask, options):
@@ -227,10 +303,12 @@ def review(agent, mask, options):
         guide += "\n\n" + (ROOT / "policy" / "local_review.txt").read_text().strip()
     if getattr(agent, "guard", None) in ("arbiter", "reconstruct"):
         guide += "\n\n" + (ROOT / "policy" / "continuations.txt").read_text().strip()
+    details = []
+    content = list(views(agent.source, mask, options, local=local, details=details))
+    if details:
+        agent.log("review_detail", dict(step=step, windows=details))
     try:
-        answer = agent.gateway.call(
-            step, guide, list(views(agent.source, mask, options, local=local)), args, 1536
-        )
+        answer = agent.gateway.call(step, guide, content, args, 1536)
     except OPTIONAL_FAILURES as exc:
         verdict = skipped(agent, step, exc)
     else:

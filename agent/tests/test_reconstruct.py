@@ -211,3 +211,63 @@ def test_surface_leaves_an_identified_bridge_untouched():
     out, info = inner_surface(Image.fromarray(scan), mask, dict(roads=[bridge]), strict=True)
     assert info["removed_px"] and np.array_equal(mask[:, 128:], out[:, 128:])
     assert not out[60, 77]
+
+
+def test_native_views_are_bounded_and_include_the_obstructed_end_without_repainting():
+    import base64
+    import io
+
+    from streetops.adjudicate import Option, views
+
+    image = Image.new("RGB", (3250, 1050), "white")
+    mask = np.zeros((1050, 3250), np.uint8)
+    mask[390:620, :261] = 255
+    full = [[248, 390], [2980, 390], [2980, 619], [248, 619]]
+    fitted = [
+        [248, 390],
+        [650, 390],
+        [650, 448],
+        [817, 448],
+        [817, 390],
+        [1452, 390],
+        [1452, 420],
+        [1528, 420],
+        [1528, 390],
+        [2470, 390],
+        [2470, 619],
+        [248, 619],
+    ]
+    mouths = [[[260, 390], [260, 619]]]
+    edit = Link("add", "tangent", fitted, mouths, full)
+    notes = []
+    context = list(views(image, mask, [Option(edit)], local=True, details=notes))
+    assert len(notes) == 2 and all(q["target"] == 1 for q in notes)
+    assert sum(c["type"] == "input_image" for c in context) == 6
+    terminal = next(i for i, q in enumerate(notes) if q["box"][0] < 2470 < q["box"][2])
+    a, b, u, v = notes[terminal]["box"]
+    assert u - a == v - b == 512 and u - 2470 > 128
+    raw = [c for c in context if c["type"] == "input_image"][2 + 2 * terminal : 4 + 2 * terminal]
+
+    def raster_view(c):
+        return np.asarray(Image.open(io.BytesIO(base64.b64decode(c["image_url"].split(",")[1]))))
+
+    assert np.all(raster_view(raw[0]) > 245)
+    painted = raster_view(raw[1])
+    assert painted[500 - b, 2440 - a, 2] < 150 and painted[500 - b, 2510 - a, 2] > 245
+    # A full-size contact and an unchanged shape do not get additional views.
+    unchanged = Link("add", "tangent", full, mouths, full)
+    assert (
+        sum(p["type"] == "input_image" for p in views(image, mask, [Option(unchanged)], local=True))
+        == 2
+    )
+    small = Image.new("RGB", (620, 710), "white")
+    proposal = [[24, 240], [455, 240], [455, 374], [24, 374]]
+    edited = [[24, 240], [288, 240], [288, 374], [24, 374]]
+    option = Link("add", "tangent", edited, [[[24, 240], [24, 374]]], proposal)
+    assert (
+        sum(
+            p["type"] == "input_image"
+            for p in views(small, mask[:710, :620], [Option(option)], local=True)
+        )
+        == 2
+    )
