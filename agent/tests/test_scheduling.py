@@ -187,7 +187,7 @@ def test_retry_after(hint, delay):
     assert scheduling.retry_after(hint, 10) == delay
 
 
-@pytest.mark.parametrize("fault", ["timeout", 503, 429, 403, "malformed", "long"])
+@pytest.mark.parametrize("fault", ["timeout", 503, 429, 403, "malformed", "long", "quota"])
 def test_count_outage_never_generates(fault, live, scan):
     job = post(live, scan)
 
@@ -197,6 +197,8 @@ def test_count_outage_never_generates(fault, live, scan):
             raise httpx.ReadTimeout("secret")
         if fault == "malformed":
             return httpx.Response(200, text="private")
+        if fault == "quota":
+            return httpx.Response(429, json={"error": {"code": "insufficient_quota"}})
         return httpx.Response(
             429 if fault == "long" else fault,
             headers={"retry-after": "100000000" if fault == "long" else "61"},
@@ -209,12 +211,60 @@ def test_count_outage_never_generates(fault, live, scan):
     deferred = fault in ("timeout", 503, 429)
     assert run_one(live, job, gateway_factory=gateway) == ("queued" if deferred else "failed")
     assert not live.ledger()["requests"]
+    if fault == "quota":
+        assert "quota" in live.job(job)["error"]
+        assert summary(live)["scheduler"]["circuit"] == "open"
+        advance(live)
+        assert not live.claim()
     if fault in (503, 429):
         assert public_job(live, job)["scheduling"]["retry_in_s"] >= 60
         live.control(job, "ops", "cancel")
         advance(live)
         assert not live.claim()
     assert "secret" not in json.dumps(public_job(live, job))
+
+
+@pytest.mark.parametrize("started", [False, True])
+def test_socket_quota_must_be_confirmed_before_generation(live, scan, inventory, started):
+    db = Store(replace(live.settings, compact=True, transport="websocket"))
+    job = post(db, scan)
+    responses = []
+    if started:
+        responses.append({"type": "response.created", "response": {"id": "pending"}})
+    responses.append({"type": "error", "status": 429, "error": {"code": "insufficient_quota"}})
+
+    class Socket:
+        sends = 0
+
+        def send(self, payload, *, text):
+            self.sends += 1
+            assert text and self.sends == 1
+
+        def recv(self, **kwargs):
+            return json.dumps(responses.pop(0))
+
+        def close(self):
+            pass
+
+    ws = Socket()
+
+    survey = Simulator(inventory, ["survey"])
+
+    def gateway(store, item):
+        return Gateway(store, item, transport=httpx.MockTransport(survey.respond), dial=lambda: ws)
+
+    state = run_one(db, job, gateway_factory=gateway)
+    assert not responses and ws.sends == 1 and db.ledger()["requests"] == 2
+    assert db.ledger()["spent"] == amount()
+    assert not db.job(job)["revision"]
+    if started:
+        assert state == "needs_check" and db.ledger()["pending"] > 0
+    else:
+        assert state == "failed" and db.ledger()["pending"] == 0
+        assert "quota" in db.job(job)["error"]
+        assert summary(db)["scheduler"]["cooldown_s"] > 290
+    advance(db)
+    assert db.claim() is None
 
 
 def test_websocket_refusal_only_before_response():
@@ -234,7 +284,7 @@ def test_websocket_refusal_only_before_response():
         )
 
 
-@pytest.mark.parametrize("failure", ["429", "incomplete", "lost", "5xx"])
+@pytest.mark.parametrize("failure", ["429", "incomplete", "lost", "5xx", "quota", "count_quota"])
 def test_optional_provider_failure_keeps_only_billable_safe_draft(
     live, scan, inventory, monkeypatch, failure
 ):
@@ -246,9 +296,24 @@ def test_optional_provider_failure_keeps_only_billable_safe_draft(
         return grid, grid, [dict(target=1, action="add", box=[0, 0, 180, 120])]
 
     monkeypatch.setattr("streetops.focus.targets", target)
-    sim = Simulator(inventory, ["survey", "trace", failure])
+
+    class Review(Simulator):
+        def respond(self, req):
+            if failure == "count_quota" and len(self.paid) == 2:
+                assert req.url.path.endswith("/input_tokens")
+                return httpx.Response(
+                    429,
+                    headers={"Retry-After": "601"},
+                    json={"error": {"code": "insufficient_quota"}},
+                )
+            result = super().respond(req)
+            if failure == "quota" and result.status_code == 429:
+                result.headers["Retry-After"] = "601"
+            return result
+
+    sim = Review(inventory, ["survey", "trace", failure])
     state = run_one(db, job, gateway_factory=sim.gateway)
-    assert len(sim.paid) == 3
+    assert len(sim.paid) == (2 if failure == "count_quota" else 3)
     if failure in ("lost", "5xx"):
         assert state == "needs_check" and db.ledger()["pending"] > 0
         assert not db.job(job)["revision"]
@@ -262,6 +327,11 @@ def test_optional_provider_failure_keeps_only_billable_safe_draft(
     record = db.revision(job)
     warning = record["meta"]["alerts"][-1]
     assert warning["kind"] == "escalation" and "focus.0" in warning["description"]
+    if failure in ("quota", "count_quota"):
+        assert "provider_quota" in warning["description"]
+        assert stats["scheduler"]["cooldown_s"] > 590
+        assert db.ledger()["spent"] == amount() * 2
+        assert not any(e["kind"] == "deferred" for e in db.events(job))
     choice = approval(record)
     with pytest.raises(Conflict, match="acknowledgement"):
         artifacts.decide(

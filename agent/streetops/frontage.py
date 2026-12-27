@@ -111,6 +111,34 @@ def _shorter_cut(crop, candidate, wall, origin, ports):
     return fitted, ends
 
 
+def _free_banks(ring, road, *, combine):
+    """Redundant vertices on an exactly straight bank are not physical endpoints.
+
+    Preserve the inventory and its indices. Concatenate only forward, nonzero
+    segments without a fixed edge, exit endpoint or turn at their meeting point.
+    Keep the original edge order on older policies.
+    """
+    fixed = set(road["fixed_edges"])
+    n = len(ring)
+    internal = set()
+    if combine:
+        anchors = {tuple(p) for e in road.get("exits", ()) for p in e.get("endpoints") or ()}
+        vectors = np.roll(ring, -1, axis=0).astype(np.int64) - ring
+        for i, (x, y) in enumerate(vectors):
+            if i in fixed or (i - 1) % n in fixed or tuple(ring[i]) in anchors:
+                continue
+            dx, dy = vectors[i - 1]
+            if dx * y == dy * x and dx * x + dy * y > 0:
+                internal.add(i)
+    for i, start in enumerate(ring):
+        if i in fixed or i in internal:
+            continue
+        end = (i + 1) % n
+        while end in internal:
+            end = (end + 1) % n
+        yield i, start, ring[end]
+
+
 def limit_frontage(image, mask, inventory, check=lambda: None, *, strict=False):
     """Only cut from a printed side. Revert the whole pass on topology changes."""
     if mask.shape != image.size[::-1] or mask.dtype != np.uint8:
@@ -131,12 +159,10 @@ def limit_frontage(image, mask, inventory, check=lambda: None, *, strict=False):
         sign = np.sign(cv2.contourArea(ring, oriented=True))
         if not sign:
             continue
-        for i, a in enumerate(ring):
-            if i and i % 64 == 0:
+        for k, (i, a, b) in enumerate(_free_banks(ring, road, combine=strict)):
+            if k and k % 64 == 0:
                 check()
-            if i in road["fixed_edges"]:
-                continue
-            cut = _wall(rgb, mask, a, ring[(i + 1) % len(ring)], sign, road["radius"], paper)
+            cut = _wall(rgb, mask, a, b, sign, road["radius"], paper)
             if cut is None:
                 continue
             x, y, w, h = cv2.boundingRect(cut)
@@ -407,17 +433,12 @@ def verify_frontages(image, mask, inventory, locked, check=lambda: None):
             continue
         ring = np.int32(road["polygon"])
         sign = np.sign(cv2.contourArea(ring, oriented=True))
-        fixed = set(road["fixed_edges"])
         if not sign:
             continue
-        for i, a in enumerate(ring):
-            if i and i % 64 == 0:
+        for k, (i, a, b) in enumerate(_free_banks(ring, road, combine=True)):
+            if k and k % 64 == 0:
                 check()
-            if i in fixed:
-                continue
-            proposal = _solid_span(
-                rgb, mask, a, ring[(i + 1) % len(ring)], sign, road["radius"], paper
-            )
+            proposal = _solid_span(rgb, mask, a, b, sign, road["radius"], paper)
             if proposal:
                 polygon, strength = proposal
                 options.append((strength, j, i, polygon))

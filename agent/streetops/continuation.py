@@ -60,6 +60,10 @@ class Refused(Exception):
     """A response.create was rejected before generation."""
 
 
+class QuotaRefused(Refused):
+    """Explicit quota rejection before the first response event."""
+
+
 def receive(ws, timeout=480):
     deadline = time.monotonic() + timeout
     started = False
@@ -85,8 +89,11 @@ def receive(ws, timeout=480):
                 if event["status"] == 429:
                     from .scheduling import RATE_CODES
 
-                    if (error.get("code") or error.get("type")) in RATE_CODES:
+                    code = error.get("code") or error.get("type")
+                    if code in RATE_CODES:
                         raise Throttled
+                    if code == "insufficient_quota":
+                        raise QuotaRefused
                 raise Refused
             raise Unconfirmed
         if kind in ("response.completed", "response.failed", "response.incomplete"):

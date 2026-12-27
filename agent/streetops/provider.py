@@ -21,6 +21,7 @@ from .config import EFFORT, LEAN_MODES, MODEL
 from .continuation import (
     MissingParent,
     Parent,
+    QuotaRefused,
     Refused,
     SheetSession,
     Throttled,
@@ -43,18 +44,27 @@ class UnusableToolOutput(ProviderFailure):
     """A completed, metered request produced no valid tool payload."""
 
 
-OPTIONAL_FAILURES = (Limit, UnusableToolOutput, Temporary)
+class ProviderQuota(ProviderFailure):
+    """A confirmed refusal cannot be retried just because the queue is running."""
+
+    def __init__(self):
+        super().__init__("Provider quota exhausted before generation. Check the account.")
+
+
+QUOTA_COOLDOWN = 300
+OPTIONAL_FAILURES = (Limit, UnusableToolOutput, Temporary, ProviderQuota)
 
 
 def skipped(agent, step, error):
     """Only optional stages with a validated input may keep an unchanged draft."""
-    reason = (
-        error.reason
-        if isinstance(error, Temporary)
-        else "budget"
-        if isinstance(error, Limit)
-        else "invalid"
-    )
+    if isinstance(error, Temporary):
+        reason = error.reason
+    elif isinstance(error, ProviderQuota):
+        reason = "provider_quota"
+    elif isinstance(error, Limit):
+        reason = "budget"
+    else:
+        reason = "invalid"
     agent.log("degraded", dict(step=step, reason=reason))
     return reason
 
@@ -226,7 +236,9 @@ class Gateway:
             if delay is not None:
                 raise Temporary("rate_limit" if limited else "count_unavailable")
         elif status == 429 and code == "insufficient_quota":
-            self.store.pause_provider(self.job, self.token, 300)
+            delay = retry_after(reply.headers.get("retry-after"), time.time())
+            self.store.pause_provider(self.job, self.token, max(QUOTA_COOLDOWN, delay or 0))
+            raise ProviderQuota
         raise ProviderFailure(f"Count endpoint HTTP {status} {code}".strip())
 
     def _transfer(self, kind, channel, payload, *, size, probes=0):
@@ -331,6 +343,9 @@ class Gateway:
         except Throttled:
             self.store.settle(ref, "refused", 0, cooldown=0)
             raise Temporary("rate_limit") from None
+        except QuotaRefused:
+            self.store.settle(ref, "refused", 0, cooldown=QUOTA_COOLDOWN)
+            raise ProviderQuota from None
         except Refused:
             self.store.settle(ref, "refused", 0)
             raise ProviderFailure("WebSocket request rejected before generation.") from None
@@ -344,17 +359,20 @@ class Gateway:
             code, _ = _reason(reply)
             limited = reply.status_code == 429 and code in RATE_CODES
             delay = retry_after(reply.headers.get("retry-after"), time.time())
+            quota = reply.status_code == 429 and code == "insufficient_quota"
             cooldown = None
             if limited or reply.status_code >= 500:
                 cooldown = delay or 0
-            elif reply.status_code == 429 and code == "insufficient_quota":
-                cooldown = 300
+            elif quota:
+                cooldown = max(QUOTA_COOLDOWN, delay or 0)
             self.store.settle(
                 ref,
                 "refused" if rejected else "unknown",
                 0 if rejected else None,
                 cooldown=cooldown,
             )
+            if quota:
+                raise ProviderQuota
             if limited and delay is not None:
                 raise Temporary("rate_limit")
             raise ProviderFailure(

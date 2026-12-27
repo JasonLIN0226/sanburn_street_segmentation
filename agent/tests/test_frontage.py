@@ -267,3 +267,69 @@ def test_wall_is_optional_when_no_paper_or_admission():
     inv["roads"][0]["polygon"] = [[1, 1], [1, 1], [1, 1]]
     mask[:] = 255
     assert verify_frontages(image, mask, inv, [])[1] == []
+
+
+@pytest.mark.parametrize("pieces", [1, 2, 4, 8, 16, 32])
+@pytest.mark.parametrize("reverse", [False, True])
+def test_strict_frontage_is_independent_of_redundant_vertices(pieces, reverse):
+    from copy import deepcopy
+
+    from streetops.frontage import verify_frontages
+
+    image, mask, inv = _partial(flip=reverse)
+    expected, changes = verify_frontages(image, mask, inv, [])
+    assert len(changes) == 1 and changes[0]["outcome"] == "applied"
+    points = [[742, int(y)] for y in np.linspace(40, 890, pieces + 1)]
+    ring = [[52, 40], *points, [52, 890]]
+    if reverse:
+        ring.reverse()
+    # Make the start of the polygon an interior point of the long bank.
+    offset = 1 + pieces // 2
+    ring = ring[offset:] + ring[:offset]
+    road = inv["roads"][0]
+    road["polygon"] = ring
+    road["fixed_edges"] = [i for i, p in enumerate(ring) if p[1] == ring[(i + 1) % len(ring)][1]]
+    original = deepcopy(inv)
+    raster = np.zeros_like(mask)
+    cv2.fillPoly(raster, [np.int32(ring)], 255)
+    assert np.array_equal(mask, raster)
+    first, cuts = limit_frontage(image, mask, inv, strict=True)
+    assert not cuts and np.array_equal(first, mask)
+    out, log = verify_frontages(image, first, inv, [])
+    assert np.array_equal(expected, out)
+    assert len(log) == 1 and log[0]["polygon"] == changes[0]["polygon"]
+    assert ring[log[0]["edge"]] == points[-1 if reverse else 0]
+    assert inv == original
+
+
+def test_coalescing_keeps_fixed_edges_exit_tips_and_real_turns():
+    from streetops.frontage import _free_banks
+
+    # Collinear diagonal segments, a one-pixel deflection, and a reversal.
+    ring = np.int32([[0, 0], [80, 40], [160, 80], [240, 120], [319, 160], [240, 120], [0, 240]])
+    road = {"fixed_edges": [5, 6], "exits": [{"endpoints": None}]}
+
+    def banks(combine=True):
+        return [(i, b.tolist()) for i, _, b in _free_banks(ring, road, combine=combine)]
+
+    ends = [(3, [319, 160]), (4, [240, 120])]
+    assert banks() == [(0, [240, 120]), *ends]
+    assert banks(False) == [(i, ring[i + 1].tolist()) for i in range(5)]
+    road["exits"].append({"endpoints": [[160, 80], [9, 0]]})
+    assert banks() == [(0, [160, 80]), (2, [240, 120]), *ends]
+    road["fixed_edges"].append(1)
+    assert banks() == [(0, [80, 40]), (2, [240, 120]), *ends]
+
+
+def test_dense_whole_wall_uses_strict_path_only():
+    rgb, mask, inv = scene()
+    image = Image.fromarray(rgb)
+    expected, log = limit_frontage(image, mask, inv, strict=True)
+    assert len(log) == 1
+    r = inv["roads"][0]
+    r["polygon"][2:2] = [[416, y] for y in range(90, 419, 30)]
+    r["fixed_edges"] = [0, len(r["polygon"]) - 2]
+    legacy, edits = limit_frontage(image, mask, inv)
+    assert not edits and np.array_equal(legacy, mask)
+    out, events = limit_frontage(image, mask, inv, strict=True)
+    assert np.array_equal(out, expected) and events == log
