@@ -132,3 +132,35 @@ def test_invalid_scope_or_palette_can_only_leave_a_proposal():
         raise AssertionError("no paid call expected")
 
     assert complete(_agent(image, fail), mask, inv, [])[1:] == ([], [])
+
+
+def test_tangents_ignore_short_end_vertices_and_preserve_a_taper():
+    from streetops.discovery import _clip, _ends
+
+    image, mask, inv = sample()
+    inv["roads"] = [
+        dict(
+            polygon=[[68, 180], [207, 180], [210, 180], [210, 268], [209, 268], [68, 268]],
+            fixed_edges=[2],
+        )
+    ]
+    (cap,) = list(_ends(inv["roads"]))
+    assert np.allclose(cap[2], [1, 0])
+    agent = SimpleNamespace(source=image, guard="tangents", check=lambda: None)
+    out, rings, edits = complete(agent, mask, inv, [])
+    assert (
+        len(rings) == 1 and rings[0]["auto"] and edits[0]["outcome"] == "applied" and out[220, 316]
+    )
+    # Independent bank cuts. Clamping just the corners distorts the side slope.
+    ring = _clip([[80, 20], [130, 120], [100, 135], [50, 35]], (200, 101))
+    assert [100, 60] in ring and [100, 135] in ring
+    assert _clip([[150, 50], [180, 50], [180, 70], [150, 70]], (200, 101)) is None
+
+
+def test_tangents_stop_before_a_tinted_block_and_ignore_blank_scans():
+    image, mask, inv = sample(block=True)
+    agent = SimpleNamespace(source=image, guard="tangents", check=lambda: None)
+    out, rings, edits = complete(agent, mask, inv, [])
+    assert not edits and not rings and out is mask
+    mask.fill(0)
+    assert complete(agent, mask, inv, [])[1:] == ([], [])

@@ -238,6 +238,123 @@ def discover(image, mask, inventory, suggestions, check, *, pockets=False):
     return selected
 
 
+def _tangent(pts, j, side, reach):
+    """Look back a physical distance along a bank, independent of vertex spacing."""
+    start = pts[j % len(pts)]
+    for k in range(1, len(pts) - 1):
+        delta = start - pts[(j + side * k) % len(pts)]
+        length = np.linalg.norm(delta)
+        if length >= reach:
+            return delta / length
+
+
+def _ends(roads):
+    for road in roads:
+        pts = np.asarray(road["polygon"], float)
+        for j in road.get("fixed_edges", []):
+            a, b = pts[j], pts[(j + 1) % len(pts)]
+            width = np.linalg.norm(b - a)
+            if not 32 <= width <= 720:
+                continue
+            reach = np.clip(0.65 * width, 36, 180)
+            u = _tangent(pts, j, -1, reach)
+            v = _tangent(pts, j + 1, 1, reach)
+            if u is None or v is None or u @ v < 0.93:
+                continue
+            unit = (u + v) / np.linalg.norm(u + v)
+            if abs(unit @ (b - a)) <= 0.52 * width:
+                yield a, b, unit, width
+
+
+def _clip(strip, shape):
+    """Intersect with paper, retaining a taper if only one side exits first."""
+    h, w = shape
+    frame = np.float32([[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]])
+    area, pts = cv2.intersectConvexConvex(frame, np.float32(strip))
+    if area > 0:
+        poly = cv2.convexHull(np.rint(pts).astype(np.int32))
+        if cv2.contourArea(poly) > 0:
+            return poly[:, 0].tolist()
+
+
+def _track(cap, fields, shape, issues):
+    a, b, unit, width = cap
+    road, paint, dark, edge = fields
+    lengths = np.arange(-24, min(3600, 14 * width), 8)
+    grid = a + lengths[:, None, None] * unit + np.linspace(0, 1, 21)[:, None] * (b - a)
+    inside = ((grid >= 0) & (grid < shape[::-1])).all(2)
+    x, y = np.rint(grid / STEP).astype(int).transpose(2, 0, 1)
+    x = x.clip(0, road.shape[1] - 1)
+    y = y.clip(0, road.shape[0] - 1)
+    core = inside.copy()
+    core[:, [0, 1, -2, -1]] = False
+    count = core.sum(1)
+
+    def profile(layer):
+        return (layer[y, x] * core).sum(1) / np.maximum(1, count)
+
+    street, tint, ink = map(profile, (road, paint, dark))
+    if street[:3].mean() < 0.8 or street[6:10].mean() > 0.2:
+        return
+    # Stop on loss of cross section, a transverse wall, a colored obstruction
+    # or the opposite mouth. Never scan through a building to find another road.
+    limit = (count < 3) | (ink > 0.78) | (street > 0.58)
+    limit[:-2] |= np.convolve(tint, np.ones(3) / 3, "valid") > 0.22
+    stops = np.flatnonzero(limit[5:]) + 5
+    end = int(stops[0]) if len(stops) else len(lengths) - 1
+    if lengths[end] < max(96, 0.95 * width):
+        return
+    through = bool(street[end] > 0.58 and tint[end] < 0.12)
+    barrier = bool(ink[end] > 0.78 or tint[end] > 0.12)
+    walls = edge[y[4:end, [0, -1]], x[4:end, [0, -1]]]
+    valid = inside[4:end, [0, -1]]
+    support = (walls * valid).sum(0) / np.maximum(1, valid.sum(0))
+    support[valid.sum(0) < 9] = 0
+    avg = float(tint[4:end].mean())
+    if max(support) < 0.42 or avg > 0.10 or street[4:end].mean() > 0.18:
+        return
+    tip = lengths[end] + (12 if through else -4)
+    strip = [a - unit * 12, a + unit * tip, b + unit * tip, b - unit * 12]
+    ring = _clip(strip, shape)
+    if not ring:
+        return
+    lead = _near(ring, issues)
+    if min(support) < 0.24 and not (lead or max(support) >= 0.68):
+        return
+    return Proposal(
+        "tangent",
+        ring,
+        np.round(support, 3).tolist(),
+        through,
+        round(avg, 3),
+        barrier,
+        lead,
+        bool(through and not barrier and min(support) >= 0.85 and avg < 0.025),
+    )
+
+
+def continuations(fields, mask, inventory, check):
+    candidates = []
+    for j, cap in enumerate(islice(_ends(inventory["roads"]), 512)):
+        if j % 32 == 0:
+            check()
+        item = _track(cap, fields, mask.shape, inventory.get("unresolved", []))
+        if item and _valid(item, mask):
+            candidates.append(item)
+    picked = []
+    for q in sorted(candidates, key=lambda v: -v.score):
+        if any(
+            cv2.intersectConvexConvex(np.int32(q.polygon), np.int32(r.polygon))[0]
+            > 0.50 * min(cv2.contourArea(np.int32(e.polygon)) for e in (q, r))
+            for r in picked
+        ):
+            continue
+        picked.append(q)
+        if len(picked) == 4:
+            break
+    return picked
+
+
 class Footprint(Model):
     target: int = Field(ge=1, le=4)
     action: Literal["add", "remove"]
@@ -378,9 +495,19 @@ def _visual(agent, mask, inventory):
 def complete(agent, mask, inventory, suggestions):
     if agent.guard == "footprints":
         return _visual(agent, mask, inventory)
-    proposals = discover(
-        agent.source, mask, inventory, suggestions, agent.check, pockets=agent.guard == "pockets"
-    )
+    if agent.guard == "tangents":
+        if min(mask.shape) < 256 or not mask[::STEP, ::STEP].any():
+            return mask, [], []
+        proposals = continuations(_fields(agent.source, mask), mask, inventory, agent.check)
+    else:
+        proposals = discover(
+            agent.source,
+            mask,
+            inventory,
+            suggestions,
+            agent.check,
+            pockets=agent.guard == "pockets",
+        )
     edits = [PolygonEdit("add", q.kind, q.polygon) for q in proposals if q.auto]
     exclusions = [e["polygon"] for e in inventory["exclusions"]]
     out, records = apply(mask, edits, inventory["roads"], exclusions, agent.check)
