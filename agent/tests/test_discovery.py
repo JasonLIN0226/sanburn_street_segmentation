@@ -59,3 +59,14 @@ def test_one_mouth_needs_review_and_an_exclusion_vetoes_an_auto_join():
     inv["exclusions"] = [dict(polygon=[[270, 200], [310, 200], [310, 230], [270, 230]])]
     out, _, actions = complete(agent, mask, inv, [])
     assert actions[0]["outcome"] == "excluded" and np.array_equal(mask, out)
+
+
+def test_pockets_need_an_entrance_and_keep_a_closed_outline():
+    image, mask, inv = sample()
+    inv["unresolved"] = [{"box": [201, 163, 458, 289]}]
+    options = discover(image, mask, inv, [], lambda: None, pockets=True)
+    pocket = next(q for q in options if q.kind == "pocket")
+    assert not pocket.auto
+    assert cv2.pointPolygonTest(np.int32(pocket.polygon), (280, 225), False) > 0
+    mask[170:285, :] = 0
+    assert not discover(image, mask, inv, [], lambda: None, pockets=True)

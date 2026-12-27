@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 from pydantic import Field
 
+from .config import NETWORK_GUARDS
 from .contracts import Exclusion, Model, function_tool
 from .masks import fingerprint
 from .provider import UnusableToolOutput, pixels, text
@@ -273,7 +274,8 @@ def focus(agent, plan, survey, validate, guide):
     """One optional call on disagreements only. Keep the validated draft on abstention."""
     start = time.monotonic()
     agent.check()
-    draft, paint, items = targets(agent.source, plan, survey, strategy=agent.guard)
+    strategy = "network" if agent.guard in NETWORK_GUARDS else agent.guard
+    draft, paint, items = targets(agent.source, plan, survey, strategy=strategy)
     if agent.guard == "bank_review" and items and not any(q["action"] == "add" for q in items):
         # A color cue alone can wait for the post-render wall check.
         agent.log("focus_deferred", dict(count=len(items), reason="paint_only"))
@@ -291,7 +293,7 @@ def focus(agent, plan, survey, validate, guide):
             answer = agent.gateway.call(
                 step,
                 guide,
-                list(_inputs(agent.source, draft, items, network=agent.guard == "network")),
+                list(_inputs(agent.source, draft, items, network=strategy == "network")),
                 tools,
                 3584,
             )

@@ -144,13 +144,77 @@ def _valid(option, mask):
     return cv2.countNonZero(fill & mask[roi]) < 0.6 * area
 
 
-def discover(image, mask, inventory, suggestions, check):
+def _pockets(fields, issues, check):
+    """Flood unclaimed space between solid banks. Contours may bend or taper."""
+    road, paint, dark, edge = fields
+    walls = cv2.morphologyEx(dark, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    blocked = walls | paint | road
+    adjacent = cv2.dilate(road, np.ones((9, 9), np.uint8))
+    h, w = road.shape
+    for issue in islice(issues, 64):
+        if not issue.get("box"):
+            continue
+        check()
+        a, b, c, d = np.int32(issue["box"]) // STEP
+        pad = int(np.clip(min(c - a, d - b) // 3, 12, 72))
+        x, y = max(0, a - pad), max(0, b - pad)
+        right, bottom = min(w, c + pad), min(h, d + pad)
+        view = np.s_[y:bottom, x:right]
+        open_area = 1 - blocked[view]
+        if not open_area.size or not adjacent[view].any():
+            continue
+        floor = cv2.morphologyEx(
+            open_area, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11))
+        )
+        contours, _ = cv2.findContours(floor, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        for curve in sorted(contours, key=cv2.contourArea, reverse=True)[:6]:
+            area = cv2.contourArea(curve)
+            if not 400 <= area <= 140000:
+                continue
+            rect = cv2.minAreaRect(curve)
+            narrow, long = sorted(rect[1])
+            if narrow < 8 or long < max(32, narrow * 1.55) or area < narrow * long * 0.35:
+                continue
+            local = np.zeros_like(floor)
+            cv2.drawContours(local, [curve], 0, 1, -1)
+            if not local[b - y : d - y, a - x : c - x].any():
+                continue
+            if np.sum(local & adjacent[view]) < min(20, narrow):
+                continue
+            tint = float(np.sum(local & paint[view]) / area)
+            if tint > 0.08:
+                continue
+            points = curve[:, 0, :]
+            u, v = points.T
+            fence = edge[view][v, u] != 0
+            reaches = adjacent[view][v, u] != 0
+            frame = (u + x == 0) | (v + y == 0) | (u + x == w - 1) | (v + y == h - 1)
+            # A cropped ROI edge is not a physical boundary.
+            anchors = np.mean(fence)
+            if anchors < 0.25 or np.mean(fence | reaches | frame) < 0.52:
+                continue
+            outline = cv2.dilate(local, np.ones((7, 7), np.uint8))
+            if not np.any(outline & road[view]):
+                continue
+            loops, _ = cv2.findContours(outline, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            ring = cv2.approxPolyDP(max(loops, key=cv2.contourArea), max(1.5, narrow * 0.04), True)[
+                :, 0, :
+            ]
+            poly = ((ring + [x, y]) * STEP).tolist()
+            yield Proposal(
+                "pocket", poly, [round(float(anchors), 3)], False, round(tint, 3), False, True
+            )
+
+
+def discover(image, mask, inventory, suggestions, check, *, pockets=False):
     """No ROI or unresolved issue alone counts as a polygon proposal."""
     if min(mask.shape) < 256 or not mask[::STEP, ::STEP].any():
         return []
     issues = inventory.get("unresolved", [])
     fields = _fields(image, mask)
     options = [_pair(q, issues) for q in suggestions if not q["blocked"] and not q["barrier"]]
+    if pockets:
+        options = list(_pockets(fields, issues, check))
     for i, cap in enumerate(islice(_caps(inventory["roads"]), 512)):
         if not i % 48:
             check()
@@ -159,7 +223,7 @@ def discover(image, mask, inventory, suggestions, check):
             options.append(item)
     selected = []
     for q in sorted(options, key=lambda o: -o.score):
-        if _valid(q, mask):
+        if _valid(q, mask) and not any(p.polygon == q.polygon for p in selected):
             selected.append(q)
             if len(selected) == 8:
                 break
@@ -167,7 +231,9 @@ def discover(image, mask, inventory, suggestions, check):
 
 
 def complete(agent, mask, inventory, suggestions):
-    proposals = discover(agent.source, mask, inventory, suggestions, agent.check)
+    proposals = discover(
+        agent.source, mask, inventory, suggestions, agent.check, pockets=agent.guard == "pockets"
+    )
     edits = [PolygonEdit("add", q.kind, q.polygon) for q in proposals if q.auto]
     exclusions = [e["polygon"] for e in inventory["exclusions"]]
     out, records = apply(mask, edits, inventory["roads"], exclusions, agent.check)

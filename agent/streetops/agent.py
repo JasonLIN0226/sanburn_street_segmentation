@@ -14,6 +14,7 @@ from .config import (
     GUARDS,
     LEAN_MODES,
     MEMORY_MODES,
+    NETWORK_GUARDS,
     POLYGON_GUARDS,
     REVIEW_GUARDS,
     ROOT,
@@ -501,10 +502,12 @@ class VisionAgent:
             plan, self.guard_alerts = guard(
                 self, plan, checked, policy("redraw", self.street_policy)
             )
-        if self.guard in ("focused", "revisit", "network", "hybrid", *POLYGON_GUARDS):
+        if self.guard in ("focused", "revisit", *NETWORK_GUARDS, "hybrid", *POLYGON_GUARDS):
             from .focus import focus
 
-            guide = policy("network" if self.guard == "network" else "focus", self.street_policy)
+            guide = policy(
+                "network" if self.guard in NETWORK_GUARDS else "focus", self.street_policy
+            )
             if self.guard == "revisit":
                 guide += "\n\n" + (ROOT / "policy" / "revisit.txt").read_text().strip()
             plan, alerts = focus(self, plan, survey, checked, guide)
