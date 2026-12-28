@@ -215,7 +215,7 @@ def test_ink_agreement_does_not_paint_pixels_or_cross_jobs():
 
 
 @pytest.mark.parametrize("via_socket", [True, False])
-@pytest.mark.parametrize("memory", ["geometry", "ranked_geometry"])
+@pytest.mark.parametrize("memory", ["geometry", "ranked_geometry", "anchored_geometry"])
 def test_source_chain_and_independent_review_use_only_this_attempt(
     tmp_path, monkeypatch, via_socket, memory
 ):
@@ -261,7 +261,7 @@ def test_source_chain_and_independent_review_use_only_this_attempt(
             parts = payload["input"][1]["content"]
             if i == 2:
                 assert sum("saved_observations" in p.get("text", "") for p in parts) == 2
-        review_images = 1 if memory == "ranked_geometry" else 2
+        review_images = 2 if memory == "geometry" else 1
         image_counts = [5, 1, 0] if via_socket else [5, 6, 6]
         assert sum(p["type"] == "input_image" for p in parts) == [*image_counts, review_images][i]
         if i <= 1:

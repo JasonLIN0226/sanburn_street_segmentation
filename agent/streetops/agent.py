@@ -42,12 +42,14 @@ from .self_review import REVIEW_TOOLS
 from .sketch import (
     ATLAS_DESCRIPTION,
     SKETCH_DESCRIPTION,
+    TAGGED_DESCRIPTION,
     Atlas,
     InferredStart,
     JunctionStart,
     RepeatedEdge,
     Sketch,
     Survey,
+    TaggedSketch,
     check_traversal,
 )
 
@@ -95,6 +97,8 @@ def policy(name, street_policy="solid"):
         name = "trace_evidence"
     if name in {"streets", "review_checks"}:
         parts = (shared if name == "streets" else name,)
+    elif name in {"sections", "anchored_geometry"}:
+        parts = (shared, "sections", "section_edges" if name == "sections" else "anchored_geometry")
     else:
         parts = (shared, name, "geometry") if name == "plan" else (shared, name)
     return "\n\n".join((ROOT / "policy" / (n + ".txt")).read_text().strip() for n in parts)
@@ -123,6 +127,8 @@ class VisionAgent:
             raise ValueError("Unsupported guard configuration")
         if memory in GEOMETRY_MODES and guard != "bank_alignment":
             raise ValueError("Geometry memory requires bank_alignment")
+        if memory == "anchored_geometry" and trim_overlap:
+            raise ValueError("Anchored geometry requires untrimmed windows")
         self.geometry = None
         self.reject_retraced_edges = guard in ("trace_integrity", "bank_alignment")
         # The material check is local and follows the existing reconstruction workflow.
@@ -144,7 +150,8 @@ class VisionAgent:
         declared, allowed = names, None
         if role == "plan" and "view_source_details" not in names:
             declared, allowed = [*names, "view_source_details"], names
-        guide = policy(role, self.street_policy)
+        anchored = role == "sections" and self.memory == "anchored_geometry"
+        guide = policy(self.memory if anchored else role, self.street_policy)
         if role == "network_index":
             from .network_index import NetworkIndex
 
@@ -165,7 +172,9 @@ class VisionAgent:
                     SectionBatch,
                     "Record street cross sections and protected interiors for every tile.",
                 ),
-                "submit_roads": (Sketch[InferredStart], SKETCH_DESCRIPTION),
+                "submit_roads": (TaggedSketch, TAGGED_DESCRIPTION)
+                if anchored
+                else (Sketch[InferredStart], SKETCH_DESCRIPTION),
             }
             declared, allowed = (
                 ["record_source_batch", "view_source_details", "submit_roads"],
@@ -436,6 +445,7 @@ class VisionAgent:
             self.geometry = {
                 "geometry": GeometryMemory,
                 "ranked_geometry": RankedGeometryMemory,
+                "anchored_geometry": RankedGeometryMemory,
                 "network_index": IndexedGeometryMemory,
             }[self.memory]()
             return self.geometry.trace(self)

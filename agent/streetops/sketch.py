@@ -276,6 +276,42 @@ ATLAS_DESCRIPTION = (
 BASIS = {2: "junction", 3: "width", 4: "frame"}
 
 
+TAGGED_DESCRIPTION = (
+    "Trace printed banks as [x,y]. Mark a special outgoing edge with [x,y,k] "
+    "using 1 for cap or seam, 2 junction, 3 width, 4 frame. Document exits separately."
+)
+
+
+class TaggedRoad(SketchRoad[InferredStart]):
+    # Keep the full road record. A marker only abbreviates the outgoing edge.
+    polygon: list[Annotated[list[int], Field(min_length=2, max_length=3)]] = Field(
+        min_length=3, max_length=384
+    )
+
+
+def _decode_start(vertex):
+    if len(vertex) == 2:
+        return vertex
+    x, y, kind = vertex
+    if kind == 1:
+        return {"fixed_from": [x, y]}
+    if kind in BASIS:
+        return {"infer_from": [x, y], "via": BASIS[kind]}
+    raise ValueError("Use [x,y] for print or [x,y,1..4] for a marked edge")
+
+
+class TaggedSketch(Sketch[InferredStart]):
+    roads: list[TaggedRoad] = Field(max_length=120)
+
+    def to_plan(self) -> Plan:
+        # Decode before removing zero-length segments. A coincident vertex can
+        # change which edge is marked, including the edge that closes a ring.
+        raw = self.model_dump()
+        for road in raw["roads"]:
+            road["polygon"] = [_decode_start(v) for v in road["polygon"]]
+        return Sketch[InferredStart].model_validate(raw).to_plan()
+
+
 class Course(Model):
     name: Text
     evidence: Text

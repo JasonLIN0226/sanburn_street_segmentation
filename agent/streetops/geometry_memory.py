@@ -23,6 +23,7 @@ from .contracts import (
     Ring,
     Text,
     check_plan,
+    detail_size,
     exact_ids,
     function_tool,
     trim_windows,
@@ -132,6 +133,28 @@ def _ink(image, end, other):
     dark = samples < min(165, float(np.percentile(samples[good], 80)) - 40)
     counts = cv2.dilate(np.uint8(dark), np.ones((5, 1), np.uint8)).sum(axis=1)
     return int(counts.max() >= 9)
+
+
+def native_details(request, size):
+    """Fit long thin requests into spare slots without clipping or resampling."""
+    parts = []
+    for region in request.regions:
+        box = region.box
+        # Apply the existing native area and long-axis bounds. We only use
+        # detail_size for validation, never its suggested downsampled shape.
+        detail_size(box, size)
+        width, height = box[2] - box[0], box[3] - box[1]
+        if max(width, height) <= 2304:
+            parts.append(region)
+            continue
+        axis = 0 if width > height else 1
+        first, second = box.copy(), box.copy()
+        # Cutting on a multiple of the patch size avoids two partial patches.
+        first[axis + 2] = second[axis] = box[axis] + 32 * (max(width, height) // 64)
+        parts.extend(region.model_copy(update={"box": b}) for b in (first, second))
+    if len(parts) > 4:
+        raise ValueError("Use up to four native crops of at most 2304 pixels on each side")
+    return Details(regions=parts)
 
 
 def _paired_view(image, mask, box, label, limit):
@@ -256,12 +279,15 @@ class GeometryMemory:
 
         def validate(value):
             if isinstance(value, Details):
+                if agent.memory == "anchored_geometry":
+                    value = native_details(value, size)
                 seen = agent.requested.copy()
                 for r in value.regions:
                     validate_box(r.box, size, crop=True)
                     if tuple(r.box) in seen:
                         raise ValueError("Duplicate detail request. Use the existing crop.")
                     seen.add(tuple(r.box))
+                return value
             else:
                 check_traversal(value)
                 check_plan(value, agent.notes, size)
