@@ -17,7 +17,7 @@ from opentelemetry.trace import StatusCode
 
 from .agent import VisionAgent
 from .artifacts import build_revision, load_parent, read_scan
-from .config import MATERIAL_GUARDS
+from .config import GEOMETRY_MODES, MATERIAL_GUARDS
 from .contracts import load_inventory
 from .masks import digest
 from .provider import Gateway, ProviderFailure
@@ -226,7 +226,7 @@ def execute(store: Store, item, check, gateway_factory):
                     "description": "Compare the inner bank with the ink center. Confirm that the street width and exits are preserved.",
                 }
             )
-    if compact and item["config"].get("memory") == "geometry":
+    if compact and item["config"].get("memory") in GEOMETRY_MODES:
         # Check the actual publication candidate after all local stages. No model
         # call or late automatic edit may override the topology vetoes.
         alerts.extend(agent.geometry.final_check(mask, log))

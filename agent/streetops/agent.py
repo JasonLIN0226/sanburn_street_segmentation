@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from .config import (
     DISCOVERY_GUARDS,
+    GEOMETRY_MODES,
     GUARDS,
     LEAN_MODES,
     MATERIAL_GUARDS,
@@ -120,7 +121,7 @@ class VisionAgent:
         self.street_policy = street_policy
         if guard not in GUARDS or (guard != "off" and street_policy != "evidence"):
             raise ValueError("Unsupported guard configuration")
-        if memory == "geometry" and guard != "bank_alignment":
+        if memory in GEOMETRY_MODES and guard != "bank_alignment":
             raise ValueError("Geometry memory requires bank_alignment")
         self.geometry = None
         self.reject_retraced_edges = guard in ("trace_integrity", "bank_alignment")
@@ -416,10 +417,13 @@ class VisionAgent:
 
     def compact(self):
         """Look once at the whole sheet. Reopen only the selected regions at native scale."""
-        if self.memory == "geometry":
+        if self.memory in GEOMETRY_MODES:
             from .geometry_memory import GeometryMemory
+            from .ranked_review import RankedGeometryMemory
 
-            self.geometry = GeometryMemory()
+            self.geometry = (
+                RankedGeometryMemory() if self.memory == "ranked_geometry" else GeometryMemory()
+            )
             return self.geometry.trace(self)
         size = self.source.size
         self.log("stage", {"route": "compact", "batch": 1, "total": 1}, "observe")

@@ -1,0 +1,294 @@
+"""One bounded review turn. Retrieval locates windows; edits must locate real changes."""
+
+from __future__ import annotations
+
+import hashlib
+import math
+import time
+from collections import Counter
+from typing import Annotated
+
+import cv2
+import numpy as np
+from PIL import Image
+from pydantic import Field
+
+from .config import ROOT
+from .contracts import Id, Model, Point, Ring, Text, function_tool
+from .focus import STEP, _draft
+from .geometry_memory import Edit, GeometryMemory
+from .masks import fingerprint
+from .provider import OPTIONAL_FAILURES, UnusableToolOutput, pixels, skipped, text
+from .render import alert
+
+Window = Annotated[int, Field(ge=1, le=4)]
+
+
+class LocatedPatch(Model):
+    target: Window
+    name: Id
+    evidence: Text
+    at: Point
+    polygon: Ring
+
+
+class LocalReview(Model):
+    missing: Text
+    excess: Text
+    add: list[LocatedPatch] = Field(max_length=3)
+    remove: list[LocatedPatch] = Field(max_length=3)
+    unresolved: list[Window] = Field(max_length=4)
+
+
+def _rank(risks, size, width, paint):
+    """Estimate exposed area in native square pixels, then diversify evidence sources."""
+    w, h = size
+    for (confidence, amount), action, point, reason in risks:
+        x, y = point
+        if reason == "cross_section":
+            # amount = missing samples * section length. Estimate a single
+            # road width of longitudinal support. Ink increases confidence.
+            area = amount / 7 * width * (confidence / 4)
+        elif reason == "protected_interior":
+            # A survey point is weak without independent local tint.
+            a, b = x // STEP, y // STEP
+            r = max(1, round(width / (4 * STEP)))
+            tint = paint[max(0, b - r) : b + r + 1, max(0, a - r) : a + r + 1].mean()
+            area = width**2 * (0.1 + float(tint))
+        else:
+            # _unexplained reports native area, _intrusions reports grid cells.
+            area = amount * (STEP**2 if reason == "ink_overlap" else 1)
+        border = min(x, y, w - 1 - x, h - 1 - y)
+        score = area * (0.25 + 0.75 * min(1, border / width))
+        yield dict(action=action, at=list(point), check=reason, score=round(score, 2))
+
+
+def _select(ranked, action):
+    """Up to two distinct sites: one area and one observation when available."""
+    ordered = sorted(
+        (r for r in ranked if r["action"] == action),
+        key=lambda r: (-r["score"], r["check"], tuple(r["at"])),
+    )
+    if not ordered:
+        return []
+    first = ordered[0]
+    rest = [r for r in ordered[1:] if math.dist(first["at"], r["at"]) >= 480]
+    if not rest:
+        return [first]
+    areas = {"open_question", "ink_overlap"}
+    other = next((r for r in rest if (r["check"] in areas) != (first["check"] in areas)), rest[0])
+    return [first, other]
+
+
+def _display(box):
+    # The model sees one coordinate system per pair. Letterboxing and origin
+    # offsets are never inferred by the model.
+    a, b, c, d = box
+    return [math.ceil((c - a) / 2), math.ceil((d - b) / 2)]
+
+
+def _map(point, box, *, native):
+    a, b, c, d = box
+    size = _display(box)
+    mapped = []
+    for p, start, end, n in zip(point, (a, b), (c, d), size, strict=True):
+        if native:
+            if not 0 <= p < n:
+                raise ValueError("Outside local view")
+            mapped.append(start + round(p * (end - start - 1) / max(1, n - 1)))
+        else:
+            mapped.append(round((p - start) * (n - 1) / max(1, end - start - 1)))
+    return mapped
+
+
+def _views(agent, mask, targets):
+    """The overview is for context. Only local pairs accept coordinates."""
+
+    def view(box, size, ids):
+        image = agent.source.crop(box).resize(size, Image.Resampling.LANCZOS)
+        meta = dict(targets=ids, display_wh=list(size))
+        if ids:
+            yield from pixels(image, dict(meta, view="clean"))
+        a, b, c, d = box
+        layer = Image.fromarray(mask[b:d, a:c]).resize(size, Image.Resampling.BOX)
+        image.paste((12, 104, 255), mask=layer.point(lambda v: v * 0.46))
+        yield from pixels(image, dict(meta, view="blue draft" if ids else "overview only"))
+
+    panels = {}
+    local = []
+    for t in targets:
+        box = t["box"]
+        panels.setdefault(tuple(box), []).append(t["target"])
+        local.append(
+            dict(
+                target=t["target"],
+                action=t["action"],
+                hint=_map(t["at"], box, native=False),
+                display_wh=_display(box),
+            )
+        )
+    yield text(dict(targets=local, checks=["missing streets", "excess on blocks"]))
+    w, h = agent.source.size
+    scale = min(1, 1024 / max(w, h))
+    yield from view((0, 0, w, h), (max(1, round(w * scale)), max(1, round(h * scale))), [])
+    for box, ids in panels.items():
+        agent.check()
+        yield from view(box, tuple(_display(box)), ids)
+
+
+def _locate(patch, target, slot):
+    box = target["box"]
+    point = _map(patch.at, box, native=True)
+    polygon = [_map(p, box, native=True) for p in patch.polygon]
+    if cv2.pointPolygonTest(np.int32(polygon), tuple(point), False) < 0:
+        raise ValueError("Anchor outside proposed polygon")
+    # Distinct inventory IDs even for opposite sides of the same window.
+    edit = Edit(target=slot, name=patch.name, evidence=patch.evidence, polygon=polygon)
+    return dict(target, at=point), edit
+
+
+def _verify_delta(target, draft, updated, preview, paint):
+    """A moved anchor must still describe a real change in both mask and plan."""
+    change = draft ^ updated
+    x, y = target["at"]
+    a, b, c, d = target["box"]
+    u, v = x // STEP, y // STEP
+    radius = max(2, round(min(c - a, d - b) * 0.02 / STEP))
+    near = np.s_[max(0, v - radius) : v + radius + 1, max(0, u - radius) : u + radius + 1]
+    add = target["action"] == "add"
+    intended = change[near] & (updated[near] if add else draft[near])
+    if not (intended & (preview[near] == (0 if add else 255))).any():
+        raise ValueError("Anchor misses visible change")
+    left, top, w, h = cv2.boundingRect(change)
+    if (
+        left < a // STEP
+        or top < b // STEP
+        or left + w > math.ceil(c / STEP)
+        or top + h > math.ceil(d / STEP)
+    ):
+        raise ValueError("Change escapes local view")
+    if add:
+        # A large open gap can dilute the color fraction of a smaller building.
+        # Do not let a coherent, deep incursion pass on a low global ratio.
+        region = np.s_[top : top + h, left : left + w]
+        tinted = change[region] & paint[region]
+        if tinted.any() and cv2.distanceTransform(np.pad(tinted, 1), cv2.DIST_L2, 5).max() >= 5:
+            raise ValueError("Deep colored interior")
+
+
+class RankedGeometryMemory(GeometryMemory):
+    def targets(self, agent, plan, mask):
+        risks, paint = self.risks(agent, plan, mask)
+        spans = [math.dist(s.a, s.b) for s, n in self.sections if n == 2]
+        width = float(np.median(spans)) if spans else min(agent.source.size) / 40
+        width = max(STEP, min(width, min(agent.source.size) / 8))
+        ranked = list(_rank(risks, agent.source.size, width, paint))
+        items = []
+        for action in ("add", "remove"):
+            for t in _select(ranked, action):
+                self.nominate(items, agent.source.size, action, t["at"], t["check"])
+                items[-1]["score"] = t["score"]
+        agent.log(
+            "geometry_retrieval",
+            dict(
+                candidates=len(ranked),
+                width=round(width, 1),
+                selected=len(items),
+                shortlist=sorted(ranked, key=lambda q: -q["score"])[:12],
+            ),
+        )
+        return items, paint
+
+    def ask(self, agent, mask, items):
+        step = "geometry_review.0"
+        guide = "\n\n".join(
+            (ROOT / "policy" / f"{p}.txt").read_text().strip() for p in ("evidence", "relocate")
+        )
+        tool = "review_geometry"
+        spec = function_tool(
+            tool,
+            LocalReview,
+            "Locate genuine changes in the displayed close-ups. Check both omissions and excess.",
+        )
+        try:
+            answer = agent.gateway.call(step, guide, list(_views(agent, mask, items)), [spec], 4096)
+        except OPTIONAL_FAILURES as error:
+            return None, skipped(agent, step, error)
+        try:
+            name = answer["name"]
+            agent.log("proposal", dict(step=step, tool=tool if name == tool else "forbidden"))
+            if name != tool:
+                raise ValueError("Unexpected tool")
+            result = LocalReview.model_validate(answer["arguments"])
+            for action in ("add", "remove"):
+                for p in getattr(result, action):
+                    if p.target > len(items) or action != items[p.target - 1]["action"]:
+                        raise ValueError("Unknown or reversed target")
+            if any(k > len(items) for k in result.unresolved):
+                raise ValueError("Unknown target")
+        except (KeyError, TypeError, ValueError):
+            return None, skipped(agent, step, UnusableToolOutput())
+        agent.log(
+            "tool_valid", dict(step=step, tool=tool, input_sha256=fingerprint(answer["arguments"]))
+        )
+        return result, "completed"
+
+    def review(self, agent, plan, mask, validate):
+        start = time.monotonic()
+        agent.check()
+        items, paint = self.targets(agent, plan, mask)
+        original = plan
+        result, outcome = self.ask(agent, mask, items)
+        decisions = [dict(t, outcome="declined" if result else outcome) for t in items]
+        attempts = []
+        if result is not None:
+            for idx in sorted(set(result.unresolved)):
+                agent.guard_alerts.append(
+                    alert("uncertain", "Check unresolved window.", items[idx - 1]["box"])
+                )
+            draft = _draft(plan, paint.shape)
+            preview = mask[::STEP, ::STEP]
+            seen = Counter()
+            for slot, p in enumerate((*result.add, *result.remove), 1):
+                agent.check()
+                d = decisions[p.target - 1]
+                seen[p.target] += 1
+                info = dict(target=p.target, slot=slot, action=d["action"], outcome="rejected")
+                try:
+                    if seen[p.target] > 2:
+                        raise ValueError("At most two patches per target")
+                    located, edit = _locate(p, d, slot)
+                    info.update(
+                        at=located["at"], distance=round(math.dist(d["at"], located["at"]), 1)
+                    )
+                    revised, updated = self.checked_edit(
+                        plan, draft, paint, located, edit, validate
+                    )
+                    _verify_delta(located, draft, updated, preview, paint)
+                except ValueError as error:
+                    info["reason"] = str(error)[:128]
+                    if d["outcome"] != "accepted":
+                        d["outcome"] = "rejected"
+                else:
+                    plan, draft = revised, updated
+                    info["outcome"] = d["outcome"] = "accepted"
+                attempts.append(info)
+                agent.guard_alerts.append(
+                    alert(
+                        "boundary", f"Inspect {d['action']} review ({info['outcome']}).", d["box"]
+                    )
+                )
+        agent.log(
+            "geometry_review",
+            dict(
+                seconds=round(time.monotonic() - start, 4),
+                mask_sha256=hashlib.sha256(memoryview(mask)).hexdigest(),
+                draft_sha256=fingerprint(original.model_dump()),
+                outcome=outcome,
+                items=decisions,
+                patches=attempts,
+                missing_checked=result is not None,
+                excess_checked=result is not None,
+            ),
+        )
+        return plan

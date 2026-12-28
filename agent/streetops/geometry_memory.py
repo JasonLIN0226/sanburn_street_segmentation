@@ -240,7 +240,7 @@ class GeometryMemory:
         agent.log(
             "sheet_memory",
             dict(
-                mode="geometry",
+                mode=agent.memory,
                 sections=len(self.sections),
                 paired_ink=sum(n == 2 for _, n in self.sections),
                 protected=len(self.protected),
@@ -329,7 +329,7 @@ class GeometryMemory:
         box = [left, top, min(w, left + side), min(h, top + side)]
         items.append(dict(target=len(items) + 1, action=action, at=at, box=box, check=reason))
 
-    def targets(self, agent, plan, mask):
+    def risks(self, agent, plan, mask):
         h, w = mask.shape
         grid = np.uint8(mask[::STEP, ::STEP] > 0)
         paint = _paint(agent.source, grid) if grid.any() else np.zeros_like(grid)
@@ -343,6 +343,10 @@ class GeometryMemory:
                 (priority, action, list(at), "open_question")
                 for priority, action, at in _unexplained(grid, paint, plan.unresolved)
             )
+        return risks, paint
+
+    def targets(self, agent, plan, mask):
+        risks, paint = self.risks(agent, plan, mask)
         # Reserve two slots per direction. A cluster of colored roofs must not
         # consume the budget for checking an unpainted approach (or vice versa).
         items = []
@@ -436,6 +440,22 @@ class GeometryMemory:
                 return audit, "completed"
         raise RuntimeError("Review bound reached")
 
+    def checked_edit(self, plan, draft, paint, target, edit, validate):
+        """Both review strategies enforce the same connectivity and memory invariants."""
+        revised, updated = _apply(plan, draft, paint, target, edit, validate, strict=True)
+        if any(
+            updated[y // STEP, x // STEP] and not draft[y // STEP, x // STEP]
+            for x, y in self.protected
+        ):
+            raise ValueError("New coverage of protected point")
+        for s, n in self.sections:
+            if n != 2:
+                continue
+            x, y = ((a + b) // (2 * STEP) for a, b in zip(s.a, s.b, strict=True))
+            if draft[y, x] and not updated[y, x]:
+                raise ValueError("Would cut a supported cross section")
+        return revised, updated
+
     def review(self, agent, plan, mask, validate):
         start = time.monotonic()
         agent.check()
@@ -455,18 +475,7 @@ class GeometryMemory:
                 agent.check()
                 d = decisions[e.target - 1]
                 try:
-                    revised, updated = _apply(plan, draft, paint, d, e, validate, strict=True)
-                    if any(
-                        updated[y // STEP, x // STEP] and not draft[y // STEP, x // STEP]
-                        for x, y in self.protected
-                    ):
-                        raise ValueError("New coverage of protected point")
-                    for s, n in self.sections:
-                        if n != 2:
-                            continue
-                        x, y = ((a + b) // (2 * STEP) for a, b in zip(s.a, s.b, strict=True))
-                        if draft[y, x] and not updated[y, x]:
-                            raise ValueError("Would cut a supported cross section")
+                    revised, updated = self.checked_edit(plan, draft, paint, d, e, validate)
                     plan, draft = revised, updated
                 except ValueError:
                     d["outcome"] = "rejected"

@@ -17,7 +17,7 @@ import httpx
 from opentelemetry import trace
 from PIL import Image
 
-from .config import EFFORT, LEAN_MODES, MODEL
+from .config import EFFORT, GEOMETRY_MODES, LEAN_MODES, MODEL
 from .continuation import (
     MissingParent,
     Parent,
@@ -187,7 +187,7 @@ class Gateway:
         self.job = item["id"]
         self.token = item["lease"]
         self.lean = (
-            item["config"].get("memory") in (*LEAN_MODES, "geometry")
+            item["config"].get("memory") in (*LEAN_MODES, *GEOMETRY_MODES)
             and item["config"].get("route") == "compact"
             and item["mode"] == "initial"
         )
