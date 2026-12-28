@@ -63,5 +63,6 @@
   {"name":"A36.1","commit":"95645b98f11f744cd561b3f5e7aac39bc30314c0","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"9e58dcb729fbe402a31d69a77cfeabaa9166a2b6cc8d0025a226e426a81f620f"}},
   {"name":"A36.2","commit":"7420ebebe210a3c97daf42de74ce85d2d1fcea5c","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"1c5ccc7211b178a65407cd03c107e77d30a8e99c3b8290b54851ec7d75d1be16"}},
   {"name":"A37","commit":"cf1fcf0a9922093f0eea01004b706f9499041bb1","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"51ae7ec212cd761b5d542da9bfa352cafb788a47f9ff0cb08c149cfbcf48a9ad"}},
-  {"name":"A38","commit":"83f63623112352ba055771c530b20ba7e3c7997f","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"053ca63f7d1bdaacf4267988050b71ba396324ae24edba7aa201420251fa6a70"}}
+  {"name":"A38","commit":"83f63623112352ba055771c530b20ba7e3c7997f","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"053ca63f7d1bdaacf4267988050b71ba396324ae24edba7aa201420251fa6a70"}},
+  {"name":"A39","commit":"330d7775371fc7f0c2a94e29ccc6a3dc35fec9b0","source_only":{"model":"gpt-6.2-sol","effort":"medium","workflow":"2db8b24b0cbf0f1d415f795175841c32a1905b715454290b7b0af90ffbd1ba08"}}
 ]
