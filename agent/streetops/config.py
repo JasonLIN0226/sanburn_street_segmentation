@@ -33,7 +33,8 @@ GUARDS = (
     *DISCOVERY_GUARDS,
     *MATERIAL_GUARDS,
 )
-BANK_MODES = ("bank_geometry", "bounded_geometry")
+BOUNDED_MODES = ("bounded_geometry", "strip_geometry")
+BANK_MODES = ("bank_geometry", *BOUNDED_MODES)
 TAGGED_MODES = ("anchored_geometry", "efficient_geometry", *BANK_MODES)
 GEOMETRY_MODES = ("geometry", "ranked_geometry", "network_index", *TAGGED_MODES)
 MEMORY_MODES = ("sheet", *GEOMETRY_MODES, *LEAN_MODES, "off", "rules", "review")

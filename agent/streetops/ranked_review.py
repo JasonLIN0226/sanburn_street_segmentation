@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from pydantic import Field
 
-from .config import BANK_MODES, ROOT
+from .config import BANK_MODES, BOUNDED_MODES, ROOT
 from .contracts import Id, Model, Point, Ring, Text, function_tool
 from .focus import STEP, _draft
 from .geometry_memory import Edit, GeometryMemory
@@ -332,7 +332,7 @@ def _verify_delta(target, draft, updated, preview, paint):
 class RankedGeometryMemory(GeometryMemory):
     def targets(self, agent, plan, mask):
         mode = getattr(agent, "memory", None)
-        reserve = [] if mode == "bounded_geometry" else None
+        reserve = [] if mode in BOUNDED_MODES else None
         risks, paint = self.risks(agent, plan, mask, reserve=reserve)
         spans = [math.dist(s.a, s.b) for s, n in self.sections if n == 2]
         width = float(np.median(spans)) if spans else min(agent.source.size) / 40
@@ -380,7 +380,7 @@ class RankedGeometryMemory(GeometryMemory):
         guide = "\n\n".join(
             (ROOT / "policy" / f"{p}.txt").read_text().strip() for p in ("evidence", "relocate")
         )
-        if getattr(agent, "memory", None) == "bounded_geometry":
+        if getattr(agent, "memory", None) in BOUNDED_MODES:
             guide += "\n\n" + (ROOT / "policy" / "infill.txt").read_text().strip()
         tool = "review_geometry"
         spec = function_tool(
@@ -444,10 +444,7 @@ class RankedGeometryMemory(GeometryMemory):
                         plan, draft, paint, located, edit, validate
                     )
                     _verify_delta(located, draft, updated, preview, paint)
-                    if (
-                        getattr(agent, "memory", None) == "bounded_geometry"
-                        and d["action"] == "add"
-                    ):
+                    if getattr(agent, "memory", None) in BOUNDED_MODES and d["action"] == "add":
                         if gray is None:
                             gray = _gray(agent.source)
                         info["support"] = []

@@ -14,6 +14,7 @@ from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
 
 from .contracts import Details, native_details, prior_detail
+from .detail_memory import fresh_strip
 from .masks import MAX_SIDE, fingerprint, json_bytes
 
 WS_ENDPOINT = "wss://api.openai.com/v1/responses"
@@ -276,8 +277,26 @@ class Parent:
         ):
             raise ValueError("Expected one to four captioned detail crops or source windows")
         reuse = bool(header) and not repair and self.tool == "view_source_details"
-        if len(delta) > 8 or reuse:
+        strip = (
+            any("requested_box" in t["text"] for t in delta[::2])
+            and self.tool == "view_source_details"
+        )
+        if len(delta) > 8 or reuse or strip:
             labels = [json.loads(t["text"]) for t in delta[::2]]
+            if strip:
+                prior = list(_prior_boxes(parts[: self.size]))
+                for t in labels:
+                    if isinstance(t, dict) and "requested_box" in t:
+                        original = t["requested_box"]
+                        if (
+                            not isinstance(original, list)
+                            or len(original) != 4
+                            or not all(type(x) is int for x in original)
+                            or fresh_strip(original, prior)
+                            != (t.get("box"), t.get("previous_native_box"))
+                        ):
+                            raise ValueError("Invalid native strip reference")
+                        t["box"] = original
             expected = [
                 dict(box=t.get("box"), question=t.get("question"))
                 for t in labels

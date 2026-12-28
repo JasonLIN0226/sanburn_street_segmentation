@@ -30,6 +30,7 @@ def first_mask(calls, events, memory, size):
         "efficient_geometry": TaggedSketch,
         "bank_geometry": TaggedSketch,
         "bounded_geometry": TaggedSketch,
+        "strip_geometry": TaggedSketch,
     }
     submissions = [c for c in calls if (c.get("result") or {}).get("name") == "submit_roads"]
     if memory not in formats or not submissions:

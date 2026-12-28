@@ -32,6 +32,7 @@ from .contracts import (
     trim_windows,
     validate_box,
 )
+from .detail_memory import fresh_strip
 from .focus import STEP, _apply, _draft, _intrusions, _paint, _unexplained
 from .masks import fingerprint
 from .provider import OPTIONAL_FAILURES, UnusableToolOutput, pixels, skipped, text
@@ -420,6 +421,7 @@ class GeometryMemory:
                 dict(round=i + 1, remaining=remaining, regions=[r.box for r in plan.regions]),
             )
             reused = {}
+            earlier = agent.requested.copy()
             if agent.memory in BANK_MODES:
                 for j, r in enumerate(plan.regions):
                     prev = prior_detail(r.box, agent.requested)
@@ -445,11 +447,24 @@ class GeometryMemory:
                 if j in reused:
                     continue
                 agent.check()
-                agent.requested.add(tuple(r.box))
+                label = dict(r.model_dump(), detail_rounds_remaining=remaining, native=True)
+                box = r.box
+                if agent.memory == "strip_geometry":
+                    match = fresh_strip(box, earlier)
+                    if match:
+                        box, prior = match
+                        label.update(
+                            box=box,
+                            requested_box=r.box,
+                            previous_native_box=prior,
+                            instruction="Use this native crop with the earlier native view for the full requested box. Coordinates are absolute.",
+                        )
+                        agent.log("native_strip", dict(requested=r.box, sent=box, prior=prior))
+                agent.requested.add(tuple(box))
                 content.extend(
                     pixels(
-                        agent.source.crop(r.box),
-                        dict(r.model_dump(), detail_rounds_remaining=remaining, native=True),
+                        agent.source.crop(box),
+                        label,
                     )
                 )
         del content
