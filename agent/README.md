@@ -25,7 +25,13 @@ uv sync --frozen --python 3.12
 | 绘制 | 从全部基础切片和选定局部提出多边形。原图可以推翻勘察判断。 | [流程](streetops/agent.py) · [工具约束](streetops/contracts.py) |
 | 交付 | OpenCV 贴线和检查，人可修改、要求自我复核或签收。 | [渲染](streetops/render.py) · [复核](streetops/self_review.py) · [版本校验](streetops/artifacts.py) |
 
-普通 Initial 不超过 12 块，正常生成两次。大图和 MAX 分阶段读取。默认保留[双实线规则](streetops/policy/streets.txt)。与 GT v1 对齐的[证据规则](streetops/policy/evidence.txt)允许连接有充分依据的短缺口和高架桥面。两套规则可独立于记忆策略选择。没有城市专用修补。
+默认紧凑 Initial 处理不超过 12 块的图幅，正常生成两次。大图和 MAX 分阶段读取。默认保留[双实线规则](streetops/policy/streets.txt)。与 GT v1 对齐的[证据规则](streetops/policy/evidence.txt)允许连接有充分依据的短缺口和高架桥面。两套规则可独立于记忆策略选择。没有城市专用修补。
+
+## A33 如何让复核同时发现漏画和多画？
+
+打开几何记忆后，Sol 每看一组图就记录街道两侧的一对点和应避开的建筑内部点。绘制时沿用当前图幅的记录。复核时对照原图和实际首稿，分别检查漏画与越界。只有通过几何和连通性检查的修改才能写回。这个选项会增加读图和复核请求，默认关闭。
+
+[三张开发图的对比和限制](evaluation/geometry-memory.md) · [运行配置](docs/operations.md#几何记忆与双向复核) · [合成测试](tests/test_geometry_memory.py)
 
 ## A32.1 怎样收回越过墙线的街道？
 

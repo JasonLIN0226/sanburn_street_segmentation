@@ -140,6 +140,25 @@ export STREETOPS_GUARD=trace_integrity
 
 [调度和重构的验证范围](../evaluation/reliability.md) · [调度升级与故障恢复](#a28-调度与故障隔离)
 
+### 几何记忆与双向复核
+
+A33 沿用 A32.1 的贴线、局部重构、建筑和拓扑检查。给提交端和 worker 使用同一代码版本，再设置以下选项并重启。只影响新提交、至多 12 块的普通紧凑 Initial。较大图幅和 MAX 仍走分阶段流程。
+
+```sh
+export STREETOPS_COMPACT=1 STREETOPS_MEMORY=geometry STREETOPS_STREET_POLICY=evidence
+export STREETOPS_GUARD=bank_alignment STREETOPS_TRIM_OVERLAP=0
+export STREETOPS_TRANSPORT=websocket STREETOPS_SURFACE=1
+```
+
+上线推理仍由现有授权、凭据、单任务上限和总账本控制。开启记忆本身不会触发请求。这里的 `geometry` 是记忆模式。旧选项 `STREETOPS_GUARD=geometry` 指另一种几何复核，不能用来启用 A33。切回 A32.1 的组合只需将记忆改回 `evidence`。已提交任务仍校验各自的工作流指纹。
+
+- 读图每组至多四块。按原图坐标验证跨街测量、保护点和图块 ID。只有插图或未见街道的图块也必须有记录。勘察记录只在本任务内使用。连接失去上文时，只有服务端明确表示未开始生成，才可按现有规则回退并发送完整上下文。
+- 对照 `sheet_memory` 和 `observed` 查看横断面、墨线支持和保护点。墨线计数只用于提示，不能证明街道身份。初稿最多请求三轮局部，每轮至多四张，轮数受分组数约束。
+- `geometry_review` 保存实际首稿像素摘要、两个检查是否完成及每个局部建议的结果。漏画和多画各有两个初选位置，模型还能从总览为每个方向各补一个位置。复核可以保留原图。拒绝、保留和未完成需分开看。
+- `geometry_checked` 对全部后处理完成的候选再量一次。复核没完成时检查 `degraded` 和人工核查提示。若费用状态未知，保留预留并查账。几何疑点不能作为评估真值或自动签收条件。
+
+离线自检可运行 `uv run --frozen python -m pytest -q tests/test_geometry_memory.py`。其中包含完整的合成 worker 流程、连续会话和无状态路径。[实验与口径](../evaluation/geometry-memory.md)
+
 ### 核对长街沿
 
 A32.1 沿用 A31 的重复走边检查。保持普通紧凑首稿、`evidence` 规则和原有复核设置。设置后重启提交端，新任务详情应显示 `guard=bank_alignment`。切回 `trace_integrity` 可复原 A31 行为。历史任务和人工编辑不变。
@@ -401,7 +420,7 @@ uv run --frozen python scripts/snapshot.py "$HOME/StreetOps-snapshot"
 | `STREETOPS_LIVE` | 默认为关闭。只有启用并确认计费，才能提交新的模型任务。常规演示不需要开启。 |
 | `STREETOPS_KEY_FILE` | 由执行进程读取的现有 OpenAI 配置路径，也支持进程级环境变量。密钥不进作业、浏览器或 Git。 |
 | `STREETOPS_BUDGET_USD` 和 `STREETOPS_JOB_CAP_USD` | 本地默认总额 50、任务上限 3。数据库预算只会下调。试验文件可进一步降低单次额度。计量不覆盖其他项目或不同数据库里的调用。 |
-| `STREETOPS_MEMORY` | 普通 Initial 使用 `sheet` 保留本图笔记，`lean` 另启用验证过的勘察复用和轻量计数。`evidence` 沿用这两项，仅传位置索引和读图指引。`facts` 在同一批位置附加短摘录。`atlas` 保留全图方位与坐标索引，使用简写顶点。`concise` 保留完整视图，采用相同的简写编码。历史对照 `off` 只带图与定位，`rules` 加入通用检查，`review` 只在另行发起的自我复核里加载检查。 |
+| `STREETOPS_MEMORY` | `geometry` 需要 `bank_alignment` 和 `evidence` 街道规则，见[几何记忆](#几何记忆与双向复核)。普通 Initial 使用 `sheet` 保留本图笔记，`lean` 另启用验证过的勘察复用和轻量计数。`evidence` 沿用这两项，仅传位置索引和读图指引。`facts` 在同一批位置附加短摘录。`atlas` 保留全图方位与坐标索引，使用简写顶点。`concise` 保留完整视图，采用相同的简写编码。历史对照 `off` 只带图与定位，`rules` 加入通用检查，`review` 只在另行发起的自我复核里加载检查。 |
 | `STREETOPS_GUARD` | 默认 `off`。选择 `geometry` 做几何复核，或选 `focused` 叠加一次按需局部复核。`frontage`、`passages`、`revisit`、`network` 见 [A13 至 A17](#切换-a13-至-a17)。A23 至 A27 见[候选策略](#切换-a23-至-a27)。`reconstruct` 见[局部重构](#启用局部重构)。`material` 见[建筑误涂和缺口](#检查大片建筑误涂和缺口)。`trace_integrity` 见[拦截重复走边](#拦截重复走边)。`bank_alignment` 见[核对长街沿](#核对长街沿)。仅适用于 `evidence` 规则的普通紧凑首稿。 |
 | `STREETOPS_STREET_POLICY` | `solid` 延续双实线约束。`evidence` 用于对齐 GT v1，先确认街道，再按两端证据补短缺口，保留有印刷证据的桥面。人工复核的自动补画仍要求实线或真实路口。 |
 | `STREETOPS_TRIM_OVERLAP` | 默认为 `0`。设为 `1` 只调整普通 Initial 基础切片的多余重叠，保留 192 原图像素。独立于记忆模式，原尺寸放大图和最终掩码不会裁边。 |
