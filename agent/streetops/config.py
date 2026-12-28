@@ -19,7 +19,7 @@ NETWORK_GUARDS = ("network", "pockets", "tangents", "arbiter", "reconstruct")
 DISCOVERY_GUARDS = ("corridors", "pockets", "footprints", "tangents", "arbiter", "reconstruct")
 REVIEW_GUARDS = ("adjudicate", "local_review", "bank_review")
 POLYGON_GUARDS = ("stencil", *REVIEW_GUARDS)
-MATERIAL_GUARDS = ("material", "trace_integrity")
+MATERIAL_GUARDS = ("material", "trace_integrity", "bank_alignment")
 GUARDS = (
     "off",
     "geometry",

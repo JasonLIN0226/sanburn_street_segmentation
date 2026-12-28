@@ -133,11 +133,12 @@ def test_connected_paper_only_proposes_confirmed_length():
     assert not get(paper)
 
 
+@pytest.mark.parametrize("guard", ["material", "trace_integrity", "bank_alignment"])
 @pytest.mark.parametrize("degraded", [False, True])
 def test_worker_keeps_review_and_degraded_draft_separate(
-    live, scan, inventory, monkeypatch, degraded
+    live, scan, inventory, monkeypatch, degraded, guard
 ):
-    settings = replace(live.settings, compact=True, street_policy="evidence", guard="material")
+    settings = replace(live.settings, compact=True, street_policy="evidence", guard=guard)
     db = Store(settings)
 
     def target(*args, **kwargs):
@@ -147,7 +148,8 @@ def test_worker_keeps_review_and_degraded_draft_separate(
     monkeypatch.setattr("streetops.focus.targets", target)
     checked = []
 
-    def audit(image, mask, inv, locked, check, *, advisory):
+    def audit(image, mask, inv, locked, check, *, advisory, align):
+        assert align == (guard == "bank_alignment")
         check()
         checked.append(advisory)
         return mask, [
@@ -164,7 +166,7 @@ def test_worker_keeps_review_and_degraded_draft_separate(
     sim = Simulator(inventory, ["survey", "trace"] + (["429"] if degraded else []))
     assert run_one(db, job, gateway_factory=sim.gateway) == "review"
     meta = public_job(db, job)
-    assert meta["guard"] == "material" and bool(meta["metrics"]["degraded"]) == degraded
+    assert meta["guard"] == guard and bool(meta["metrics"]["degraded"]) == degraded
     assert checked == [degraded] and db.decision(job) is None
     assert any(e["kind"] == "material_checked" for e in meta["events"])
     assert any(a.get("suggestion") for a in db.revision(job)["meta"]["alerts"])

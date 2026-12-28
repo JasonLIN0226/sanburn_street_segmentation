@@ -76,6 +76,8 @@ class TraceSimulator(Simulator):
         ("trace_integrity", 0, 0),
         ("trace_integrity", 1, 1),
         ("trace_integrity", 2, 2),
+        ("bank_alignment", 1, 1),
+        ("bank_alignment", 2, 2),
     ],
 )
 def test_retry_from_source_is_bounded_and_accounted(

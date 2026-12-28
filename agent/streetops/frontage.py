@@ -347,6 +347,16 @@ def shoulders(image, mask, roads, check=lambda: None):
                 yield region.tolist()
 
 
+def _ink_samples(rgb, points, n):
+    """Return two-sided stroke evidence and the darkest native sample."""
+    scan = np.float32(points[:, None] + np.arange(-12, 13)[:, None] * n)
+    stripe = cv2.remap(rgb, scan, None, cv2.INTER_LINEAR)
+    gray = cv2.cvtColor(stripe, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    margin = np.minimum(gray[:, :5].max(1), gray[:, -5:].max(1))
+    mark = gray[:, 8:-8].min(1)
+    return mark + 36 < margin, mark
+
+
 def _solid_spans(rgb, mask, a, b, sign, radius, paper):
     """Measure each local stroke between an occupied frontage and unpainted street.
 
@@ -411,11 +421,8 @@ def _solid_spans(rgb, mask, a, b, sign, radius, paper):
             continue
         s = np.arange(t[0], t[-1] + 1)
         points = a + s[:, None] * u + (slope * s + base)[:, None] * n
-        scan = np.float32(points[:, None] + np.arange(-12, 13)[:, None] * n)
-        stripe = cv2.remap(rgb, scan, None, cv2.INTER_LINEAR)
-        gray = cv2.cvtColor(stripe, cv2.COLOR_RGB2GRAY).astype(np.float32)
-        margin = np.minimum(gray[:, :5].max(1), gray[:, -5:].max(1))
-        observed = np.flatnonzero(gray[:, 8:-8].min(1) + 36 < margin)
+        ink, _ = _ink_samples(rgb, points, n)
+        observed = np.flatnonzero(ink)
         if len(observed) < 0.94 * len(points) or np.diff(observed).max() > 4:
             continue
         # Retreat to supported endpoints and retain the stroke as a separate

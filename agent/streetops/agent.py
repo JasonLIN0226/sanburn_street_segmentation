@@ -120,7 +120,7 @@ class VisionAgent:
         self.street_policy = street_policy
         if guard not in GUARDS or (guard != "off" and street_policy != "evidence"):
             raise ValueError("Unsupported guard configuration")
-        self.reject_retraced_edges = guard == "trace_integrity"
+        self.reject_retraced_edges = guard in ("trace_integrity", "bank_alignment")
         # The material check is local and follows the existing reconstruction workflow.
         self.guard = "reconstruct" if guard in MATERIAL_GUARDS else guard
         self.guard_alerts = []

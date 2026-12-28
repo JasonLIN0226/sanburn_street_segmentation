@@ -161,7 +161,13 @@ def execute(store: Store, item, check, gateway_factory):
 
         start = time.monotonic()
         mask, findings = inspect(
-            image, mask, inventory, locked + considered, check, advisory=bool(skipped)
+            image,
+            mask,
+            inventory,
+            locked + considered,
+            check,
+            advisory=bool(skipped),
+            align=guard == "bank_alignment",
         )
         log(
             "material_checked",

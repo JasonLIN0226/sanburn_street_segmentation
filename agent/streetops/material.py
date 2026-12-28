@@ -22,7 +22,7 @@ def _interior(contour, x, y, w, h):
     edges = np.diff(pts[:3], axis=0)
     lengths = np.linalg.norm(edges, axis=1)
     if lengths.max() <= 3 * lengths.min():
-        return contour
+        return contour, False
     axis = edges[np.argmax(lengths)] / lengths.max()
     inner = pts.mean(axis=0)
     along = (lengths.max() - lengths.min()) / 2
@@ -31,7 +31,7 @@ def _interior(contour, x, y, w, h):
     dy, dx = np.ogrid[y : y + h, x : x + w]
     strip[np.abs((dx - inner[0]) * axis[0] + (dy - inner[1]) * axis[1]) > along] = 0
     trimmed = cv2.findContours(strip, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE, offset=(x, y))[0]
-    return trimmed[0] if len(trimmed) == 1 else None
+    return (trimmed[0] if len(trimmed) == 1 else None), True
 
 
 def _faces(image, mask, check, ports):
@@ -98,7 +98,7 @@ def _faces(image, mask, check, ports):
         if w * h > 530_000 or min(w, h) < 20:
             continue
         sl = np.s_[y : y + h, x : x + w]
-        contour = _interior(contour, x, y, w, h)
+        contour, clipped = _interior(contour, x, y, w, h)
         if contour is None:
             continue
         # Recheck the simplified, actually proposed footprint. A filled court
@@ -132,7 +132,7 @@ def _faces(image, mask, check, ports):
         if faces < 2:
             continue
         native = np.rint((poly + 0.5) * np.array(image.size) / size - 0.5).astype(int)
-        yield dict(
+        record = dict(
             polygon=native.tolist(),
             cells=faces,
             paint=round(paint, 3),
@@ -140,9 +140,150 @@ def _faces(image, mask, check, ports):
             depth_px=round(float(depth) * _STEP),
             estimated_px=area * _STEP**2,
         )
+        yield record, (filled, tinted, paper) if clipped else None
 
 
-def inspect(image, mask, inventory, protected=(), check=lambda: None, *, advisory=False):
+def _fit_stroke(rgb, starts, normal, exposed):
+    """Locate one printed stroke near a room front, independently of draft vertices."""
+    offset = np.arange(-48, 49)
+    grid = np.float32(starts[:, None] + offset[:, None] * normal)
+    strip = cv2.remap(rgb, grid, None, cv2.INTER_LINEAR)
+    light = cv2.cvtColor(strip, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    # Prefer a stroke with a dark body over the thin parallel mark often
+    # printed just in front of it. Measure contrast against BOTH shoulders.
+    side = cv2.dilate(light, np.ones((1, 7), np.uint8))
+    margin = np.minimum(np.roll(side, 11, 1), np.roll(side, -11, 1))
+    strength = cv2.GaussianBlur(margin - light, (9, 3), 1.8)
+    strength[:, abs(offset) > 26] = 0
+    ok = exposed & (strength.max(1) >= 48)
+    if ok.mean() < 0.5:
+        return
+    hits = offset[strength.argmax(1)]
+    station = np.arange(len(hits))
+    slope, base = 0, np.median(hits[ok])
+    for tolerance in (9, 5, 4):
+        near = ok & (abs(hits - slope * station - base) <= tolerance)
+        if near.mean() < 0.5:
+            return
+        slope, base = np.polyfit(station[near], hits[near], 1)
+    line = slope * station + base
+    if np.max(abs(line)) <= 26:
+        return starts + line[:, None] * normal
+
+
+def _aligned_bank(image, mask, face, support, roads, guards, ports):
+    """Replace a clipped seed only where a whole run has native wall evidence."""
+    from .frontage import _ink_samples
+
+    seed = np.int32(face["polygon"])
+    box = cv2.boxPoints(cv2.minAreaRect(seed))
+    if np.linalg.norm(box[1] - box[0]) < np.linalg.norm(box[2] - box[1]):
+        box = np.roll(box, 1, axis=0)
+    length, width = np.linalg.norm(np.diff(box[:3], axis=0), axis=1)
+    # The long footprint has already lost one width to the two safety insets.
+    if length < 2 * width or not 64 <= width <= 512:
+        return
+    # A corner or a second street must never supply the missing evidence.
+    center = tuple(map(float, box.mean(axis=0)))
+    owners = [r for r in roads if cv2.pointPolygonTest(np.int32(r["polygon"]), center, False) > 0]
+    if len(owners) != 1:
+        return
+    owner = owners[0]
+    other = [r["polygon"] for r in roads if r is not owner]
+    fixed = [
+        np.int32([owner["polygon"][i], owner["polygon"][(i + 1) % len(owner["polygon"])]])
+        for i in owner.get("fixed_edges", ())
+    ]
+    along = (box[1] - box[0]) / length
+    extent = box + np.array([-1, 1, 1, -1])[:, None] * along * width / 2
+    window = _window(np.rint(extent).astype(int).tolist(), mask.shape)
+    if not window:
+        return
+    roi, origin = window
+    road = mask[roi]
+    blocked = np.zeros_like(road)
+    for poly in guards + other:
+        cv2.fillPoly(blocked, [np.int32(poly) - origin], 1)
+    for line in ports + fixed:
+        cv2.line(blocked, *(np.int32(line) - origin), 1, 25)
+    blocked = cv2.dilate(blocked & road, np.ones((11, 11), np.uint8))
+    bounds = (roi[1].start, roi[0].start, roi[1].stop, roi[0].stop)
+    rgb = np.asarray(image.crop(bounds).convert("RGB"))
+    t = np.arange(-int(width / 2), length + int(width / 2))
+    rooms, tinted, paper = support
+    for a, b in (box[:2], box[2:]):
+        u = (b - a) / length
+        n = np.array([-u[1], u[0]])
+        starts = (a - origin) + t[:, None] * u
+        grid = np.float32(
+            starts[:, None] + np.array([-56, -32, 0, width / 2, width + 12])[:, None] * n
+        )
+        hit = cv2.remap(road, grid, None, cv2.INTER_NEAREST) != 0
+        exposed = hit[:, :-1].all(1) & ~hit[:, -1]
+        if exposed.mean() < 0.5:
+            continue
+        points = _fit_stroke(rgb, starts, n, exposed)
+        if points is None:
+            continue
+        # A coarse room supplies direction, never endpoints. Stop at a gap,
+        # a junction or another decision. Test the exact delta again at commit.
+        off = np.arange(0, width + 14, _STEP)
+        body = np.float32(points[:, None] + off[:, None] * n)
+        occupied = cv2.remap(road, body, None, cv2.INTER_NEAREST) != 0
+        safe = ~cv2.remap(blocked, body, None, cv2.INTER_NEAREST).any(1)
+        # A ray must leave the mask exactly once. A second road beyond a
+        # narrow gap cannot be part of the proposed change.
+        safe &= ~occupied[:, -1] & occupied[:, 0]
+        safe &= ~(occupied[:, 1:] & ~occupied[:, :-1]).any(1)
+        # A transverse partition can hide one margin. It must be as dark as
+        # the observed ink. Only two-sided hits count towards the 94% quorum.
+        ink, dark = _ink_samples(rgb, points, n)
+        if ink.mean() < 0.5:
+            continue
+        stroke = ink | (dark < np.median(dark[ink]) + 36)
+        stations = np.flatnonzero(safe & exposed & stroke)
+        if len(stations) < 0.85 * length:
+            continue
+        # Permit at most three missing ink samples and no protected sample.
+        split = (np.diff(stations) > 4) | (np.diff(np.cumsum(~safe)[stations]) > 0)
+        run = max(np.split(stations, np.flatnonzero(split) + 1), key=len)
+        lo, hi = run[0], run[-1]
+        paired = int(ink[run].sum())
+        if paired < max(0.85 * length, 0.94 * (hi - lo + 1)):
+            continue
+        span = slice(lo, hi + 1)
+        # Recheck BOTH sides of the recovered wall, including newly reached
+        # ends. No extrapolation from two buildings across a paper driveway.
+        scale = np.array(rooms.shape[::-1]) / image.size
+        query = np.float32((body[span] + origin + 0.5) * scale - 0.5)
+        inside = cv2.remap(rooms & tinted, query, None, cv2.INTER_NEAREST)
+        # Rows have native resolution, columns are sampled every _STEP pixels.
+        join = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 6 * _STEP + 1))
+        verified = cv2.dilate(inside, join)
+        overlap = (verified * occupied[span]).sum(1) / occupied[span].sum(1)
+        if overlap.mean() < 0.80 or overlap.min() < 0.50:
+            continue
+        strip = np.float32(points[span, None] + np.arange(-52, -16, 3)[:, None] * n)
+        lab = cv2.cvtColor(cv2.remap(rgb, strip, None, cv2.INTER_LINEAR), cv2.COLOR_RGB2LAB)
+        street = np.linalg.norm(lab[:, :, 1:] - paper[1:], axis=2) < 7
+        if street.mean() < 0.85 or np.mean(lab[:, :, 0] >= paper[0] - 32) < 0.60:
+            continue
+        ends = points[[lo, hi]] + origin
+        polygon = np.rint(np.vstack([ends, ends[::-1] + (width + 12) * n])).astype(int).tolist()
+        return (
+            polygon,
+            other,
+            dict(
+                ink_samples=paired,
+                span_px=int(hi - lo + 1),
+                room_fraction=round(float(overlap.mean()), 3),
+            ),
+        )
+
+
+def inspect(
+    image, mask, inventory, protected=(), check=lambda: None, *, advisory=False, align=False
+):
     """Only commit independent evidence on complete jobs. Never re-vote an edit."""
     if (
         mask.dtype != np.uint8
@@ -159,14 +300,32 @@ def inspect(image, mask, inventory, protected=(), check=lambda: None, *, advisor
     records = []
     limit = int(cv2.countNonZero(mask) * 0.08)
     result = mask
-    for face in _faces(image, mask, check, ports):
+    for face, support in _faces(image, mask, check, ports):
         check()
         if result is mask and not advisory:
             result = mask.copy()
         edit = PolygonEdit("remove", "closed_ink", face["polygon"])
-        outcome, count = _commit(
-            result, edit, [], guards, limit, baseline=mask, ports=ports, write=not advisory
+        aligned = (
+            _aligned_bank(image, mask, face, support, roads, guards, ports)
+            if align and not advisory and support is not None
+            else None
         )
+        outcome, count = None, 0
+        if aligned:
+            check()
+            polygon, other, evidence = aligned
+            candidate = PolygonEdit("remove", "solid_wall", polygon)
+            outcome, count = _commit(
+                result, candidate, [], guards + other, limit, baseline=mask, ports=ports
+            )
+            if outcome == "applied":
+                face = dict(face, seed=face["polygon"], polygon=polygon, alignment=evidence)
+            else:
+                face = dict(face, alignment_veto=outcome)
+        if outcome != "applied":
+            outcome, count = _commit(
+                result, edit, [], guards, limit, baseline=mask, ports=ports, write=not advisory
+            )
         if advisory and outcome == "eligible":
             outcome, count = "review", 0
         limit -= count
