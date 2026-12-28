@@ -24,7 +24,7 @@ def ledger(receipts):
     spent = 0
     for r in receipts:
         step = r["step"]
-        if not re.fullmatch(r"(?:sheet\.\d+|geometry_review|repair)\.\d+", step):
+        if not re.fullmatch(r"(?:(?:retrace\.)?sheet\.\d+|geometry_review|repair)\.\d+", step):
             raise ValueError("Unsupported step")
         if r["state"] == "refused" and r["spent"] == 0 and not r.get("usage"):
             continue

@@ -54,6 +54,15 @@ def test_every_paid_attempt_counts_once():
     assert sum(c["usd"].values()) == pytest.approx(c["total"])
 
 
+def test_loop_correction_is_a_separate_paid_call():
+    rows = [receipt(step) for step in ("sheet.5.0", "retrace.sheet.5.1")]
+    for r in rows:
+        r["result"]["name"] = "submit_roads"
+    report = ledger(rows)
+    assert [c["phase"] for c in report["calls"]] == ["trace", "trace"]
+    assert report["total"] == 2 * 216_000 / USD
+
+
 def test_unspecified_reasoning_never_becomes_zero():
     r = receipt()
     del r["usage"]["reasoning_tokens"]
