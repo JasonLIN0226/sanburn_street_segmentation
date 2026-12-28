@@ -101,6 +101,8 @@ def policy(name, street_policy="solid"):
         parts = (shared if name == "streets" else name,)
     elif name == "sections":
         parts = (shared, "sections", "section_edges")
+    elif name == "bank_geometry":
+        parts = (shared, "sections", "tagged_edges")
     elif name in TAGGED_MODES:
         parts = (shared, "sections", name, "tagged_edges")
     else:
@@ -131,6 +133,8 @@ class VisionAgent:
             raise ValueError("Unsupported guard configuration")
         if memory in GEOMETRY_MODES and guard != "bank_alignment":
             raise ValueError("Geometry memory requires bank_alignment")
+        if memory == "bank_geometry" and trim_overlap:
+            raise ValueError("Bank geometry needs full survey windows")
         if memory == "anchored_geometry" and trim_overlap:
             raise ValueError("Anchored geometry requires untrimmed windows")
         if memory == "efficient_geometry" and trim_overlap:

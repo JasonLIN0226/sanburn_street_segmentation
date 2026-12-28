@@ -8,18 +8,9 @@ from pathlib import Path
 
 from streetops.geometry_memory import GeometryMemory
 from streetops.masks import validate_size
-from streetops.ranked_review import _display, _select
+from streetops.ranked_review import _covered, _display, _select, _widen
 
 POLICIES = ("original", "ranked", "cluster")
-
-
-def _covered(points, boxes):
-    return {
-        i
-        for i, risk in enumerate(points)
-        for x, y in [risk["at"]]
-        if any(a <= x < c and b <= y < d for a, b, c, d in boxes)
-    }
 
 
 def _alternatives(ranked, action, size):
@@ -38,23 +29,8 @@ def _alternatives(ranked, action, size):
     # Keep the highest-ranked view. Move the other only for a strict superset
     # of covered risks. Opposite edit directions have separate permissions.
     def choose(centers):
-        scored = []
-        for center in centers:
-            box = window(center)
-            proposed = [boxes[0], box]
-            hit = _covered(points, proposed)
-            if not seen < hit:
-                continue
-            new = [points[i] for i in sorted(hit - seen)]
-            gain = math.fsum(r["score"] for r in new)
-            if gain <= 0:
-                continue
-            a, b, c, d = box
-            offset = math.fsum(
-                r["score"] * math.dist(r["at"], ((a + c) / 2, (b + d) / 2)) for r in new
-            )
-            scored.append((-gain, offset, box))
-        return [boxes[0], min(scored)[2]] if scored else boxes
+        center = _widen(points, boxes, window, centers)
+        return [boxes[0], window(center)] if center is not None else boxes
 
     unseen = [p["at"] for i, p in enumerate(points) if i not in seen]
     midpoints = [

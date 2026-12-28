@@ -309,6 +309,15 @@ def validate_box(box, size, *, crop=False):
         raise ValueError("A detail crop cannot exceed 2304 pixels on either side")
 
 
+def prior_detail(box, sent):
+    """A single earlier native view must contain the entire requested rectangle."""
+    x, y, u, v = box
+    fits = [(a, b, c, d) for a, b, c, d in sent if a <= x and b <= y and u <= c and v <= d]
+    if fits:
+        return list(min(fits, key=lambda b: ((b[2] - b[0]) * (b[3] - b[1]), b)))
+    return None
+
+
 def native_details(request, size):
     """Preserve the complete area of at most four requested rectangles."""
     if not 1 <= len(request.regions) <= 4:

@@ -28,6 +28,7 @@ from .contracts import (
     exact_ids,
     function_tool,
     native_details,
+    prior_detail,
     trim_windows,
     validate_box,
 )
@@ -358,6 +359,13 @@ class GeometryMemory:
             if warning:
                 receipt.update(warning)
                 agent.log("anchor_warning", dict(count=warning["unverified_count"]))
+        if agent.memory == "bank_geometry":
+            from .bank_pairs import bank_evidence, plan_advice
+
+            start = time.monotonic()
+            evidence = bank_evidence(agent.source, self.sections, agent.check)
+            receipt.update(plan_advice(evidence))
+            agent.log("bank_evidence", dict(evidence, seconds=time.monotonic() - start))
         rounds = min(3, len(groups))
         content.append(
             text(
@@ -390,7 +398,7 @@ class GeometryMemory:
             if isinstance(value, Details):
                 if agent.memory in TAGGED_MODES:
                     value = native_details(value, size)
-                seen = agent.requested.copy()
+                seen = set() if agent.memory == "bank_geometry" else agent.requested.copy()
                 for r in value.regions:
                     validate_box(r.box, size, crop=True)
                     if tuple(r.box) in seen:
@@ -411,7 +419,31 @@ class GeometryMemory:
                 "details",
                 dict(round=i + 1, remaining=remaining, regions=[r.box for r in plan.regions]),
             )
-            for r in plan.regions:
+            reused = {}
+            if agent.memory == "bank_geometry":
+                for j, r in enumerate(plan.regions):
+                    prev = prior_detail(r.box, agent.requested)
+                    if prev is not None:
+                        reused[j] = dict(index=j, **r.model_dump(), inside=prev)
+                if reused:
+                    content.append(
+                        text(
+                            dict(
+                                reuse_native=list(reused.values()),
+                                detail_rounds_remaining=remaining,
+                            )
+                        )
+                    )
+                    agent.log(
+                        "native_reuse",
+                        dict(
+                            round=i + 1,
+                            links=[dict(box=r["box"], inside=r["inside"]) for r in reused.values()],
+                        ),
+                    )
+            for j, r in enumerate(plan.regions):
+                if j in reused:
+                    continue
                 agent.check()
                 agent.requested.add(tuple(r.box))
                 content.extend(

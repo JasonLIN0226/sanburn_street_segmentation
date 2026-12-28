@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
 
-from .contracts import Details, native_details
+from .contracts import Details, native_details, prior_detail
 from .masks import MAX_SIDE, fingerprint, json_bytes
 
 WS_ENDPOINT = "wss://api.openai.com/v1/responses"
@@ -117,17 +117,63 @@ def receive(ws, timeout=480):
 
 
 def _fragments(call):
-    # Authorize extra *fragments* only when the actual tool arguments require
-    # them. A malformed crop request must remain eligible for ordinary repair.
+    # Bind extra fragments and native reuse to the normalized tool arguments.
+    # A malformed crop request must remain eligible for ordinary repair.
     if call.get("name") == "view_source_details" and "arguments" in call:
         try:
             asked = Details.model_validate_json(call["arguments"])
             views = native_details(asked, (MAX_SIDE, MAX_SIDE))
         except ValueError:
             return None
-        if len(views.regions) > 4:
-            return fingerprint([r.model_dump() for r in views.regions])
+        return fingerprint([r.model_dump() for r in views.regions])
     return None
+
+
+def _prior_boxes(prefix):
+    # A thumbnail, survey tile or earlier reference cannot stand in for a native view.
+    for label, view in zip(prefix, prefix[1:], strict=False):
+        if (
+            label.get("type") != "input_text"
+            or view.get("type") != "input_image"
+            or view.get("detail") != "high"
+        ):
+            continue
+        try:
+            info = json.loads(label["text"])
+        except ValueError:
+            continue
+        if isinstance(info, dict) and info.get("native") is True and "box" in info:
+            yield info["box"]
+
+
+def _insert_reused(prefix, receipt, expected):
+    info = json.loads(receipt["text"])
+    if (
+        not isinstance(info, dict)
+        or set(info) != {"reuse_native", "detail_rounds_remaining"}
+        or type(info["detail_rounds_remaining"]) is not int
+        or not 0 <= info["detail_rounds_remaining"] <= 2
+    ):
+        raise ValueError("Invalid reuse receipt")
+    links = info["reuse_native"]
+    if not isinstance(links, list) or not 1 <= len(links) <= 8:
+        raise ValueError("Missing native links")
+    previous = list(_prior_boxes(prefix))
+    last = -1
+    for link in links:
+        if not isinstance(link, dict) or set(link) != {"index", "box", "question", "inside"}:
+            raise ValueError("Invalid native link")
+        slot = link["index"]
+        if type(slot) is not int or not last < slot <= len(expected):
+            raise ValueError("Invalid native index")
+        box = link["box"]
+        if not isinstance(box, list) or len(box) != 4 or not all(type(n) is int for n in box):
+            raise ValueError("Invalid native rectangle")
+        prev = prior_detail(box, previous)
+        if prev is None or prev != link["inside"]:
+            raise ValueError("Native reference is not in the supplied context")
+        expected.insert(slot, dict(box=link["box"], question=link["question"]))
+        last = slot
 
 
 @dataclass(frozen=True)
@@ -217,6 +263,8 @@ class Parent:
                 raise ValueError("A read batch must include source windows")
         elif self.tool != "view_source_details":
             raise ValueError("A final plan can only be followed by a correction")
+        elif len(delta) % 2 and self.fragments and delta[0].get("type") == "input_text":
+            header, delta = delta[:1], delta[1:]
         if (
             (not delta and not header)
             or len(delta) > (16 if self.fragments else 8)
@@ -227,14 +275,19 @@ class Parent:
             )
         ):
             raise ValueError("Expected one to four captioned detail crops or source windows")
-        if len(delta) > 8:
+        reuse = bool(header) and not repair and self.tool == "view_source_details"
+        if len(delta) > 8 or reuse:
             labels = [json.loads(t["text"]) for t in delta[::2]]
             expected = [
                 dict(box=t.get("box"), question=t.get("question"))
                 for t in labels
                 if isinstance(t, dict) and t.get("native") is True
             ]
-            if len(expected) != len(labels) or fingerprint(expected) != self.fragments:
+            if len(expected) != len(labels):
+                raise ValueError("Detail fragments must carry native boxes")
+            if reuse:
+                _insert_reused(parts[: self.size], header[0], expected)
+            if fingerprint(expected) != self.fragments:
                 raise ValueError("Detail fragments must match the exact requested fields")
         # A conservative local allowance, not a provider count. Every added
         # image is bounded by 2304 px per axis, including fitted detail views.

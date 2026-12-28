@@ -80,6 +80,82 @@ def _select(ranked, action):
     return [first, other]
 
 
+def _covered(points, boxes):
+    return {
+        i
+        for i, risk in enumerate(points)
+        for x, y in [risk["at"]]
+        if any(a <= x < c and b <= y < d for a, b, c, d in boxes)
+    }
+
+
+def _widen(points, boxes, window, centers):
+    """Keep the first view and every covered risk. Rank only positive marginal gains."""
+    seen = _covered(points, boxes)
+    scored = []
+    for center in centers:
+        box = window(center)
+        proposed = [boxes[0], box]
+        hit = _covered(points, proposed)
+        if not seen < hit:
+            continue
+        new = [points[i] for i in sorted(hit - seen)]
+        gain = math.fsum(r["score"] for r in new)
+        if gain <= 0:
+            continue
+        a, b, c, d = box
+        offset = math.fsum(r["score"] * math.dist(r["at"], ((a + c) / 2, (b + d) / 2)) for r in new)
+        scored.append((-gain, offset, box, center))
+    if scored:
+        return min(scored)[-1]
+    return None
+
+
+def _broaden(items, ranked, size):
+    """A new centre must be a real risk of the same direction. Keep the visual budget."""
+
+    def sizes(group):
+        return sorted(_display(box) for box in {tuple(t["box"]) for t in group})
+
+    result = list(items)
+    changes = []
+    for action in ("add", "remove"):
+        group = [t for t in result if t["action"] == action]
+        points = sorted(
+            (r for r in ranked if r["action"] == action),
+            key=lambda r: (-r["score"], r["check"], tuple(r["at"])),
+        )
+        boxes = [t["box"] for t in group]
+        seen = _covered(points, boxes)
+        stat = dict(action=action, candidates=len(points), before=len(seen), after=len(seen))
+        changes.append(stat)
+        if len(boxes) != 2 or len(seen) == len(points):
+            continue
+
+        def window(center, direction=action):
+            out = []
+            GeometryMemory.nominate(out, size, direction, center, "")
+            return out[0]["box"]
+
+        remaining = [p for i, p in enumerate(points) if i not in seen]
+        center = _widen(points, boxes, window, (p["at"] for p in remaining))
+        if center is None:
+            continue
+        risk = next(p for p in remaining if p["at"] == center)
+        old = group[1]
+        slot = old["target"] - 1
+        candidate = list(result)
+        candidate[slot] = dict(risk, box=window(center), target=old["target"])
+        if sizes(result) == sizes(candidate):
+            result = candidate
+            stat.update(
+                original=old["box"],
+                replacement=result[slot]["box"],
+                after=len(_covered(points, [boxes[0], result[slot]["box"]])),
+            )
+    return result, changes
+
+
 def _display(box):
     # The model sees one coordinate system per pair. Letterboxing and origin
     # offsets are never inferred by the model.
@@ -188,6 +264,9 @@ class RankedGeometryMemory(GeometryMemory):
             for t in _select(ranked, action):
                 self.nominate(items, agent.source.size, action, t["at"], t["check"])
                 items[-1]["score"] = t["score"]
+        if getattr(agent, "memory", None) == "bank_geometry":
+            items, changes = _broaden(items, ranked, agent.source.size)
+            agent.log("review_coverage", dict(directions=changes))
         agent.log(
             "geometry_retrieval",
             dict(
