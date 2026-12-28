@@ -226,6 +226,10 @@ def execute(store: Store, item, check, gateway_factory):
                     "description": "Compare the inner bank with the ink center. Confirm that the street width and exits are preserved.",
                 }
             )
+    if compact and item["config"].get("memory") == "geometry":
+        # Check the actual publication candidate after all local stages. No model
+        # call or late automatic edit may override the topology vetoes.
+        alerts.extend(agent.geometry.final_check(mask, log))
     if skipped:
         alerts.append(
             {

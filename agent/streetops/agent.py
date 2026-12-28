@@ -120,6 +120,9 @@ class VisionAgent:
         self.street_policy = street_policy
         if guard not in GUARDS or (guard != "off" and street_policy != "evidence"):
             raise ValueError("Unsupported guard configuration")
+        if memory == "geometry" and guard != "bank_alignment":
+            raise ValueError("Geometry memory requires bank_alignment")
+        self.geometry = None
         self.reject_retraced_edges = guard in ("trace_integrity", "bank_alignment")
         # The material check is local and follows the existing reconstruction workflow.
         self.guard = "reconstruct" if guard in MATERIAL_GUARDS else guard
@@ -141,6 +144,21 @@ class VisionAgent:
         if role == "plan" and "view_source_details" not in names:
             declared, allowed = [*names, "view_source_details"], names
         guide = policy(role, self.street_policy)
+        if role == "sections":
+            from .geometry_memory import SectionBatch
+
+            toolbox = {
+                **toolbox,
+                "record_source_batch": (
+                    SectionBatch,
+                    "Record street cross sections and protected interiors for every tile.",
+                ),
+                "submit_roads": (Sketch[InferredStart], SKETCH_DESCRIPTION),
+            }
+            declared, allowed = (
+                ["record_source_batch", "view_source_details", "submit_roads"],
+                names,
+            )
         if role == "trace" and self.street_policy == "evidence":
             toolbox = {**toolbox, "trace_map": (Sketch[InferredStart], SKETCH_DESCRIPTION)}
         if role == "trace" and self.memory in ("atlas", "concise"):
@@ -199,6 +217,9 @@ class VisionAgent:
                 # original source windows and survey, omit the corrupt payload.
                 if not isinstance(error, RepeatedEdge):
                     correction["previous_attempt"] = raw["arguments"]
+                elif role == "sections":
+                    # An independent prompt omits the cyclic proposal held by a live socket.
+                    step = "retrace." + step
                 correction["instruction"] = (
                     "Correct the error and resubmit the entire requested object."
                 )
@@ -395,6 +416,11 @@ class VisionAgent:
 
     def compact(self):
         """Look once at the whole sheet. Reopen only the selected regions at native scale."""
+        if self.memory == "geometry":
+            from .geometry_memory import GeometryMemory
+
+            self.geometry = GeometryMemory()
+            return self.geometry.trace(self)
         size = self.source.size
         self.log("stage", {"route": "compact", "batch": 1, "total": 1}, "observe")
         survey_enabled = self.memory == "sheet" or self.memory in LEAN_MODES

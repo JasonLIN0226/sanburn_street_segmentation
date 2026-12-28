@@ -187,7 +187,7 @@ class Gateway:
         self.job = item["id"]
         self.token = item["lease"]
         self.lean = (
-            item["config"].get("memory") in LEAN_MODES
+            item["config"].get("memory") in (*LEAN_MODES, "geometry")
             and item["config"].get("route") == "compact"
             and item["mode"] == "initial"
         )

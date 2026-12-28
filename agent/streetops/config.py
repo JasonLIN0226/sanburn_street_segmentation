@@ -33,7 +33,7 @@ GUARDS = (
     *DISCOVERY_GUARDS,
     *MATERIAL_GUARDS,
 )
-MEMORY_MODES = ("sheet", *LEAN_MODES, "off", "rules", "review")
+MEMORY_MODES = ("sheet", "geometry", *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")
 USD = 1_000_000_000  # integer nanodollars, including sub-cent cache reads
 MAX_UPLOAD = 192 * 1024 * 1024
@@ -122,6 +122,8 @@ class Settings:
             raise ValueError("STREETOPS_GUARD requires the evidence street policy")
         if self.memory in ("atlas", "concise") and self.street_policy != "evidence":
             raise ValueError(f"{self.memory} requires the evidence street policy")
+        if self.memory == "geometry" and self.guard != "bank_alignment":
+            raise ValueError("Geometry memory requires STREETOPS_GUARD=bank_alignment")
         if self.memory not in MEMORY_MODES:
             raise ValueError("STREETOPS_MEMORY must be one of " + ", ".join(MEMORY_MODES))
         if self.street_policy not in STREET_POLICIES:
