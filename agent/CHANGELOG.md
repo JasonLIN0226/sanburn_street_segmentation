@@ -67,6 +67,7 @@ The four New York checkpoints from 2026-12-25 include measured first drafts. Bos
 | A36 | [f1731ed](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/f1731ed239f539a0f835d7ba80a94bd7f088e675/agent) | [Anchored survey](docs/operations.md#首稿证据与局部重试) | [Full runs](evaluation/anchored-geometry.md) | Restore grouped, named observations and adaptive close-ups. Score the initial submission separately. Rejected for quality and cost. |
 | A36.1 | [95645b9](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/95645b98f11f744cd561b3f5e7aac39bc30314c0/agent) | [Local retry](docs/operations.md#首稿证据与局部重试) | [Offline validation](evaluation/anchored-geometry.md) | Retain valid records and split long requests without cutting the inspected area. No new quality or billing measurement. |
 | A36.2 | [7420ebe](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/7420ebebe210a3c97daf42de74ce85d2d1fcea5c/agent) | [Coordinate warning](docs/operations.md#首稿证据与局部重试) | [Offline validation](evaluation/anchored-geometry.md) | Flag weak coordinate evidence on the existing plan receipt. No automatic geometry changes. Opt in. |
+| A37 | [cf1fcf0](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/cf1fcf0a9922093f0eea01004b706f9499041bb1/agent) | [Shared read windows](docs/operations.md#减少同批读图的重复内容) | [Paired costs and quality](evaluation/efficient-geometry.md) | Preserve grouped geometry and ranked review. Remove repeated strips within a read, use reversible edge tags and audit each paid call. Development only. |
 
 ## Compare safely
 

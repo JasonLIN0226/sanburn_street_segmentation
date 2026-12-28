@@ -140,6 +140,25 @@ export STREETOPS_GUARD=trace_integrity
 
 [调度和重构的验证范围](../evaluation/reliability.md) · [调度升级与故障恢复](#a28-调度与故障隔离)
 
+### 减少同批读图的重复内容
+
+A37 沿用 A34 的三批勘察、具名观测、成对横断面、建筑保护点、原图放大和排序复核。可在新任务显式选择。该选项不改变默认值。
+
+```sh
+export STREETOPS_COMPACT=1 STREETOPS_MEMORY=efficient_geometry
+export STREETOPS_STREET_POLICY=evidence STREETOPS_GUARD=bank_alignment
+export STREETOPS_SURFACE=1 STREETOPS_TRIM_OVERLAP=0 STREETOPS_TRANSPORT=websocket
+```
+
+- 先看 `shared_windows`。同批相邻窗口能覆盖整个条带时才缩短右边或下边。先按原来的比例缩放，再按 JPEG 块边界裁去重复部分。保留原生坐标原点、窗口 ID 和顺序。推理按每个窗口的 `box` 和 `display_wh` 定位。避免再启用全局裁重。
+- 绘制沿用随顶点提交出边类型的格式。保留完整多边形和证据，允许使用所有局部放大轮次。检查 `tile_correction`、`anchor_warning`、`details` 和 `geometry_review`。勘察区覆盖相同也可能改变模型的注意和判断。
+- 在仓库的 `agent/` 目录用 `python -m scripts.token_ledger /path/to/calls.json` 离线审计一份本地任务回执。输入是按请求顺序导出的调用数组，包含 `step`、`state`、`spent`（整数纳美元）、`usage` 和返回工具名 `result.name`。仅支持当前地图流程的短上下文 Sol 标准价。输出不带工具参数、地图或作业 ID。
+- 费用归到生成该工具调用的请求。查看放大图的成本通常落在下一次请求。缓存读写互斥，推理属于输出。缺少推理明细时两部分都显示 `null`，总输出照常计费。一次失败后重试可能产生两笔费用。未结算、重复成功记录或费率不符会终止审计。
+- 事后查看窗口冗余时，导出一次 `geometry_retrieval` 的 `data` 对象，用 `python -m scripts.review_windows /path/to/risks.json WIDTH HEIGHT` 传入原图宽高。输入只含复核前的候选记录。候选列表截断或去重后视图开销改变时会拒绝比较。输出的三个框集合只用于离线测覆盖，未接入实际复核。
+- 回退到 A34 策略时改为 `STREETOPS_MEMORY=ranked_geometry` 并新开任务。复现旧构建需要签出[版本清单](../evaluation/versions.json)中的对应提交。切勿用不同指纹恢复旧任务。
+
+[三张开发图的逐阶段计费与首稿验收](../evaluation/efficient-geometry.md)
+
 ### 首稿证据与局部重试
 
 这是实验配置。提交端和 worker 必须使用同一版本。只在允许的紧凑 Initial 路线上使用，保持窗口重叠和原图坐标。示例本身不会授权付费。
