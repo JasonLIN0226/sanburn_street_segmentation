@@ -140,6 +140,23 @@ export STREETOPS_GUARD=trace_integrity
 
 [调度和重构的验证范围](../evaluation/reliability.md) · [调度升级与故障恢复](#a28-调度与故障隔离)
 
+### 一次读图与共享几何索引
+
+A35 用一次读图建立任务内的稀疏索引，绘制和 A34 复核都能使用。提交端和 worker 使用相同版本。对普通紧凑 Initial 启用以下组合。超过 12 块的图幅和 MAX 仍走原有分阶段流程。示例不启用在线计费。
+
+```sh
+export STREETOPS_COMPACT=1 STREETOPS_MEMORY=network_index STREETOPS_STREET_POLICY=evidence
+export STREETOPS_GUARD=bank_alignment STREETOPS_TRIM_OVERLAP=0
+export STREETOPS_TRANSPORT=websocket STREETOPS_SURFACE=1
+```
+
+1. 查看 `observed` 和 `sheet_memory.windows`。索引路径内部去除末端多余重叠并按行排列，覆盖整幅。长边超过 1,536 像素时，基础窗口宽高各缩约一半。所有位置都用原图坐标。供应了全部窗口，仍可能漏认道路。
+2. `record_network` 报告至多 96 个横断面、64 个保护点、4 个放大点。工具核验坐标，合并正反重复的横断面，记录两岸墨线支持。对照 `zoom_requested` 和 `closeups` 检查贴边限位和去重。最多增加一批 1,024 像素原生局部。
+3. 绘制用 `submit_roads` 提交紧凑顶点。连接可续时，只追加校验反馈和局部图。丢失上文时按原有安全条件恢复完整逻辑请求。传输量、缓存读、缓存写和输出费用应分开核对。首次读图与绘制通常各一次请求，校验失败仍可能重试。
+4. 检查 `geometry_retrieval`、`geometry_review`、`geometry_checked` 和后续修复。复核策略保留 A34 的排序、重新定位与修改验证，首稿与证据变化会改变选点。低费用目标不构成单任务硬上限。计费、预留和异常停机规则不变。切回 `STREETOPS_MEMORY=ranked_geometry` 可恢复 A34。
+
+[开发图对照与限制](../evaluation/network-index.md) · [网络索引测试](../tests/test_network_index.py)
+
 ### 按影响范围选点与局部重新定位
 
 A34 复用 A33 的勘察、横断面与首稿流程。提交端和 worker 使用相同版本，在普通紧凑 Initial 配置中开启。大于 12 块的图幅和 MAX 保持分阶段处理。
