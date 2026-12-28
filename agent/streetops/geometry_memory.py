@@ -286,6 +286,10 @@ class GeometryMemory:
                     )
                 )
         del content
+        return self.finish(agent, plan, validate)
+
+    def finish(self, agent, plan, validate):
+        size = agent.source.size
         inv = check_plan(plan, agent.notes, size)
         agent.log("stage", dict(candidate=1, checks=["add", "remove"]), "visual_review")
         preview, _, _ = render(agent.source, inv, agent.check, trace_banks=True)

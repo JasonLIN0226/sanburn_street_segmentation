@@ -33,7 +33,7 @@ GUARDS = (
     *DISCOVERY_GUARDS,
     *MATERIAL_GUARDS,
 )
-GEOMETRY_MODES = ("geometry", "ranked_geometry")
+GEOMETRY_MODES = ("geometry", "ranked_geometry", "network_index")
 MEMORY_MODES = ("sheet", *GEOMETRY_MODES, *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")
 USD = 1_000_000_000  # integer nanodollars, including sub-cent cache reads

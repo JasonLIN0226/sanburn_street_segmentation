@@ -145,6 +145,17 @@ class VisionAgent:
         if role == "plan" and "view_source_details" not in names:
             declared, allowed = [*names, "view_source_details"], names
         guide = policy(role, self.street_policy)
+        if role == "network_index":
+            from .network_index import NetworkIndex
+
+            toolbox = {
+                "record_network": (
+                    NetworkIndex,
+                    "Index transverse spans, protected points and zoom centers in native pixels.",
+                ),
+                "submit_roads": (Atlas, ATLAS_DESCRIPTION),
+            }
+            declared, allowed = list(toolbox), names
         if role == "sections":
             from .geometry_memory import SectionBatch
 
@@ -218,7 +229,7 @@ class VisionAgent:
                 # original source windows and survey, omit the corrupt payload.
                 if not isinstance(error, RepeatedEdge):
                     correction["previous_attempt"] = raw["arguments"]
-                elif role == "sections":
+                elif role in ("sections", "network_index"):
                     # An independent prompt omits the cyclic proposal held by a live socket.
                     step = "retrace." + step
                 correction["instruction"] = (
@@ -419,11 +430,14 @@ class VisionAgent:
         """Look once at the whole sheet. Reopen only the selected regions at native scale."""
         if self.memory in GEOMETRY_MODES:
             from .geometry_memory import GeometryMemory
+            from .network_index import IndexedGeometryMemory
             from .ranked_review import RankedGeometryMemory
 
-            self.geometry = (
-                RankedGeometryMemory() if self.memory == "ranked_geometry" else GeometryMemory()
-            )
+            self.geometry = {
+                "geometry": GeometryMemory,
+                "ranked_geometry": RankedGeometryMemory,
+                "network_index": IndexedGeometryMemory,
+            }[self.memory]()
             return self.geometry.trace(self)
         size = self.source.size
         self.log("stage", {"route": "compact", "batch": 1, "total": 1}, "observe")

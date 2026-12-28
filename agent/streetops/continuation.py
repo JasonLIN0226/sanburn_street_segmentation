@@ -165,6 +165,21 @@ class Parent:
             del info["previous_attempt"]
             header = [{"type": "input_text", "text": json.dumps(info, ensure_ascii=False)}]
             delta = []
+        elif self.tool == "record_network":
+            # The live parent retains the index. Keep its complete receipt in the
+            # logical prompt for cold recovery, but transmit just the new checks.
+            if not delta or delta[0].get("type") != "input_text":
+                raise ValueError("Missing network receipt")
+            info = json.loads(delta[0]["text"])
+            if (
+                not isinstance(info, dict)
+                or info.get("phase") != "trace"
+                or not isinstance(info.get("network"), dict)
+                or fingerprint(info.pop("network")) != self.arguments_digest
+            ):
+                raise ValueError("Network receipt does not match its source")
+            header = [{"type": "input_text", "text": json.dumps(info, ensure_ascii=False)}]
+            delta = delta[1:]
         elif self.tool == "record_source_batch":
             if not delta or delta[0].get("type") != "input_text":
                 raise ValueError("Missing batch receipt")
