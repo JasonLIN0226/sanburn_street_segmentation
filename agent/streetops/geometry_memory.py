@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from pydantic import Field
 
-from .config import ROOT
+from .config import ROOT, TAGGED_MODES
 from .contracts import (
     Box,
     Details,
@@ -108,6 +108,43 @@ def _anchor_warning(image, notes):
         unverified_count=len(weak),
         check="These observations lack nearby ink or are outside the scan. Relocate both banks and their direction on the source before drawing. Nearby ink alone can be a symbol. Use an existing detail round if needed.",
     )
+
+
+def shared_windows(group):
+    """Remove only duplicate right/bottom strips visible in this same read.
+
+    Preserve native origins, group order and the 2304:1600 mapping. Removing
+    288 native pixels removes 200 display pixels (25 complete JPEG blocks).
+    An adjacent original covers the strip. If it is shortened in turn, the
+    covering window is always farther right or down within the same group.
+    """
+    def cut(overlap):
+        # Keep the usual seam allowance, and at least half of each window.
+        return 288 * min(4, max(0, (overlap - 192) // 288))
+
+    result = []
+    for tile in group:
+        left, top, right, bottom = tile["box"]
+        dx = dy = 0
+        if right - left == bottom - top == 2304:
+            for other in group:
+                x, y, u, v = other["box"]
+                if (y, v) == (top, bottom) and left < x < right < u:
+                    dx = max(dx, cut(right - x))
+                if (x, u) == (left, right) and top < y < bottom < v:
+                    dy = max(dy, cut(bottom - y))
+        result.append(dict(tile, box=[left, top, right - dx, bottom - dy]))
+    return result
+
+
+def _survey_image(source, original, tile):
+    """Resize once with the original sampling lattice, then clip JPEG blocks."""
+    view = source.crop(original["box"])
+    view.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+    if tile["box"] != original["box"]:
+        x, y, r, b = tile["box"]
+        view = view.crop((0, 0, (r - x) * 25 // 36, (b - y) * 25 // 36))
+    return view
 
 
 def _tile_check(windows, *, partial, log):
@@ -252,7 +289,13 @@ class GeometryMemory:
         windows = trim_windows(agent.tiles) if agent.trim_overlap else agent.tiles
         groups = [windows[i : i + 4] for i in range(0, len(windows), 4)]
         content, receipt = list(agent.index), {}
-        for i, group in enumerate(groups):
+        for i, originals in enumerate(groups):
+            group = shared_windows(originals) if agent.memory == "efficient_geometry" else originals
+            if group != originals:
+                agent.log(
+                    "shared_windows",
+                    dict(batch=i + 1, windows=[dict(id=t["id"], box=t["box"]) for t in group]),
+                )
             ids = [t["id"] for t in group]
             agent.log("stage", dict(batch=i + 1, total=len(groups), route="compact"), "observe")
             content.append(
@@ -267,10 +310,9 @@ class GeometryMemory:
                     )
                 )
             )
-            for tile in group:
+            for original, tile in zip(originals, group, strict=True):
                 agent.check()
-                view = agent.source.crop(tile["box"])
-                view.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+                view = _survey_image(agent.source, original, tile)
                 content.extend(pixels(view, dict(tile, display_wh=list(view.size))))
             if not i:
                 content.append(
@@ -285,7 +327,7 @@ class GeometryMemory:
                 content,
                 ["record_source_batch"],
                 6144,
-                _tile_check(group, partial=agent.memory == "anchored_geometry", log=agent.log),
+                _tile_check(group, partial=agent.memory in TAGGED_MODES, log=agent.log),
             )
             support = self.remember(agent.source, batch)
             agent.notes.extend(
@@ -310,7 +352,7 @@ class GeometryMemory:
                 ),
             )
         exact_ids((n.tile_id for n in agent.notes), (t["id"] for t in agent.tiles))
-        if agent.memory == "anchored_geometry":
+        if agent.memory in TAGGED_MODES:
             warning = _anchor_warning(agent.source, agent.notes)
             if warning:
                 receipt.update(warning)
@@ -345,7 +387,7 @@ class GeometryMemory:
 
         def validate(value):
             if isinstance(value, Details):
-                if agent.memory == "anchored_geometry":
+                if agent.memory in TAGGED_MODES:
                     value = native_details(value, size)
                 seen = agent.requested.copy()
                 for r in value.regions:

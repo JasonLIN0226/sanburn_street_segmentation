@@ -33,7 +33,8 @@ GUARDS = (
     *DISCOVERY_GUARDS,
     *MATERIAL_GUARDS,
 )
-GEOMETRY_MODES = ("geometry", "ranked_geometry", "network_index", "anchored_geometry")
+TAGGED_MODES = ("anchored_geometry", "efficient_geometry")
+GEOMETRY_MODES = ("geometry", "ranked_geometry", "network_index", *TAGGED_MODES)
 MEMORY_MODES = ("sheet", *GEOMETRY_MODES, *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")
 USD = 1_000_000_000  # integer nanodollars, including sub-cent cache reads
@@ -125,8 +126,10 @@ class Settings:
             raise ValueError(f"{self.memory} requires the evidence street policy")
         if self.memory in GEOMETRY_MODES and self.guard != "bank_alignment":
             raise ValueError("Geometry memory requires STREETOPS_GUARD=bank_alignment")
-        if self.memory == "anchored_geometry" and (self.trim_overlap or not self.compact):
-            raise ValueError("Anchored geometry requires compact mode with untrimmed windows")
+        if self.memory in TAGGED_MODES and (self.trim_overlap or not self.compact):
+            if self.memory == "anchored_geometry":
+                raise ValueError("Anchored geometry requires compact mode with untrimmed windows")
+            raise ValueError("Efficient geometry manages overlap in compact mode")
         if self.memory not in MEMORY_MODES:
             raise ValueError("STREETOPS_MEMORY must be one of " + ", ".join(MEMORY_MODES))
         if self.street_policy not in STREET_POLICIES:

@@ -1,0 +1,3 @@
+Keep location, identity and all distinct observations. Adjacent views in one read may share a strip. Use the supplied box and display_wh for each view, including rectangular ones. Keep road IDs stable. Use short factual phrases in each text field. Do not restate policy or repeat the same fact in several fields. Preserve each bend, wall, crossing level, obstacle, exception and exit. Never shorten a polygon to save words.
+
+For native detail, use a short question and the tightest box containing the uncertainty, both banks and nearby landmarks. Reuse details already visible at native scale. Spend as many of the available detail rounds as the evidence requires. Check the actual direction and both printed tips before drawing an exit.
