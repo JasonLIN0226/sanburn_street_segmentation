@@ -140,6 +140,23 @@ export STREETOPS_GUARD=trace_integrity
 
 [调度和重构的验证范围](../evaluation/reliability.md) · [调度升级与故障恢复](#a28-调度与故障隔离)
 
+### 首稿证据与局部重试
+
+这是实验配置。提交端和 worker 必须使用同一版本。只在允许的紧凑 Initial 路线上使用，保持窗口重叠和原图坐标。示例本身不会授权付费。
+
+```sh
+export STREETOPS_COMPACT=1 STREETOPS_MEMORY=anchored_geometry STREETOPS_STREET_POLICY=evidence
+export STREETOPS_GUARD=bank_alignment STREETOPS_TRIM_OVERLAP=0
+export STREETOPS_TRANSPORT=websocket STREETOPS_SURFACE=1
+```
+
+- A36 保留逐窗口观察、横断面、建筑保护点和多轮原图放大。新格式只压缩有标记的出边。检查 `observed`、`sheet_memory`、`details` 和 `geometry_review`。单条墨线不证明街道成立。核对时看成对街边和印刷线的方向。
+- A36.1 对能够定位到唯一窗口的语义错误复用已验证的同批记录，纠错仍只有一次。看 `tile_correction` 的保留数、更新数和合并摘要。缺号、重号或结构不合法时仍要求完整重交。每次最多请求四个区域，长窄区域按原图坐标展开成至多八张局部图。按实际图数预留预算。多于四张时继续会话会校验切分后的框和问题。
+- A36.2 在绘制前检查勘察说明和边缘说明中显式写出的整数坐标。发现越界或附近缺少墨线时，查看 `anchor_warning.count` 和规划回执中的 `unverified_native_points`。只列前 16 个不同弱点，保留总数和原观察。没有新增独立模型调用，接收提示的模型仍可能请求放大。未触发提示的坐标也需要结合原图核对。
+- 如要回到同类 A34 复核路径，在两端改为 `STREETOPS_MEMORY=ranked_geometry`，重启并提交新任务。复现实验时检出[版本表](../evaluation/versions.json)中相应提交，分开保存配置、首轮调用、复核记录及成本。切换版本后不要复用旧的任务状态。
+
+[分阶段验收和实测边界](../evaluation/anchored-geometry.md) · [首稿测试](../tests/test_draft_gate.py) · [回执与原图校验测试](../tests/test_anchored_geometry.py)
+
 ### 一次读图与共享几何索引
 
 A35 用一次读图建立任务内的稀疏索引，绘制和 A34 复核都能使用。提交端和 worker 使用相同版本。对普通紧凑 Initial 启用以下组合。超过 12 块的图幅和 MAX 仍走原有分阶段流程。示例不启用在线计费。
