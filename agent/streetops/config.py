@@ -33,7 +33,8 @@ GUARDS = (
     *DISCOVERY_GUARDS,
     *MATERIAL_GUARDS,
 )
-TAGGED_MODES = ("anchored_geometry", "efficient_geometry", "bank_geometry")
+BANK_MODES = ("bank_geometry", "bounded_geometry")
+TAGGED_MODES = ("anchored_geometry", "efficient_geometry", *BANK_MODES)
 GEOMETRY_MODES = ("geometry", "ranked_geometry", "network_index", *TAGGED_MODES)
 MEMORY_MODES = ("sheet", *GEOMETRY_MODES, *LEAN_MODES, "off", "rules", "review")
 STREET_POLICIES = ("solid", "evidence")
@@ -127,7 +128,7 @@ class Settings:
         if self.memory in GEOMETRY_MODES and self.guard != "bank_alignment":
             raise ValueError("Geometry memory requires STREETOPS_GUARD=bank_alignment")
         if self.memory in TAGGED_MODES and (self.trim_overlap or not self.compact):
-            if self.memory == "bank_geometry":
+            if self.memory in BANK_MODES:
                 raise ValueError("Bank geometry needs complete, untrimmed compact reads")
             if self.memory == "anchored_geometry":
                 raise ValueError("Anchored geometry requires compact mode with untrimmed windows")

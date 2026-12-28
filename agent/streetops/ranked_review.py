@@ -13,13 +13,14 @@ import numpy as np
 from PIL import Image
 from pydantic import Field
 
-from .config import ROOT
+from .config import BANK_MODES, ROOT
 from .contracts import Id, Model, Point, Ring, Text, function_tool
 from .focus import STEP, _draft
 from .geometry_memory import Edit, GeometryMemory
 from .masks import fingerprint
 from .provider import OPTIONAL_FAILURES, UnusableToolOutput, pixels, skipped, text
-from .render import alert
+from .render import _gray, alert
+from .review_support import check_addition
 
 Window = Annotated[int, Field(ge=1, le=4)]
 
@@ -114,9 +115,6 @@ def _widen(points, boxes, window, centers):
 def _broaden(items, ranked, size):
     """A new centre must be a real risk of the same direction. Keep the visual budget."""
 
-    def sizes(group):
-        return sorted(_display(box) for box in {tuple(t["box"]) for t in group})
-
     result = list(items)
     changes = []
     for action in ("add", "remove"):
@@ -146,7 +144,7 @@ def _broaden(items, ranked, size):
         slot = old["target"] - 1
         candidate = list(result)
         candidate[slot] = dict(risk, box=window(center), target=old["target"])
-        if sizes(result) == sizes(candidate):
+        if _presentations(result) == _presentations(candidate):
             result = candidate
             stat.update(
                 original=old["box"],
@@ -154,6 +152,85 @@ def _broaden(items, ranked, size):
                 after=len(_covered(points, [boxes[0], result[slot]["box"]])),
             )
     return result, changes
+
+
+def _nominations(ranked, size):
+    items = []
+    for action in ("add", "remove"):
+        for t in _select(ranked, action):
+            GeometryMemory.nominate(items, size, action, t["at"], t["check"])
+            items[-1]["score"] = t["score"]
+    return items
+
+
+def _presentations(items):
+    return sorted(_display(b) for b in {tuple(t["box"]) for t in items})
+
+
+def _give_room(items, ranked, size, radius):
+    """A seed on the last displayed pixel cannot show both sides of a wall.
+
+    Move as little as possible. Never strand any other visible same-action
+    seed. An infeasible axis stays where it was.
+    """
+    result = []
+    for t in items:
+        box = t["box"]
+        points = [p for p in ranked if p["action"] == t["action"]]
+        hits = [points[i]["at"] for i in _covered(points, [box])]
+        moved = list(box)
+        for dim, limit in enumerate(size):
+            span = box[dim + 2] - box[dim]
+            low = max(0, max(p[dim] for p in hits) + radius + 1 - span)
+            high = min(limit - span, min(p[dim] for p in hits) - radius)
+            # At the actual page edge, only the in-bounds context can be preserved.
+            low = min(limit - span, low)
+            high = max(0, high)
+            if low <= high:
+                origin = max(low, min(box[dim], high))
+                moved[dim], moved[dim + 2] = origin, origin + span
+        result.append(dict(t, box=moved))
+    return result if _presentations(result) == _presentations(items) else items
+
+
+def _retains(old, new, risks, radius):
+    """Protect an actual neighbourhood of each original hit, separately per direction."""
+    if _presentations(old) != _presentations(new):
+        return False
+    for point in risks:
+        x, y = point["at"]
+        action = point["action"]
+        for t in old:
+            a, b, c, d = t["box"]
+            if t["action"] != action or not (a <= x < c and b <= y < d):
+                continue
+            if not any(
+                u <= max(a, x - radius)
+                and v <= max(b, y - radius)
+                and w >= min(c, x + radius + 1)
+                and h >= min(d, y + radius + 1)
+                for q in new
+                if q["action"] == action
+                for u, v, w, h in [q["box"]]
+            ):
+                return False
+    return True
+
+
+def _bounded(items, ranked, extra, size, width):
+    """A new risk can replace a redundant view, never buy another one."""
+    radius = math.ceil(width / 2)
+    baseline = _give_room(items, ranked, size, radius)
+    expanded = ranked + extra
+    if extra:
+        group = _broaden(_nominations(expanded, size), expanded, size)[0]
+        proposal = _give_room(group, expanded, size, radius)
+        added = [p for p in extra if p["score"] > 0]
+        before = _covered(added, [t["box"] for t in baseline if t["action"] == "add"])
+        after = _covered(added, [t["box"] for t in proposal if t["action"] == "add"])
+        if after - before and _retains(baseline, proposal, ranked, radius):
+            return proposal
+    return baseline
 
 
 def _display(box):
@@ -254,19 +331,39 @@ def _verify_delta(target, draft, updated, preview, paint):
 
 class RankedGeometryMemory(GeometryMemory):
     def targets(self, agent, plan, mask):
-        risks, paint = self.risks(agent, plan, mask)
+        mode = getattr(agent, "memory", None)
+        reserve = [] if mode == "bounded_geometry" else None
+        risks, paint = self.risks(agent, plan, mask, reserve=reserve)
         spans = [math.dist(s.a, s.b) for s, n in self.sections if n == 2]
         width = float(np.median(spans)) if spans else min(agent.source.size) / 40
         width = max(STEP, min(width, min(agent.source.size) / 8))
         ranked = list(_rank(risks, agent.source.size, width, paint))
-        items = []
-        for action in ("add", "remove"):
-            for t in _select(ranked, action):
-                self.nominate(items, agent.source.size, action, t["at"], t["check"])
-                items[-1]["score"] = t["score"]
-        if getattr(agent, "memory", None) == "bank_geometry":
-            items, changes = _broaden(items, ranked, agent.source.size)
+        size = agent.source.size
+        items = _nominations(ranked, size)
+        if mode in BANK_MODES:
+            items, changes = _broaden(items, ranked, size)
             agent.log("review_coverage", dict(directions=changes))
+        if reserve is not None:
+            extra = list(
+                _rank(
+                    [(priority, kind, list(at), "open_question") for priority, kind, at in reserve],
+                    size,
+                    width,
+                    paint,
+                )
+            )
+            chosen = _bounded(items, ranked, extra, size, width)
+            agent.log(
+                "review_context",
+                dict(
+                    recovered=len(extra),
+                    before=[t["box"] for t in items],
+                    after=[t["box"] for t in chosen],
+                    radius=math.ceil(width / 2),
+                ),
+            )
+            items = chosen
+            ranked.extend(extra)
         agent.log(
             "geometry_retrieval",
             dict(
@@ -283,6 +380,8 @@ class RankedGeometryMemory(GeometryMemory):
         guide = "\n\n".join(
             (ROOT / "policy" / f"{p}.txt").read_text().strip() for p in ("evidence", "relocate")
         )
+        if getattr(agent, "memory", None) == "bounded_geometry":
+            guide += "\n\n" + (ROOT / "policy" / "infill.txt").read_text().strip()
         tool = "review_geometry"
         spec = function_tool(
             tool,
@@ -327,6 +426,7 @@ class RankedGeometryMemory(GeometryMemory):
                 )
             draft = _draft(plan, paint.shape)
             preview = mask[::STEP, ::STEP]
+            gray = None
             seen = Counter()
             for slot, p in enumerate((*result.add, *result.remove), 1):
                 agent.check()
@@ -344,6 +444,16 @@ class RankedGeometryMemory(GeometryMemory):
                         plan, draft, paint, located, edit, validate
                     )
                     _verify_delta(located, draft, updated, preview, paint)
+                    if (
+                        getattr(agent, "memory", None) == "bounded_geometry"
+                        and d["action"] == "add"
+                    ):
+                        if gray is None:
+                            gray = _gray(agent.source)
+                        info["support"] = []
+                        check_addition(
+                            gray, mask, plan, revised, located, self.protected, info["support"]
+                        )
                 except ValueError as error:
                     info["reason"] = str(error)[:128]
                     if d["outcome"] != "accepted":

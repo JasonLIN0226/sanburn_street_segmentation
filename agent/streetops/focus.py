@@ -91,7 +91,7 @@ def _draft(plan, shape):
     return draft
 
 
-def _unexplained(draft, paint, issues):
+def _unexplained(draft, paint, issues, *, reserve=None):
     """Recover inspection locations from uncovered areas, never from issue text."""
     gap = cv2.distanceTransform(1 - draft, cv2.DIST_L2, 5) * STEP
     for issue in issues:
@@ -102,7 +102,12 @@ def _unexplained(draft, paint, issues):
         window = np.s_[y : (d + STEP - 1) // STEP, x : (c + STEP - 1) // STEP]
         free = (draft[window] == 0) & (paint[window] == 0)
         distance = gap[window]
-        if not free.size or free.mean() < 0.35 or distance.min() > 450:
+        if not free.size or distance.min() > 450:
+            continue
+        # Keep the old candidate set for a matched view budget. Crowded boxes can
+        # still contain a large absolute gap, e.g. a junction between two blocks.
+        crowded = free.mean() < 0.35
+        if crowded and reserve is None:
             continue
         valid = free & (distance >= 36) & (distance <= 1050)
         area = cv2.countNonZero(np.uint8(valid)) * STEP**2
@@ -115,7 +120,12 @@ def _unexplained(draft, paint, issues):
             continue
         v, u = 3 * v, 3 * u
         i = np.argmin((u - free.shape[1] / 2) ** 2 + (v - free.shape[0] / 2) ** 2)
-        yield (1, min(area, 1000000)), "add", (int(x + u[i]) * STEP, int(y + v[i]) * STEP)
+        point = (int(x + u[i]) * STEP, int(y + v[i]) * STEP)
+        candidate = ((1, min(area, 1000000)), "add", point)
+        if crowded:
+            reserve.append(candidate)
+        else:
+            yield candidate
 
 
 def targets(image, plan, survey, *, strategy="focused"):

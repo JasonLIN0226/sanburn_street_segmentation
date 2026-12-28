@@ -13,7 +13,7 @@ import numpy as np
 from PIL import Image
 from pydantic import Field
 
-from .config import ROOT, TAGGED_MODES
+from .config import BANK_MODES, ROOT, TAGGED_MODES
 from .contracts import (
     Box,
     Details,
@@ -359,7 +359,7 @@ class GeometryMemory:
             if warning:
                 receipt.update(warning)
                 agent.log("anchor_warning", dict(count=warning["unverified_count"]))
-        if agent.memory == "bank_geometry":
+        if agent.memory in BANK_MODES:
             from .bank_pairs import bank_evidence, plan_advice
 
             start = time.monotonic()
@@ -398,7 +398,7 @@ class GeometryMemory:
             if isinstance(value, Details):
                 if agent.memory in TAGGED_MODES:
                     value = native_details(value, size)
-                seen = set() if agent.memory == "bank_geometry" else agent.requested.copy()
+                seen = set() if agent.memory in BANK_MODES else agent.requested.copy()
                 for r in value.regions:
                     validate_box(r.box, size, crop=True)
                     if tuple(r.box) in seen:
@@ -420,7 +420,7 @@ class GeometryMemory:
                 dict(round=i + 1, remaining=remaining, regions=[r.box for r in plan.regions]),
             )
             reused = {}
-            if agent.memory == "bank_geometry":
+            if agent.memory in BANK_MODES:
                 for j, r in enumerate(plan.regions):
                     prev = prior_detail(r.box, agent.requested)
                     if prev is not None:
@@ -500,7 +500,7 @@ class GeometryMemory:
         box = [left, top, min(w, left + side), min(h, top + side)]
         items.append(dict(target=len(items) + 1, action=action, at=at, box=box, check=reason))
 
-    def risks(self, agent, plan, mask):
+    def risks(self, agent, plan, mask, *, reserve=None):
         h, w = mask.shape
         grid = np.uint8(mask[::STEP, ::STEP] > 0)
         paint = _paint(agent.source, grid) if grid.any() else np.zeros_like(grid)
@@ -512,7 +512,9 @@ class GeometryMemory:
             )
             risks.extend(
                 (priority, action, list(at), "open_question")
-                for priority, action, at in _unexplained(grid, paint, plan.unresolved)
+                for priority, action, at in _unexplained(
+                    grid, paint, plan.unresolved, reserve=reserve
+                )
             )
         return risks, paint
 
