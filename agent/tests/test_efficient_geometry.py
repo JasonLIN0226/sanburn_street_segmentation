@@ -86,3 +86,51 @@ def test_no_independent_trim_and_same_tool_contract(tmp_path):
     assert allowed == ["record_source_batch"] and tools["record_source_batch"][0] is SectionBatch
     assert tools["submit_roads"][0] is TaggedSketch
     assert "infer_from" not in guide and "fixed_from" not in guide
+
+
+def test_compare_views_by_new_evidence_with_a_fixed_pixel_budget():
+    from scripts.review_windows import plans
+
+    def cue(x, y, score, check="cross_section", action="add"):
+        return dict(action=action, at=[x, y], score=score, check=check)
+
+    points = [
+        cue(1550, 1800, 10, "open_question"),
+        cue(2150, 1800, 9),
+        cue(5400, 1700, 8),
+        cue(5500, 3350, 7),
+        cue(1400, 2900, 6, "protected_interior", "remove"),
+    ]
+    entry = dict(candidates=len(points), shortlist=points)
+    original = deepcopy(entry)
+    data = plans(entry, (7200, 5400))
+    assert entry == original
+    assert plans(dict(entry, shortlist=points[::-1]), (7200, 5400)) == data
+    assert data["remove"]["original"] == data["remove"]["cluster"] == data["remove"]["ranked"]
+    for key, expected in (("original", 2), ("ranked", 3), ("cluster", 4)):
+        first, second = data["add"][key]
+        assert first == data["add"]["original"][0]
+        assert second[2] - second[0] == second[3] - second[1] == 2560
+        assert (
+            sum(
+                any(left <= x < r and t <= y < b for left, t, r, b in (first, second))
+                for x, y in (r["at"] for r in points if r["action"] == "add")
+            )
+            == expected
+        )
+
+
+def test_refuse_incomplete_retrieval_or_unusable_evidence():
+    from scripts.review_windows import plans
+
+    point = dict(action="remove", check="ink_overlap", score=1, at=[350, 480])
+    for p in (
+        dict(candidates=2, shortlist=[point]),
+        dict(candidates=1, shortlist=[dict(point, score=float("nan"))]),
+        dict(candidates=1, shortlist=[dict(point, at=[1100, 0])]),
+    ):
+        with pytest.raises(ValueError):
+            plans(p, (1000, 2000))
+    one = plans(dict(candidates=1, shortlist=[point]), (1000, 2000))
+    assert all(not v for v in one["add"].values())
+    assert all(v == [[0, 0, 1000, 1792]] for v in one["remove"].values())
