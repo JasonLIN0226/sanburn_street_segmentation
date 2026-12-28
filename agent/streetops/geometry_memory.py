@@ -118,6 +118,7 @@ def shared_windows(group):
     An adjacent original covers the strip. If it is shortened in turn, the
     covering window is always farther right or down within the same group.
     """
+
     def cut(overlap):
         # Keep the usual seam allowance, and at least half of each window.
         return 288 * min(4, max(0, (overlap - 192) // 288))
