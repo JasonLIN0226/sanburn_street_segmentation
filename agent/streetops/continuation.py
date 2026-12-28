@@ -13,7 +13,8 @@ from dataclasses import dataclass
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import connect
 
-from .masks import fingerprint, json_bytes
+from .contracts import Details, native_details
+from .masks import MAX_SIDE, fingerprint, json_bytes
 
 WS_ENDPOINT = "wss://api.openai.com/v1/responses"
 # Never let application debug logging capture upgrade headers or visual inputs.
@@ -115,6 +116,20 @@ def receive(ws, timeout=480):
                     raise Unconfirmed
 
 
+def _fragments(call):
+    # Authorize extra *fragments* only when the actual tool arguments require
+    # them. A malformed crop request must remain eligible for ordinary repair.
+    if call.get("name") == "view_source_details" and "arguments" in call:
+        try:
+            asked = Details.model_validate_json(call["arguments"])
+            views = native_details(asked, (MAX_SIDE, MAX_SIDE))
+        except ValueError:
+            return None
+        if len(views.regions) > 4:
+            return fingerprint([r.model_dump() for r in views.regions])
+    return None
+
+
 @dataclass(frozen=True)
 class Parent:
     response_id: str
@@ -125,6 +140,7 @@ class Parent:
 
     tool: str
     arguments_digest: str | None
+    fragments: str | None = None
 
     @classmethod
     def capture(cls, body, response, call, usage, *, repaired=False):
@@ -143,6 +159,7 @@ class Parent:
             usage["input_tokens"] + usage["output_tokens"],
             call.get("name", "view_source_details"),
             fingerprint(json.loads(call["arguments"])) if "arguments" in call else None,
+            _fragments(call),
         )
 
     def followup(self, body, *, repair=False):
@@ -202,7 +219,7 @@ class Parent:
             raise ValueError("A final plan can only be followed by a correction")
         if (
             (not delta and not header)
-            or len(delta) > 8
+            or len(delta) > (16 if self.fragments else 8)
             or len(delta) % 2
             or any(
                 t["type"] != "input_text" or i["type"] != "input_image" or i["detail"] != "high"
@@ -210,6 +227,15 @@ class Parent:
             )
         ):
             raise ValueError("Expected one to four captioned detail crops or source windows")
+        if len(delta) > 8:
+            labels = [json.loads(t["text"]) for t in delta[::2]]
+            expected = [
+                dict(box=t.get("box"), question=t.get("question"))
+                for t in labels
+                if isinstance(t, dict) and t.get("native") is True
+            ]
+            if len(expected) != len(labels) or fingerprint(expected) != self.fragments:
+                raise ValueError("Detail fragments must match the exact requested fields")
         # A conservative local allowance, not a provider count. Every added
         # image is bounded by 2304 px per axis, including fitted detail views.
         allowance = (

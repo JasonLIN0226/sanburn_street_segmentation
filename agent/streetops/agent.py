@@ -26,6 +26,7 @@ from .contracts import (
     Batch,
     Details,
     Plan,
+    RetryTiles,
     ReviewBatch,
     Verdict,
     check_plan,
@@ -242,7 +243,9 @@ class VisionAgent:
                     # An independent prompt omits the cyclic proposal held by a live socket.
                     step = "retrace." + step
                 correction["instruction"] = (
-                    "Correct the error and resubmit the entire requested object."
+                    "Return complete observations only for the listed invalid tile IDs. Other tiles are saved."
+                    if isinstance(error, RetryTiles)
+                    else "Correct the error and resubmit the entire requested object."
                 )
                 content = [*content, text(correction)]
                 continue

@@ -20,12 +20,13 @@ from .contracts import (
     Model,
     Observation,
     Point,
+    RetryTiles,
     Ring,
     Text,
     check_plan,
-    detail_size,
     exact_ids,
     function_tool,
+    native_details,
     trim_windows,
     validate_box,
 )
@@ -69,6 +70,50 @@ class SectionBatch(Model):
                 raise ValueError(
                     f"Use native points inside {t.tile_id} {index[t.tile_id]} or omit the measurement"
                 )
+
+
+def _tile_check(windows, *, partial, log):
+    """Hold valid records for this group only. Always validate the full merge."""
+    saved = {}
+    by_id = {w["id"]: w for w in windows}
+
+    def validate(batch):
+        if saved:
+            corrections = {t.tile_id: t for t in batch.observations}
+            exact_ids((t.tile_id for t in batch.observations), by_id.keys() - saved.keys())
+            combined = saved | corrections
+            batch = SectionBatch(observations=[combined[k] for k in by_id])
+            batch.validate_tiles(windows)
+            log(
+                "tile_correction",
+                dict(
+                    retained=len(saved),
+                    replaced=len(corrections),
+                    merged_sha256=fingerprint(batch.model_dump()),
+                ),
+            )
+        else:
+            try:
+                batch.validate_tiles(windows)
+            except ValueError as error:
+                if not partial:
+                    raise
+                # Missing / duplicate IDs are ambiguous. Request the whole
+                # batch in that case, just like a schema failure.
+                exact_ids((t.tile_id for t in batch.observations), by_id)
+                for tile in batch.observations:
+                    try:
+                        SectionBatch(observations=[tile]).validate_tiles([by_id[tile.tile_id]])
+                    except ValueError:
+                        continue
+                    saved[tile.tile_id] = tile
+                if not saved:
+                    raise
+                invalid = sorted(by_id.keys() - saved.keys())
+                raise RetryTiles(f"Invalid tile IDs {invalid}. {error}") from error
+        return batch
+
+    return validate
 
 
 class Reopen(Model):
@@ -133,28 +178,6 @@ def _ink(image, end, other):
     dark = samples < min(165, float(np.percentile(samples[good], 80)) - 40)
     counts = cv2.dilate(np.uint8(dark), np.ones((5, 1), np.uint8)).sum(axis=1)
     return int(counts.max() >= 9)
-
-
-def native_details(request, size):
-    """Fit long thin requests into spare slots without clipping or resampling."""
-    parts = []
-    for region in request.regions:
-        box = region.box
-        # Apply the existing native area and long-axis bounds. We only use
-        # detail_size for validation, never its suggested downsampled shape.
-        detail_size(box, size)
-        width, height = box[2] - box[0], box[3] - box[1]
-        if max(width, height) <= 2304:
-            parts.append(region)
-            continue
-        axis = 0 if width > height else 1
-        first, second = box.copy(), box.copy()
-        # Cutting on a multiple of the patch size avoids two partial patches.
-        first[axis + 2] = second[axis] = box[axis] + 32 * (max(width, height) // 64)
-        parts.extend(region.model_copy(update={"box": b}) for b in (first, second))
-    if len(parts) > 4:
-        raise ValueError("Use up to four native crops of at most 2304 pixels on each side")
-    return Details(regions=parts)
 
 
 def _paired_view(image, mask, box, label, limit):
@@ -224,7 +247,7 @@ class GeometryMemory:
                 content,
                 ["record_source_batch"],
                 6144,
-                lambda b, g=group: b.validate_tiles(g),
+                _tile_check(group, partial=agent.memory == "anchored_geometry", log=agent.log),
             )
             support = self.remember(agent.source, batch)
             agent.notes.extend(

@@ -8,8 +8,17 @@ from PIL import Image
 
 from streetops.agent import VisionAgent, policy
 from streetops.config import Settings
-from streetops.contracts import Details, Observation, check_plan, function_tool, tiles, validate_box
-from streetops.geometry_memory import SectionBatch, native_details
+from streetops.contracts import (
+    Details,
+    Observation,
+    RetryTiles,
+    check_plan,
+    function_tool,
+    native_details,
+    tiles,
+    validate_box,
+)
+from streetops.geometry_memory import SectionBatch, _tile_check
 from streetops.sketch import (
     TAGGED_DESCRIPTION,
     InferredStart,
@@ -167,9 +176,147 @@ def test_wide_detail_preserves_native_field(axis, length):
         [[0, 0, 3073, 90]],
         [[0, 0, 50, 4001]],
         [[51, 69, 5, 90]],
-        [[0, 0, 2850, 40], [10, 20, 2730, 90], [1, 1, 50, 90]],
     ],
 )
 def test_no_silent_truncation_or_expansion_of_the_request_limit(boxes):
     with pytest.raises(ValueError):
         native_details(detail_request(boxes), (4000, 4000))
+
+
+def test_no_lost_context_when_four_regions_expand_to_more_views():
+    from copy import deepcopy
+
+    from streetops.continuation import Parent
+    from streetops.provider import text
+
+    regions = detail_request(
+        [[0, 0, 2380, 400], [8, 500, 500, 800], [600, 400, 1200, 500], [90, 90, 370, 210]]
+    )
+    views = native_details(regions, (3000, 3000))
+    assert len(views.regions) == 5
+    with pytest.raises(ValueError):
+        Details.model_validate(views.model_dump())
+    call = dict(name="view_source_details", arguments=regions.model_dump_json(), call_id="c")
+    body = dict(
+        model="m",
+        reasoning={},
+        tools=[],
+        parallel_tool_calls=False,
+        input=[dict(role="developer"), dict(content=[])],
+    )
+    p = Parent.capture(body, {"id": "r"}, call, dict(input_tokens=40, output_tokens=10))
+    for r in views.regions:
+        body["input"][1]["content"].extend(
+            [text(dict(r.model_dump(), native=True)), dict(type="input_image", detail="high")]
+        )
+    payload, allowance = p.followup(body)
+    assert len(payload["input"][0]["output"]) == 10 and allowance >= 5 * 16384
+    wrong = deepcopy(body)
+    wrong["input"][1]["content"][2] = body["input"][1]["content"][0]
+    with pytest.raises(ValueError, match="fragments"):
+        p.followup(wrong)
+    with pytest.raises(ValueError):
+        Parent.capture(
+            dict(body, input=[body["input"][0], dict(content=[])]),
+            {"id": "r"},
+            dict(call, arguments="{}"),
+            dict(input_tokens=40, output_tokens=10),
+        ).followup(body)
+
+
+def test_retry_merges_only_identified_windows_then_rechecks_everything():
+    log = []
+    windows = [dict(id="left", box=[0, 0, 300, 200]), dict(id="right", box=[300, 0, 600, 200])]
+
+    def tile(k, x):
+        return dict(
+            tile_id=k,
+            roads=["main"],
+            sections=[dict(road_id="main", a=[x, 30], b=[x, 80])],
+            observation="Two banks",
+            nonroad="Buildings",
+            edge="Continues",
+            protected=[],
+        )
+
+    first = tile("left", 60)
+    second = tile("right", 600)
+    group = SectionBatch(observations=[first, second])
+    replacement = SectionBatch(observations=[tile("right", 500)])
+    check = _tile_check(windows, partial=True, log=lambda *args: log.append(args))
+    with pytest.raises(RetryTiles, match="right"):
+        check(group)
+    for items in ([first], [first, tile("right", 375)], [second], [tile("right", 380)] * 2):
+        with pytest.raises(ValueError):
+            check(SectionBatch(observations=items))
+    assert log == []
+    done = check(replacement)
+    assert done.observations == [group.observations[0], replacement.observations[0]]
+    assert log[0][0] == "tile_correction" and log[0][1]["retained"] == 1
+    for case, allow in (
+        ([first, first], True),
+        ([first], True),
+        ([tile("left", 399), second], True),
+        ([first, second], False),
+    ):
+        with pytest.raises(ValueError) as error:
+            _tile_check(windows, partial=allow, log=None)(SectionBatch(observations=case))
+        assert not isinstance(error.value, RetryTiles)
+
+
+def test_corrected_batch_contributes_all_observations_to_planning():
+    from streetops.geometry_memory import GeometryMemory
+
+    events = []
+
+    class Replies:
+        def call(self, step, guide, parts, tools, cap, *, allowed):
+            assert allowed == ["record_source_batch"]
+
+            def tile(k, x):
+                return dict(
+                    tile_id=k,
+                    roads=["main"],
+                    sections=[],
+                    observation="Two banks",
+                    nonroad="Buildings",
+                    edge="Continues",
+                    protected=[[x, 25]],
+                )
+
+            if step == "sheet.0.0":
+                notes = [tile("x0_y0", 9), tile("x96_y0", 2400)]
+            else:
+                assert step == "sheet.0.1"
+                correction = json.loads(parts[-1]["text"])
+                assert (
+                    "only" in correction["instruction"]
+                    and "x96_y0" in correction["validation_error"]
+                )
+                assert len(correction["previous_attempt"]["observations"]) == 2
+                notes = [tile("x96_y0", 2392)]
+            return dict(name=allowed[0], arguments=dict(observations=notes))
+
+    agent = VisionAgent(
+        Image.new("RGB", (2400, 110)),
+        Replies(),
+        lambda *args: events.append(args),
+        lambda: None,
+        memory="anchored_geometry",
+        street_policy="evidence",
+        guard="bank_alignment",
+    )
+    memory = GeometryMemory()
+    content, _, _ = memory.collect(agent)
+    assert memory.protected == {(9, 25), (2392, 25)}
+    receipt = json.loads(content[-1]["text"])
+    assert receipt["phase"] == "plan"
+    assert [r["tile_id"] for r in receipt["saved_observations"]] == ["x0_y0", "x96_y0"]
+    assert len([e for e in events if e[0] == "tile_correction"]) == 1
+
+
+def test_shared_toolbox_keeps_standard_two_field_entries():
+    from streetops.agent import TOOLBOX
+
+    for name, (schema, description) in TOOLBOX.items():
+        assert function_tool(name, schema, description)["name"] == name

@@ -31,6 +31,10 @@ class Observation(Model):
     edge: Text
 
 
+class RetryTiles(ValueError):
+    """One correction may replace only the identified invalid window records."""
+
+
 class Batch(Model):
     observations: list[Observation] = Field(min_length=1, max_length=4)
 
@@ -133,6 +137,11 @@ class Region(Model):
 
 class Details(Model):
     regions: list[Region] = Field(min_length=1, max_length=4)
+
+
+class NativeViews(Details):
+    # Internal tool output only. The model can request at most four regions.
+    regions: list[Region] = Field(min_length=1, max_length=8)
 
 
 class TileReview(Model):
@@ -298,6 +307,28 @@ def validate_box(box, size, *, crop=False):
         raise ValueError("Region outside native coordinates")
     if crop and max(x1 - x, y1 - y) > 2304:
         raise ValueError("A detail crop cannot exceed 2304 pixels on either side")
+
+
+def native_details(request, size):
+    """Preserve the complete area of at most four requested rectangles."""
+    if not 1 <= len(request.regions) <= 4:
+        raise ValueError("Expected one to four source regions")
+    parts = []
+    for region in request.regions:
+        box = region.box
+        # Apply the existing native area and long-axis bounds. We only use
+        # detail_size for validation, never its suggested downsampled shape.
+        detail_size(box, size)
+        width, height = box[2] - box[0], box[3] - box[1]
+        if max(width, height) <= 2304:
+            parts.append(region)
+            continue
+        axis = 0 if width > height else 1
+        first, second = box.copy(), box.copy()
+        # Cutting on a multiple of the patch size avoids two partial patches.
+        first[axis + 2] = second[axis] = box[axis] + 32 * (max(width, height) // 64)
+        parts.extend(region.model_copy(update={"box": b}) for b in (first, second))
+    return NativeViews(regions=parts)
 
 
 def check_plan(plan: Plan, notes: list[Observation], size: tuple[int, int]) -> dict:
