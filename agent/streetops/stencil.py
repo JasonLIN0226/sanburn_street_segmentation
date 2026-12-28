@@ -110,7 +110,17 @@ def footprint(edit, old, origin):
 
 
 def _commit(
-    mask, edit, exclusions, decks, limit, *, baseline=None, ports=(), write=True, frontage=False
+    mask,
+    edit,
+    exclusions,
+    decks,
+    limit,
+    *,
+    baseline=None,
+    ports=(),
+    write=True,
+    frontage=False,
+    seed=None,
 ):
     area = _window(edit.polygon, mask.shape)
     if not area or edit.action not in {"add", "remove"}:
@@ -119,12 +129,37 @@ def _commit(
         edit.action != "add" or _window(edit.envelope, mask.shape) is None
     ):
         return "invalid", 0
+    if seed is not None:
+        # A better supported wall can stop short of one end of a verified room.
+        # Check the UNION as one transaction. The hull only bounds a work buffer.
+        if (
+            baseline is None
+            or edit.action != "remove"
+            or edit.evidence != "solid_wall"
+            or seed.action != "remove"
+            or seed.evidence != "closed_ink"
+            or not _window(seed.polygon, mask.shape)
+        ):
+            return "invalid", 0
+        bounds = cv2.convexHull(
+            np.vstack([np.int32(edit.polygon), np.int32(seed.polygon)])
+        ).reshape(-1, 2)
+        area = _window(bounds.tolist(), mask.shape)
+        if not area:
+            return "area", 0
     roi, origin = area
     old = mask[roi]
     adding = edit.action == "add"
-    delta = footprint(edit, old, origin)
+
+    def change(patch):
+        bits = footprint(edit, patch, origin)
+        if seed is not None:
+            bits |= footprint(seed, patch, origin)
+        return bits
+
+    delta = change(old)
     strict = baseline is not None
-    if strict and write and not np.array_equal(delta, footprint(edit, baseline[roi], origin)):
+    if strict and write and not np.array_equal(delta, change(baseline[roi])):
         return "overlap", 0
     count = cv2.countNonZero(delta)
     if not 64 <= count <= limit:

@@ -67,12 +67,23 @@ def execute(store: Store, item, check, gateway_factory):
     skipped = []
     locked = []
     considered = []
+    held = []
 
     def log(kind, data, stage=None):
         store.trace(job, token, kind, data, stage)
         if strict:
             if kind == "discovery":
-                considered.extend(e["polygon"] for e in data.get("proposals", []))
+                for option in data.get("proposals", []):
+                    # Only a dry-run topology rejection has no decision. Keep
+                    # its footprint locked, but allow a disjoint part to qualify.
+                    retry = (
+                        guard == "bank_alignment"
+                        and option.get("action") == "remove"
+                        and option.get("outcome") == "held"
+                        and option.get("reason") in {"break", "pinch", "loop", "exit"}
+                        and "verdict" not in option
+                    )
+                    (held if retry else considered).append(option["polygon"])
                 locked.extend(e["polygon"] for e in data["edits"] if e["outcome"] == "applied")
             if kind == "passages":
                 locked.extend(e["banks"] for e in data["added"])
@@ -168,6 +179,7 @@ def execute(store: Store, item, check, gateway_factory):
             check,
             advisory=bool(skipped),
             align=guard == "bank_alignment",
+            held=held,
         )
         log(
             "material_checked",
@@ -176,6 +188,8 @@ def execute(store: Store, item, check, gateway_factory):
         for finding in findings:
             if finding["outcome"] == "applied":
                 locked.append(finding["polygon"])
+                if finding.get("includes_seed"):
+                    locked.append(finding["seed"])
             alerts.append(review_alert(finding, image.size))
     center = surface = None
     if item["config"].get("surface") and item["mode"] == "initial":

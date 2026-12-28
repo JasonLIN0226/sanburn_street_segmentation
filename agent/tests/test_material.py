@@ -148,7 +148,8 @@ def test_worker_keeps_review_and_degraded_draft_separate(
     monkeypatch.setattr("streetops.focus.targets", target)
     checked = []
 
-    def audit(image, mask, inv, locked, check, *, advisory, align):
+    def audit(image, mask, inv, locked, check, *, advisory, align, held):
+        assert not held
         assert align == (guard == "bank_alignment")
         check()
         checked.append(advisory)
@@ -223,3 +224,44 @@ def test_duplicate_and_excluded_corridors_do_not_reopen_for_review():
     for x in range(0, 1269, 42):
         cv2.rectangle(rgb, (x, 245), (x + 20, 276), (239, 239, 239), -1)
     assert not material.inspect(Image.fromarray(rgb), mask, inv)[1]
+
+
+@pytest.mark.parametrize("guard", ["trace_integrity", "bank_alignment"])
+def test_only_unvoted_topology_vetoes_may_yield_a_disjoint_piece(
+    live, scan, inventory, monkeypatch, guard
+):
+    db = Store(replace(live.settings, compact=True, street_policy="evidence", guard=guard))
+    monkeypatch.setattr("streetops.focus.targets", lambda *args, **kwargs: (None, None, []))
+
+    def proposal(x, **overrides):
+        q = dict(
+            action="remove",
+            outcome="held",
+            reason="break",
+            polygon=[[x, 45], [x + 5, 45], [x + 5, 65], [x, 65]],
+        )
+        return q | overrides
+
+    options = [
+        proposal(10),
+        proposal(20, verdict="frontage"),
+        proposal(30, action="add"),
+        proposal(40, reason="deck"),
+        proposal(50, outcome="keep", verdict="keep"),
+    ]
+    monkeypatch.setattr(
+        "streetops.discovery.complete", lambda agent, mask, inv, hints: (mask, options, [])
+    )
+    received = []
+
+    def inspect_job(image, mask, inv, locked, check, *, advisory, align, held):
+        received.append((locked, held))
+        return mask, []
+
+    monkeypatch.setattr(material, "inspect", inspect_job)
+    sim = Simulator(inventory, ["survey", "trace"])
+    assert run_one(db, post(db, scan), gateway_factory=sim.gateway) == "review"
+    ((hard, held),) = received
+    assert held == ([options[0]["polygon"]] if guard == "bank_alignment" else [])
+    assert all(q["polygon"] in hard for q in options[1:])
+    assert (options[0]["polygon"] in hard) == (guard == "trace_integrity")

@@ -72,6 +72,7 @@ def test_alignment_uses_the_whole_wall_at_native_scale(angle, scale):
     signal = event["alignment"]
     assert 0.94 * signal["span_px"] <= signal["ink_samples"] <= signal["span_px"]
     assert event["pixels"] == cv2.countNonZero(mask ^ new)
+    assert event["includes_seed"] and not np.any(new & ~legacy)
     assert np.array_equal(mask, original) and np.all(new <= mask)
     assert cv2.countNonZero(new ^ truth) < 0.2 * cv2.countNonZero(legacy ^ truth)
     assert not np.any(cv2.erode(truth, np.ones((7, 7), np.uint8)) & ~new)
@@ -215,3 +216,63 @@ def test_overlapping_windows_and_zoom_keep_native_coordinates(monkeypatch):
         (x, y) for x in (0, width - 2304) for y in (0, height - 2304)
     }
     assert result["roads"][0]["polygon"] == polygon
+
+
+def test_only_a_disjoint_independently_certified_piece_can_be_recovered():
+    from test_material import scene
+
+    rgb, mask, _ = scene()
+    source = Image.fromarray(rgb)
+    inv = {"roads": []}
+    veto = [[280, 550], [330, 550], [330, 712], [280, 712]]
+    a, b = material.inspect(source, mask, inv, [veto], align=True)
+    assert np.array_equal(a, mask) and b[0]["outcome"] == "deck"
+    out, rec = material.inspect(source, mask, inv, align=True, held=[veto])
+    (item,) = rec
+    assert item["outcome"] == "applied" and item["cells"] >= 2
+    assert item["partitioned_from"] == b[0]["polygon"]
+    assert material.review_alert(item, source.size)["kind"] == "escalation"
+    assert np.array_equal(out[:, :331], mask[:, :331])
+    assert np.all(out <= mask) and not out[630, 380] and not out[630, 480]
+    assert item["pixels"] == cv2.countNonZero(out ^ mask)
+    for kwargs in [dict(advisory=True), dict(protected=[veto]), dict(align=False)]:
+        new, rows = material.inspect(
+            source, mask, inv, **({"held": [veto], "align": True} | kwargs)
+        )
+        assert np.array_equal(new, mask) and rows[0]["outcome"] == "deck"
+
+
+def test_cannot_shrink_a_veto_to_one_room():
+    from test_material import scene
+
+    rgb, mask, _ = scene()
+    veto = [[260, 530], [430, 530], [430, 720], [260, 720]]
+    out, records = material.inspect(
+        Image.fromarray(rgb), mask, {"roads": []}, held=[veto], align=True
+    )
+    assert np.array_equal(mask, out)
+    assert records[0]["outcome"] == "deck" and "partitioned_from" not in records[0]
+
+
+def test_joint_cut_is_exact_not_a_bounding_box_or_two_independent_writes():
+    from streetops.stencil import PolygonEdit, _commit
+
+    mask = np.zeros((270, 300), np.uint8)
+    mask[20:195, 10:280] = 255
+    a = [[42, 110], [170, 110], [170, 211], [42, 211]]
+    b = [[80, 132], [238, 132], [238, 213], [80, 213]]
+    base = PolygonEdit("remove", "closed_ink", a)
+    wall = PolygonEdit("remove", "solid_wall", b)
+    union = mask.copy()
+    for poly in [a, b]:
+        cv2.fillPoly(union, [np.int32(poly)], 0)
+    changed = cv2.countNonZero(mask ^ union)
+    veto = [[[50, 111], [58, 111], [58, 117], [50, 117]]]
+    for limit, guards, reason in [(changed - 1, [], "area"), (changed, veto, "deck")]:
+        trial = mask.copy()
+        code, count = _commit(trial, wall, [], guards, limit, baseline=mask, seed=base)
+        assert (code, count) == (reason, 0) and np.array_equal(trial, mask)
+    trial = mask.copy()
+    code, count = _commit(trial, wall, [], [], changed, baseline=mask, seed=base)
+    assert (code, count) == ("applied", changed) and np.array_equal(trial, union)
+    assert trial[120, 205] and trial[120, 60] == 0

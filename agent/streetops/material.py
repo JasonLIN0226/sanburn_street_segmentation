@@ -97,7 +97,6 @@ def _faces(image, mask, check, ports):
         x, y, w, h = cv2.boundingRect(contour)
         if w * h > 530_000 or min(w, h) < 20:
             continue
-        sl = np.s_[y : y + h, x : x + w]
         contour, clipped = _interior(contour, x, y, w, h)
         if contour is None:
             continue
@@ -109,38 +108,85 @@ def _faces(image, mask, check, ports):
                 break
         if not 3 <= len(poly) <= 48:
             continue
-        patch = np.zeros((h, w), np.uint8)
-        cv2.fillPoly(patch, [poly - np.int32([x, y])], 1)
-        patch &= np.uint8(road[sl])
-        area = cv2.countNonZero(patch)
-        if area < 1800:
-            continue
-        depth = cv2.distanceTransform(np.pad(patch, 1), cv2.DIST_L2, 5).max()
-        if depth < 10:
-            continue
-        hit = patch != 0
-        cover = float(filled[sl][hit].mean())
-        paint = float(tinted[sl][hit].mean())
-        if cover < 0.64 or paint < 0.72:
-            continue
-        # Keep any substantial island of unprinted paper, including a courtyard.
-        unknown = patch & (1 - cv2.dilate(filled[sl], _JOIN)) & np.uint8(~tinted[sl])
-        if cv2.distanceTransform(np.pad(unknown, 1), cv2.DIST_L2, 5).max() > 7:
-            continue
-        _, counts = np.unique(labels[sl][hit & (filled[sl] != 0)], return_counts=True)
-        faces = int((counts >= max(100, 0.025 * area)).sum())
-        if faces < 2:
+        witness = road, filled, tinted, labels
+        evidence = _proof(poly, (x, y, w, h), witness)
+        if evidence is None:
             continue
         native = np.rint((poly + 0.5) * np.array(image.size) / size - 0.5).astype(int)
-        record = dict(
-            polygon=native.tolist(),
-            cells=faces,
-            paint=round(paint, 3),
-            fill=round(cover, 3),
-            depth_px=round(float(depth) * _STEP),
-            estimated_px=area * _STEP**2,
-        )
-        yield record, (filled, tinted, paper) if clipped else None
+        record = dict(polygon=native.tolist(), **evidence)
+        yield record, (filled, tinted, paper) if clipped else None, witness
+
+
+def _proof(poly, bounds, witness):
+    """Recheck a proposed footprint on the original closed cells."""
+    x, y, w, h = bounds
+    road, filled, tinted, labels = witness
+    sl = np.s_[y : y + h, x : x + w]
+    patch = np.zeros((h, w), np.uint8)
+    cv2.fillPoly(patch, [poly - np.int32([x, y])], 1)
+    patch &= np.uint8(road[sl])
+    area = cv2.countNonZero(patch)
+    if area < 1800:
+        return
+    depth = cv2.distanceTransform(np.pad(patch, 1), cv2.DIST_L2, 5).max()
+    if depth < 10:
+        return
+    hit = patch != 0
+    cover = float(filled[sl][hit].mean())
+    paint = float(tinted[sl][hit].mean())
+    if cover < 0.64 or paint < 0.72:
+        return
+    # Keep any substantial island of unprinted paper, including a courtyard.
+    unknown = patch & (1 - cv2.dilate(filled[sl], _JOIN)) & np.uint8(~tinted[sl])
+    if cv2.distanceTransform(np.pad(unknown, 1), cv2.DIST_L2, 5).max() > 7:
+        return
+    _, counts = np.unique(labels[sl][hit & (filled[sl] != 0)], return_counts=True)
+    faces = int((counts >= max(100, 0.025 * area)).sum())
+    if faces < 2:
+        return
+    return dict(
+        cells=faces,
+        paint=round(paint, 3),
+        fill=round(cover, 3),
+        depth_px=round(float(depth) * _STEP),
+        estimated_px=area * _STEP**2,
+    )
+
+
+def _unblocked(edit, mask, held, witness):
+    """Propose only a separately verified subset outside all dry-run vetoes."""
+    roi, origin = _window(edit.polygon, mask.shape)
+    old = mask[roi]
+    full = footprint(edit, old, origin)
+    # Preserve the overhang beyond the draft, otherwise a removal could
+    # leave a spurious strip of street along the edge. Erode before polygon
+    # simplification and still require exact native containment afterwards.
+    region = np.zeros_like(old)
+    reserved = np.zeros_like(old)
+    cv2.fillPoly(region, [np.int32(edit.polygon) - origin], 255)
+    for ring in held:
+        cv2.fillPoly(reserved, [np.int32(ring) - origin], 255)
+    free = cv2.erode(region & ~cv2.dilate(reserved, topology.CLEARANCE), topology.CLEARANCE)
+    parts, _ = cv2.findContours(free, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    if not parts:
+        return
+    component = max(parts, key=cv2.contourArea)
+    poly = cv2.approxPolyDP(component, 2, True).reshape(-1, 2)
+    if not 3 <= len(poly) <= 48:
+        return
+    subset = PolygonEdit("remove", "closed_ink", (poly + origin).tolist())
+    changed = footprint(subset, old, origin)
+    if cv2.countNonZero(changed & ~full) or cv2.countNonZero(changed) < 0.64 * cv2.countNonZero(
+        full
+    ):
+        return
+    # The surviving region must independently meet every original face test,
+    # including the number of separate closed, painted rooms.
+    size = np.array(witness[0].shape[::-1])
+    small = np.rint((poly + origin + 0.5) * size / mask.shape[::-1] - 0.5).astype(np.int32)
+    evidence = _proof(small, cv2.boundingRect(small), witness)
+    if evidence:
+        return subset, evidence
 
 
 def _fit_stroke(rgb, starts, normal, exposed):
@@ -282,7 +328,15 @@ def _aligned_bank(image, mask, face, support, roads, guards, ports):
 
 
 def inspect(
-    image, mask, inventory, protected=(), check=lambda: None, *, advisory=False, align=False
+    image,
+    mask,
+    inventory,
+    protected=(),
+    check=lambda: None,
+    *,
+    advisory=False,
+    align=False,
+    held=(),
 ):
     """Only commit independent evidence on complete jobs. Never re-vote an edit."""
     if (
@@ -295,12 +349,13 @@ def inspect(
         return mask, []
     roads = inventory["roads"]
     prior, crossings = list(protected), list(topology.decks(roads))
-    guards = prior + crossings
+    held = list(held)
+    guards = prior + crossings + held
     ports = list(topology.protected_ports(roads))
     records = []
     limit = int(cv2.countNonZero(mask) * 0.08)
     result = mask
-    for face, support in _faces(image, mask, check, ports):
+    for face, support, witness in _faces(image, mask, check, ports):
         check()
         if result is mask and not advisory:
             result = mask.copy()
@@ -315,17 +370,50 @@ def inspect(
             check()
             polygon, other, evidence = aligned
             candidate = PolygonEdit("remove", "solid_wall", polygon)
+            eligible, _ = _commit(
+                result, edit, [], guards, limit, baseline=mask, ports=ports, write=False
+            )
+            include = eligible == "eligible"
             outcome, count = _commit(
-                result, candidate, [], guards + other, limit, baseline=mask, ports=ports
+                result,
+                candidate,
+                [],
+                guards + other,
+                limit,
+                baseline=mask,
+                ports=ports,
+                seed=edit if include else None,
             )
             if outcome == "applied":
-                face = dict(face, seed=face["polygon"], polygon=polygon, alignment=evidence)
+                face = dict(
+                    face,
+                    seed=face["polygon"],
+                    polygon=polygon,
+                    alignment=evidence,
+                    includes_seed=include,
+                )
             else:
                 face = dict(face, alignment_veto=outcome)
         if outcome != "applied":
             outcome, count = _commit(
                 result, edit, [], guards, limit, baseline=mask, ports=ports, write=not advisory
             )
+        if outcome == "deck" and held and align and not advisory:
+            roi, origin = _window(edit.polygon, result.shape)
+            delta = footprint(edit, result[roi], origin)
+            if not _overlaps(delta, origin, prior + crossings):
+                check()
+                reduced = _unblocked(edit, mask, held, witness)
+                if reduced:
+                    subset, evidence = reduced
+                    state, amount = _commit(
+                        result, subset, [], guards, limit, baseline=mask, ports=ports
+                    )
+                    if state == "applied":
+                        outcome, count = state, amount
+                        face = dict(
+                            evidence, polygon=subset.polygon, partitioned_from=face["polygon"]
+                        )
         if advisory and outcome == "eligible":
             outcome, count = "review", 0
         limit -= count
@@ -337,7 +425,7 @@ def inspect(
             delta = footprint(edit, result[roi], origin)
             record["protected_by"] = [
                 name
-                for name, polygons in (("prior_polygon", prior), ("crossing", crossings))
+                for name, polygons in (("prior_polygon", prior + held), ("crossing", crossings))
                 if polygons and _overlaps(delta, origin, polygons)
             ]
         records.append(record)
@@ -467,8 +555,17 @@ def review_alert(finding, size):
     from .render import alert, padded_box
 
     ring = finding["polygon"]
-    box = padded_box(ring, size)
+    extent = ring + finding.get("seed", []) + finding.get("partitioned_from", [])
+    box = padded_box(extent, size)
     if finding["outcome"] == "applied":
+        if "partitioned_from" in finding or (
+            "alignment" in finding and not finding.get("includes_seed")
+        ):
+            return alert(
+                "escalation",
+                "Only part of this frontage was cleared. Inspect the remaining area and check for a break in the street.",
+                box,
+            )
         return alert(
             "boundary",
             "Street paint removed inside adjoining closed rooms. Check the two ends of the cut and the nearest junction.",
