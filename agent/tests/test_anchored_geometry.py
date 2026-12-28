@@ -320,3 +320,76 @@ def test_shared_toolbox_keeps_standard_two_field_entries():
 
     for name, (schema, description) in TOOLBOX.items():
         assert function_tool(name, schema, description)["name"] == name
+
+
+def test_weak_coordinate_is_a_cue_and_does_not_certify_ink():
+    from PIL import ImageDraw
+
+    from streetops.geometry_memory import _anchor_warning
+
+    source = Image.new("RGB", (180, 160), "white")
+    ImageDraw.Draw(source).line([(5, 25), (150, 25)], fill="black", width=2)
+    ImageDraw.Draw(source).point((80, 100), fill="black")
+    note = Observation(
+        tile_id="window",
+        roads=["road"],
+        observation="Corners [10,25], [80,100] and ( 80, 100 )",
+        nonroad="Keep out of the yard at [40, 110]",
+        edge="Tips [40,25] and (150,120). Also [-2,5] [180,25] [88,110) and 2,345",
+    )
+    prior = note.model_dump()
+    cue = _anchor_warning(source, [note, note])
+    assert cue["unverified_native_points"] == [[80, 100], [150, 120], [-2, 5], [180, 25]]
+    assert cue["unverified_count"] == 4
+    assert note.model_dump() == prior
+    assert (
+        _anchor_warning(
+            source, [note.model_copy(update=dict(observation="[0,25]", edge="Unclear"))]
+        )
+        == {}
+    )
+    many = note.model_copy(
+        update=dict(observation=" ".join(f"[{x},122]" for x in range(120)), edge="None")
+    )
+    bounded = _anchor_warning(source, [many])
+    assert bounded["unverified_count"] == 120 and len(bounded["unverified_native_points"]) == 16
+
+
+@pytest.mark.parametrize("mode", ["ranked_geometry", "anchored_geometry"])
+def test_prose_check_only_reaches_anchored_planning_receipt(mode):
+    from streetops.geometry_memory import GeometryMemory
+
+    events = []
+
+    class Replies:
+        def call(self, step, guide, parts, tools, cap, *, allowed):
+            assert step == "sheet.0.0"
+            tile = dict(
+                tile_id="x0_y0",
+                roads=["road"],
+                sections=[],
+                protected=[],
+                observation="Paired road",
+                nonroad="Lots",
+                edge="Tip at [150,60]",
+            )
+            return dict(name="record_source_batch", arguments=dict(observations=[tile]))
+
+    agent = VisionAgent(
+        Image.new("RGB", (240, 200), "white"),
+        Replies(),
+        lambda *args: events.append(args),
+        lambda: None,
+        memory=mode,
+        street_policy="evidence",
+        guard="bank_alignment",
+    )
+    parts, groups, rounds = GeometryMemory().collect(agent)
+    assert (groups, rounds) == (1, 1)
+    receipt = json.loads(parts[-1]["text"])
+    assert receipt["saved_observations"][0]["edge"] == "Tip at [150,60]"
+    warned = mode == "anchored_geometry"
+    assert ("unverified_count" in receipt) == warned
+    assert ("check" in receipt) == warned
+    assert receipt.get("unverified_native_points") == ([[150, 60]] if warned else None)
+    assert [e[1]["count"] for e in events if e[0] == "anchor_warning"] == ([1] if warned else [])

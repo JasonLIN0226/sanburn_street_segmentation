@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -70,6 +71,43 @@ class SectionBatch(Model):
                 raise ValueError(
                     f"Use native points inside {t.tile_id} {index[t.tile_id]} or omit the measurement"
                 )
+
+
+_NATIVE_POINT = re.compile(r"(\[|\()\s*(-?[0-9]{1,7})\s*,\s*(-?[0-9]{1,7})\s*(\]|\))")
+
+
+def _anchor_warning(image, notes):
+    """Flag unsupported coordinates volunteered in prose, before planning.
+
+    This is a one-sided test. Dark type, symbols and interior features may
+    also have ink. An unflagged point is never a verified bank or an exit.
+    """
+    seen, weak = set(), []
+    w, h = image.size
+    for tile in notes:
+        for line in (tile.observation, tile.edge):
+            for left, sx, sy, right in _NATIVE_POINT.findall(line):
+                if (left, right) not in (("[", "]"), ("(", ")")):
+                    continue
+                x, y = int(sx), int(sy)
+                if (x, y) in seen:
+                    continue
+                seen.add((x, y))
+                if 0 <= x < w and 0 <= y < h:
+                    # Use the same contrast criterion as the section check.
+                    # Search up to the ordinary 12 px printed-bank snap radius.
+                    box = (max(0, x - 12), max(0, y - 12), min(w, x + 13), min(h, y + 13))
+                    a = np.asarray(image.crop(box).convert("L"))
+                    if np.count_nonzero(a < min(165, float(np.percentile(a, 80)) - 40)) >= 9:
+                        continue
+                weak.append([x, y])
+    if not weak:
+        return {}
+    return dict(
+        unverified_native_points=weak[:16],
+        unverified_count=len(weak),
+        check="These observations lack nearby ink or are outside the scan. Relocate both banks and their direction on the source before drawing. Nearby ink alone can be a symbol. Use an existing detail round if needed.",
+    )
 
 
 def _tile_check(windows, *, partial, log):
@@ -272,6 +310,11 @@ class GeometryMemory:
                 ),
             )
         exact_ids((n.tile_id for n in agent.notes), (t["id"] for t in agent.tiles))
+        if agent.memory == "anchored_geometry":
+            warning = _anchor_warning(agent.source, agent.notes)
+            if warning:
+                receipt.update(warning)
+                agent.log("anchor_warning", dict(count=warning["unverified_count"]))
         rounds = min(3, len(groups))
         content.append(
             text(
