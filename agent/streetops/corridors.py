@@ -157,7 +157,7 @@ def _partition(gray, walls, paint, paper, core, offered, wide, check, detached):
     return core, ids, paper
 
 
-def _can_trim(old, kept, walls, paint, scale):
+def _can_trim(old, kept, walls, paint, scale, *, barriers=False):
     """Allow a false island or spur to be cut, not a severed through route.
 
     Check inside the edit halo. Every substantial surviving arm belonging to
@@ -182,6 +182,19 @@ def _can_trim(old, kept, walls, paint, scale):
         n, child, stats, _ = cv2.connectedComponentsWithStats(after, connectivity=4)
         # Each surviving component is contained in exactly one parent.
         live = stats[:, 4] >= max(4, radius**2)
+        if barriers and not r:
+            # A sliver left inside a local cut is not a second through route.
+            # Never trim it automatically. Only ignore it for component counts
+            # when it has no interior, no exit and a negligible total area.
+            x, y, w, h, area = stats.T
+            port = (x == 0) | (y == 0) | (x + w == old.shape[1]) | (y + h == old.shape[0])
+            live |= port
+            sustained = cv2.erode(kept, _disk(max(1, radius // 2)))
+            fringe = live & ~port
+            fringe[child[sustained != 0]] = False
+            fringe[0] = False
+            if 100 * int(area[fringe].sum()) <= cv2.countNonZero(removed):
+                live &= ~fringe
         live[0] = False
         links = np.zeros(n, np.int32)
         links[child] = parent
@@ -258,7 +271,45 @@ class CorridorSurvey(Survey):
     walls: np.ndarray
     committed: np.ndarray | None = None
     local_edits: bool = False
+    barriers: bool = False
     cleanups: list[dict] = field(default_factory=list)
+
+    def internal_bank(self, mask):
+        """Nominate one printed barrier inside the preview for visual review.
+
+        A strong inner line can be a real divider. It is a reason to inspect
+        both sides against the source, never permission to erase either one.
+        """
+        cells = cv2.resize(mask, self.core.shape[::-1], interpolation=cv2.INTER_NEAREST)
+        depth = cv2.distanceTransform(np.uint8(cells != 0), cv2.DIST_L2, 5)
+        radius = max(1, round(min(self.core.shape) * 0.002))
+        line = self.walls & (1 - self.committed) & np.uint8(depth >= 2 * radius)
+        groups = cv2.dilate(line, _disk(max(1, radius // 2)))
+        n, labels, stats, _ = cv2.connectedComponentsWithStats(groups)
+        best = None
+        for idx in range(1, n):
+            x, y, w, h, _ = stats[idx]
+            if max(w, h) < 6 * radius:
+                continue
+            sl = np.s_[y : y + h, x : x + w]
+            inside = (labels[sl] == idx) & (line[sl] != 0)
+            if np.count_nonzero(inside) < 2 * radius**2:
+                continue
+            # Dilation joins broken pieces for grouping. Its padding cannot
+            # make a tiny mark long enough to justify a review window.
+            _, _, length, height = cv2.boundingRect(np.uint8(inside))
+            if max(length, height) < 6 * radius:
+                continue
+            span = float(np.hypot(length, height))
+            risk = span * float(np.median(depth[sl][inside]))
+            if best is None or risk > best[0]:
+                points = np.column_stack(np.nonzero(inside))[:, ::-1]
+                anchor = np.argmin(np.linalg.norm(points - np.median(points, axis=0), axis=1))
+                best = risk, self.native(points[anchor] + [x, y]).tolist()
+        if best:
+            area, point = best
+            return round(area * np.prod(self.size) / self.core.size), point
+        return None
 
     def fronted(self):
         """Stronger checks require evidence on both developed sides of a span."""
@@ -308,7 +359,7 @@ class CorridorSurvey(Survey):
         # A bare gap, a nearby building or an unsupported ink dot is not enough.
         walls = self.walls[at]
         visible = 1 - (walls & (1 - self.committed[at]))
-        _can_trim(old & visible, new & visible, walls, self.paint[at], s)
+        _can_trim(old & visible, new & visible, walls, self.paint[at], s, barriers=self.barriers)
 
     def overlay(self, candidate):
         """A single clipped extension with a short overlap onto the old surface.
@@ -357,7 +408,7 @@ class CorridorSurvey(Survey):
             )
         else:
             updated = old - delta
-            _can_trim(old, updated, self.walls[sl], self.paint[sl], s)
+            _can_trim(old, updated, self.walls[sl], self.paint[sl], s, barriers=self.barriers)
         revised = mask.copy()
         revised[sl] = updated
         if not revised.any():

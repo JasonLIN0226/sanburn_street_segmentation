@@ -388,6 +388,8 @@ class RegionMemory(RankedGeometryMemory):
         )
         if isinstance(sheet, CorridorSurvey) and sheet.local_edits:
             receipt["local_edits"] = True
+            if sheet.barriers:
+                receipt["barriers"] = True
         agent.log("perception", receipt)
         tool = "resolve_regions"
         guide = "\n\n".join(
@@ -481,7 +483,9 @@ class CorridorMemory(RegionMemory):
 
     def scan(self, agent):
         self.surface = corridors(agent.source, agent.check)
-        self.surface.local_edits = getattr(agent, "memory", None) == "local_corridors"
+        mode = getattr(agent, "memory", None)
+        self.surface.local_edits = mode in ("local_corridors", "barrier_corridors")
+        self.surface.barriers = mode == "barrier_corridors"
         self.preview = None
         return self.surface
 
@@ -490,6 +494,9 @@ class CorridorMemory(RegionMemory):
         # A declined region with repeated opposing frontages deserves a
         # fresh inspection. No geometry is added from these votes alone.
         sheet = self.surface
+        if sheet.barriers and (bank := sheet.internal_bank(mask)):
+            area, point = bank
+            risks.append(((2, area), "remove", point, "internal_bank"))
         pairs = sheet.pairs[sheet.fronted()]
         centers = pairs.mean(axis=1).astype(int)
         native = sheet.native(centers)

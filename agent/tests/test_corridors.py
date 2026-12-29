@@ -277,7 +277,7 @@ def test_local_scan_retains_a_narrow_street_under_detached_print(angle):
     assert not np.any(pool & sheet.paint)
 
 
-@pytest.mark.parametrize("mode", ["corridor_geometry", "local_corridors"])
+@pytest.mark.parametrize("mode", ["corridor_geometry", "local_corridors", "barrier_corridors"])
 def test_replay_checks_the_raster_used_to_make_a_decision(monkeypatch, mode):
     import streetops.corridors as scan
     import streetops.region_memory as rm
@@ -487,3 +487,97 @@ def test_local_add_keeps_ring_hierarchy_when_the_new_part_has_a_hole():
     change[112:201, 114:174] = 1
     change[128:159, 129:153] = 0
     assert sheet.overlay(change) is None
+
+
+@pytest.mark.parametrize("mode", ["clear", "paper", "bank", "short", "edge", "already_present"])
+def test_internal_bank_is_a_review_hint_and_never_a_mask_mutation(mode):
+    sheet = _sheet()
+    sheet.committed = sheet.core.copy()
+    if mode != "clear":
+        y = 190 if mode == "edge" else 204
+        xs = slice(200, 203) if mode == "short" else slice(160, 240)
+        if mode != "paper":
+            sheet.walls[y, xs] = 1
+        if mode != "already_present":
+            sheet.committed[y, xs] = 0
+    preview = cv.resize(sheet.core * 255, sheet.size, interpolation=cv.INTER_NEAREST)
+    snapshot = preview.copy()
+    risk = sheet.internal_bank(preview)
+    assert np.array_equal(preview, snapshot)
+    if mode == "bank":
+        area, at = risk
+        assert area > 0 and 320 <= at[0] <= 478 and at[1] == 408
+    else:
+        assert risk is None
+
+
+def test_internal_bank_retains_one_window_and_one_independent_review():
+    import json
+
+    from streetops.ranked_review import _nominations, _views
+
+    size = (3600, 3500)
+    hints = [
+        dict(at=[500, 600], action="remove", score=330000, check="visual_probe"),
+        dict(at=[3050, 3000], action="remove", score=100000, check="visual_probe"),
+        dict(at=[950, 2950], action="remove", score=500, check="internal_bank"),
+        dict(at=[1980, 1600], action="add", score=500, check="open_question"),
+    ]
+    selected = _nominations(hints, size)
+    assert len(selected) == 3
+    assert [r["at"] for r in selected if r["action"] == "remove"] == [[950, 2950], [500, 600]]
+    t = next(_views(None, None, selected))
+    info = json.loads(t["text"])["targets"]
+    assert sum("inspect" in row for row in info) == 1
+    assert info[1]["target"] == 2 and "clean scan" in info[1]["inspect"]
+
+
+@pytest.mark.parametrize("defect", ["fleck", "full arm", "slim exit", "many", "bare"])
+def test_ink_seam_removal_preserves_through_routes_and_sizable_survivors(defect):
+    from streetops.corridors import _can_trim
+
+    old = np.zeros((300, 300), np.uint8)
+    old[12:58, :] = 1
+    old[58:220, 68:230] = 1
+    new = old.copy()
+    new[58:220] = 0
+    if defect in ("fleck", "bare"):
+        new[213:215, 100:156] = 1
+    if defect == "full arm":
+        new[203:216, 120:132] = 1
+    if defect == "slim exit":
+        new[212:214, 133:] = 1
+        old[212:214, 133:] = 1
+    if defect == "many":
+        new[110:160:6, 95:210] = 1
+    ink = np.zeros_like(old) if defect == "bare" else old.copy()
+    with pytest.raises(ValueError):
+        _can_trim(old, new, ink, 0 * ink, 2000)
+    if defect == "fleck":
+        keep = new.copy()
+        _can_trim(old, new, ink, 0 * ink, 2000, barriers=True)
+        assert np.array_equal(new, keep)
+    else:
+        with pytest.raises(ValueError):
+            _can_trim(old, new, ink, 0 * ink, 2000, barriers=True)
+
+
+@pytest.mark.parametrize("angle", range(0, 180, 15))
+def test_grouping_padding_is_not_evidence_for_a_short_mark(angle):
+    sheet = _sheet()
+    transform = cv.getRotationMatrix2D((200, 200), angle, 1.0)
+
+    def turn(m):
+        return cv.warpAffine(m, transform, (400, 400), flags=cv.INTER_NEAREST)
+
+    preview = cv.resize(turn(sheet.core) * 255, sheet.size, interpolation=cv.INTER_NEAREST)
+    for length in (2, 60):
+        ink = np.zeros_like(sheet.core)
+        ink[199:202, 200 : 200 + length] = 1
+        sheet.walls = turn(ink)
+        sheet.committed = turn(sheet.core) & (1 - sheet.walls)
+        risk = sheet.internal_bank(preview)
+        if length == 2:
+            assert risk is None
+        else:
+            assert risk and np.linalg.norm(np.array(risk[1]) - [400, 400]) < 100

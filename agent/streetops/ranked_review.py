@@ -69,7 +69,9 @@ def _select(ranked, action):
     """Up to two distinct sites: one area and one observation when available."""
     ordered = sorted(
         (r for r in ranked if r["action"] == action),
-        key=lambda r: (-r["score"], r["check"], tuple(r["at"])),
+        # Reserve one existing window for a bank visibly buried under the
+        # preview. Rejected edit order alone must not crowd out this signal.
+        key=lambda r: (r["check"] != "internal_bank", -r["score"], r["check"], tuple(r["at"])),
     )
     if not ordered:
         return []
@@ -281,6 +283,12 @@ def _views(agent, mask, targets):
                 display_wh=_display(box),
             )
         )
+        if t.get("check") == "internal_bank":
+            local[-1]["inspect"] = (
+                "The preview crosses a solid line. Inspect BOTH sides on the clean scan. "
+                "Remove a false link through a closed block up to the printed bank. "
+                "Preserve true junctions and divided roads. Decline if uncertain."
+            )
     yield text(dict(targets=local, checks=["missing streets", "excess on blocks"]))
     w, h = agent.source.size
     scale = min(1, 1024 / max(w, h))
