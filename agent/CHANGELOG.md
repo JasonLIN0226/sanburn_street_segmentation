@@ -76,6 +76,7 @@ The four New York checkpoints from 2026-12-25 include measured first drafts. Bos
 | A42.1 | [036ad3c](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/036ad3c3db215b7d9d4d4419d706897ab41187a4/agent) | [Local corridors](docs/operations.md#a421-局部补删与拓扑复核) | [Paired controls](evaluation/local-corridors.md) | Keep small fringe defects from invalidating sound extensions and check local cuts against the printed banks. |
 | A42.2 | [5fca6df](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/5fca6dfff3f47d45df766e30cc8caa9f20f87cc9/agent) | [Internal bank review](docs/operations.md#a422-掩码内部实线复核) | [Paired development checks](evaluation/barrier-corridors.md) | Reserve a review window for a printed barrier and protect real exits when assessing thin remnants. |
 | A42.3 | [7cee232](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/7cee232e5612ec27712fa0e5a4c6f0ef884b27bb/agent) | [Corroborated pocket removal](docs/operations.md#a423-双重确认与环岛保护) | [Paired development checks](evaluation/confirmed-corridors.md) | Require two views and a printed perimeter before a rejected cut can be reconsidered. Protect loops and diagonal openings. |
+| V2.0 | [2134218](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/2134218a6a282cbef2257f811020f87f3dad4b4e/agent) | [Source workflow](docs/operations.md#v20-原图首稿) | [First-draft checks](evaluation/source-v2.md) | Read all source windows, inspect ambiguous areas and render one named road inventory. |
 
 ## Compare safely
 
