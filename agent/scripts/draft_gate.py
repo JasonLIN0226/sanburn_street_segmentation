@@ -47,10 +47,11 @@ def _submitted(calls, events, memory):
     return plan
 
 
-def region_plan(calls, events, source):
+def region_plan(calls, events, source, *, flexible=False):
     """Recover the first local geometry from matching source and tool receipts."""
+    from streetops.corridors import corridors
     from streetops.perception import survey
-    from streetops.region_memory import resolve, windows
+    from streetops.region_memory import geometry_hashes, resolve, windows
 
     def one(kind):
         rows = [e["data"] for e in events if e["kind"] == kind]
@@ -68,9 +69,9 @@ def region_plan(calls, events, source):
         e["kind"] == "tool_valid" and e["data"] == proof for e in events
     ):
         raise ValueError("Unvalidated region decision")
-    q = survey(source)
+    q = corridors(source) if flexible else survey(source)
     observed = one("perception")
-    digest = [hashlib.sha256(memoryview(a)).hexdigest() for a in (q.core, q.ids, q.pairs)]
+    digest = geometry_hashes(q)
     if digest != observed["geometry"]:
         raise ValueError("Changed local geometry")
     regions = list(q.regions())
@@ -89,14 +90,14 @@ def region_plan(calls, events, source):
 
 def first_mask(calls, events, memory, size, *, source=None):
     """Rasterize before snapping, review or repair, with a verified first receipt."""
-    if memory == "region_geometry":
+    if memory in ("region_geometry", "corridor_geometry"):
         if any(e["kind"] == "perception_fallback" for e in events):
             memory = "bounded_geometry"
         elif source is None or size != source.size:
             raise ValueError("Need original source for region geometry")
     plan = (
-        region_plan(calls, events, source)
-        if memory == "region_geometry"
+        region_plan(calls, events, source, flexible=memory == "corridor_geometry")
+        if memory in ("region_geometry", "corridor_geometry")
         else _submitted(calls, events, memory)
     )
     check_traversal(plan)

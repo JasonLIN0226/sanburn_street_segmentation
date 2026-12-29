@@ -1,0 +1,285 @@
+"""Recover street corridors from the scan and check edits before vectorization."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import cv2
+import numpy as np
+
+from .perception import (
+    Survey,
+    Unsuitable,
+    _components,
+    _disk,
+    _large,
+    _open,
+    _options,
+    _scan,
+    _spans,
+    _support,
+)
+from .render import _simple_change
+from .topology import CROSS, cut, expansion
+
+MAX_CHOICES = 48
+
+
+def _detached_print(image, shape, check):
+    """Find short ink components *before* resizing joins them to a bank.
+
+    Scan overlapping native strips. The overlap exceeds the maximum accepted
+    component length, making classification independent of strip boundaries.
+    """
+    rows, cols = shape
+    result = np.zeros(shape, np.uint8)
+    span = round(0.025 * min(image.size))
+    for top in range(0, rows, 512):
+        check()
+        bottom = min(top + 512, rows)
+        y, v = (round(z * image.height / rows) for z in (top, bottom))
+        start, end = max(0, y - span), min(image.height, v + span)
+        gray = np.asarray(image.crop((0, start, image.width, end)).convert("L"))
+        labels, stats = _components(np.uint8(gray < 140))
+        short = stats[:, 2:4].max(axis=1) < span
+        short[0] = False
+        # Separate short marks from connected print at the original resolution.
+        local = labels[y - start : v - start]
+        small = np.uint8(short[local]) * 255
+        solid = np.uint8((local != 0) & ~short[local]) * 255
+        size = (cols, bottom - top)
+        mark = cv2.resize(small, size, interpolation=cv2.INTER_AREA)
+        bank = cv2.resize(solid, size, interpolation=cv2.INTER_AREA)
+        result[top:bottom] = np.where(bank > 0, 2, mark > 0)
+        del local, labels
+    isolated = cv2.dilate(np.uint8(result == 1), _disk(3))
+    protected = cv2.dilate(np.uint8(result == 2), _disk(1))
+    return isolated & (1 - protected)
+
+
+def _passages(gray, paper, paint, walls, s, detached):
+    """Second, lighter ink test. A dark label can pinch off an entire street.
+
+    Reachability from the original paper is necessary. A pale yard enclosed
+    by ink or paint does not qualify just because it is long and straight.
+    """
+    ink = cv2.morphologyEx(np.uint8(gray < 110), cv2.MORPH_CLOSE, _disk(1))
+    free = (1 - ink) & (1 - walls) & (1 - paint)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(free, connectivity=4)
+    seeds = np.bincount(labels[paper != 0], minlength=n)
+    reachable = (seeds > s * s * 0.0001) & (seeds > 0.10 * stats[:, 4])
+    reachable[0] = False
+    open_space = np.uint8(reachable[labels])
+    del labels
+    clear = cv2.morphologyEx(open_space, cv2.MORPH_CLOSE, _disk(round(s * 0.0032)))
+    reached = paper | (clear & (1 - walls) & (1 - paint))
+    # A label spanning an entire narrow arm can leave a small neutral
+    # pocket. Restore only the portion bracketed by existing open mouths.
+    # A solid wall or tinted parcel never belongs to the recoverable set.
+    free = ((1 - walls) | detached) & (1 - paint) & (1 - reached)
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(free, connectivity=4)
+    small = (stats[:, 4] > (s * 0.004) ** 2) & (stats[:, 4] < (s * 0.04) ** 2)
+    small[0] = False
+    for i in np.flatnonzero(small):
+        x, y, w, h, area = stats[i]
+        if max(w, h) > 0.07 * s:
+            continue
+        sl = np.s_[max(0, y - 2) : y + h + 2, max(0, x - 2) : x + w + 2]
+        part = np.uint8(labels[sl] == i)
+        mouth = cv2.dilate(part, _disk(1)) & reached[sl]
+        if cv2.countNonZero(mouth) < 0.65 * np.sqrt(area):
+            continue
+        hull = cv2.convexHull(cv2.findNonZero(mouth))
+        between = cv2.fillConvexPoly(np.zeros_like(part), hull, 1) & part
+        if cv2.countNonZero(between) >= 0.7 * area:
+            reached[sl] |= between
+    return reached
+
+
+def _islands(gray, offered, s):
+    """Closed light interiors separated from the street by faint printed lines."""
+    ink = cv2.adaptiveThreshold(
+        gray, 1, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 2 * round(s * 0.006) + 1, 22
+    )
+    labels, stats = _components(1 - cv2.morphologyEx(ink, cv2.MORPH_CLOSE, _disk(2)))
+    inside = np.bincount(labels[offered != 0], minlength=len(stats))
+    area = stats[:, 4]
+    take = (area > gray.size * 0.00023) & (area < gray.size * 0.025) & (inside > 0.80 * area)
+    take[0] = False
+    return np.uint8(take[labels])
+
+
+def _frontage(surface, paint, s):
+    """Measure proximity through open space, not across a printed wall.
+
+    This is a nomination for the editable core, never a rejection of a street.
+    Uncoloured scans do not use colour as a positive signal.
+    """
+    if cv2.countNonZero(paint) < 0.012 * surface.size:
+        return surface
+    step = 4
+    size = (surface.shape[1] // step, surface.shape[0] // step)
+    free = np.uint8(cv2.resize(255 * surface, size, interpolation=cv2.INTER_AREA) > 196)
+    near = cv2.resize(paint, size, interpolation=cv2.INTER_NEAREST)
+    reach = cv2.dilate(near, _disk(4)) & free
+    kernels = (np.ones((3, 3), np.uint8), _disk(1))
+    for i in range(round(s * 0.062 / step)):
+        reach = cv2.dilate(reach, kernels[i % 2]) & free
+    native = cv2.resize(reach, surface.shape[::-1], interpolation=cv2.INTER_NEAREST)
+    return cv2.dilate(native, _disk(step + 1))
+
+
+def _partition(gray, walls, paint, paper, core, offered, wide, check, detached):
+    s = min(paper.shape)
+    paper = _passages(gray, paper, paint, walls, s, detached)
+    walls &= 1 - paper
+    islands = _islands(gray, offered, s)
+    paper &= 1 - islands
+    # Recover narrow lanes without shrinking the original broad junctions.
+    # Only add arms that communicate with the first pass.
+    possible = _open(paper & wide, round(s * 0.0019))
+    offered &= paper
+    labels, stats = _components(possible | offered)
+    reach = np.bincount(labels[offered != 0], minlength=len(stats)) > 0
+    reach[0] = False
+    pool = np.uint8(reach[labels])
+    del labels
+    check()
+    core &= pool & _frontage(pool, paint, s)
+    core |= cv2.morphologyEx(core, cv2.MORPH_CLOSE, _disk(round(0.005 * s))) & pool
+    # Split a narrow arm from a major junction so accepting the junction
+    # cannot commit an adjoining alley. The split never paints new pixels.
+    narrow = _large(pool - _open(pool, round(0.008 * s)), round(s * 0.0016), 0.0004)
+    core &= 1 - narrow
+    core, ids = _options(
+        core, pool, walls, s, radius=0.0022, minimum=0.00032, limit=MAX_CHOICES, separate=narrow
+    )
+    return core, ids, paper
+
+
+def _can_trim(old, kept, walls, paint, scale):
+    """Allow a false island or spur to be cut, not a severed through route.
+
+    Check inside the edit halo. Every substantial surviving arm belonging to
+    one old component must still reach the others, also with clearance. An
+    alternate route elsewhere on the sheet cannot mask a severed junction.
+    """
+    if cut(old, kept, coarse=True) is None:
+        return
+    removed = old - kept
+    radius = max(2, round(scale * 0.0025))
+    # Removing a detached component or opening a printed island should not
+    # require a colour signal. A new seam through bare paper needs evidence.
+    seam = cv2.dilate(kept, CROSS) & removed
+    if seam.any():
+        ink = cv2.dilate(walls | paint, _disk(2 * radius))
+        if ink[seam != 0].mean() < 0.55:
+            raise ValueError("Unverified cut across a street")
+    for r in (0, max(1, radius // 2)):
+        before = cv2.erode(old, _disk(r)) if r else old
+        after = cv2.erode(kept, _disk(r)) if r else kept
+        _, parent = cv2.connectedComponents(before, connectivity=4)
+        n, child, stats, _ = cv2.connectedComponentsWithStats(after, connectivity=4)
+        # Each surviving component is contained in exactly one parent.
+        live = stats[:, 4] >= max(4, radius**2)
+        live[0] = False
+        links = np.zeros(n, np.int32)
+        links[child] = parent
+        if len(np.unique(links[live])) != int(live.sum()):
+            raise ValueError("Removal severs a street")
+
+
+def _grow(old, area, paper, scale):
+    """Snap a near miss only through a short, traversable mouth."""
+    radius = max(1, round(scale * 0.002))
+    kernel = _disk(radius)
+    street = cv2.dilate(old & paper, CROSS)
+    valid = area & paper
+    if not (valid & street).any():
+        joint = cv2.dilate(area, kernel) & cv2.dilate(old, kernel)
+        valid |= joint & paper
+    n, labels = cv2.connectedComponents(valid, connectivity=4)
+    touches = np.zeros(n, bool)
+    touches[labels[street != 0]] = True
+    touches[0] = False
+    added = np.uint8(touches[labels]) & (1 - old)
+    inside = cv2.countNonZero(added & area)
+    if not inside or inside < 0.50 * cv2.countNonZero(area & (1 - old)):
+        raise ValueError("No reachable street opening")
+    if cv2.countNonZero(added) > 1.25 * inside:
+        raise ValueError("Correction depends on an excessive gap")
+    updated = old | added
+    if reason := expansion(old, updated):
+        raise ValueError("Unsafe street connection: " + reason)
+    return updated
+
+
+@dataclass
+class CorridorSurvey(Survey):
+    walls: np.ndarray
+    committed: np.ndarray | None = None
+
+    def fronted(self):
+        """Stronger checks require evidence on both developed sides of a span."""
+        r = max(3, round(min(self.paint.shape) * 0.006))
+        return np.array(
+            [
+                all(
+                    self.paint[max(y - r, 0) : y + r + 1, max(x - r, 0) : x + r + 1].any()
+                    for x, y in pair
+                )
+                for pair in self.pairs
+            ],
+            dtype=bool,
+        )
+
+    def project(self, points):
+        shape = np.array(self.ids.shape[::-1])
+        coordinates = np.asarray(points)
+        if (coordinates < 0).any() or (coordinates >= self.size).any():
+            raise ValueError("Correction outside original scan")
+        polygon = np.int32(np.minimum(np.rint(coordinates * shape / self.size), shape - 1))
+        if len(polygon) < 3 or not _simple_change(polygon, polygon, range(len(polygon))):
+            raise ValueError("Non-simple correction")
+        return polygon
+
+    def change(self, mask, polygon, action):
+        """A transaction over a bounded, working-resolution copy of the surface."""
+        if action not in ("add", "remove"):
+            raise ValueError("Unknown action")
+        s = min(mask.shape)
+        x, y, w, h = cv2.boundingRect(polygon)
+        margin = max(10, round(0.028 * s))
+        a, b = max(0, x - margin), max(0, y - margin)
+        sl = np.s_[b : y + h + margin, a : x + w + margin]
+        old = mask[sl]
+        area = cv2.fillPoly(np.zeros_like(old), [polygon - np.int32([a, b])], 1)
+        add = action == "add"
+        delta = area & (1 - old if add else old)
+        if not 0 < cv2.countNonZero(delta) <= mask.size * 0.035:
+            raise ValueError("Empty or oversized change")
+        if add:
+            updated = _grow(old, area, self.paper[sl], s)
+        else:
+            updated = old - delta
+            _can_trim(old, updated, self.walls[sl], self.paint[sl], s)
+        revised = mask.copy()
+        revised[sl] = updated
+        if not revised.any():
+            raise ValueError("Deletion empties the network")
+        return revised
+
+
+def corridors(image, check=lambda: None):
+    gray, walls, paint, paper, core, offered, wide = _scan(image, check)
+    s = min(gray.shape)
+    detached = _detached_print(image, gray.shape, check)
+    core, ids, paper = _partition(gray, walls, paint, paper, core, offered, wide, check, detached)
+    check()
+    pairs = _spans(paper, walls, s)
+    total = cv2.countNonZero(core) + cv2.countNonZero(ids)
+    if len(pairs) < 16 or not 0.045 < total / core.size < 0.55 or core.sum() < 0.25 * total:
+        raise Unsuitable("Sparse or ambiguous corridor evidence")
+    return CorridorSurvey(
+        image.size, core, ids, paper, paint, pairs, _support(core, walls, s), walls
+    )

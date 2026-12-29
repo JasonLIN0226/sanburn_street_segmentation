@@ -6,6 +6,7 @@ import hashlib
 import math
 import time
 from collections import Counter
+from functools import cache
 from typing import Annotated
 
 import cv2
@@ -411,6 +412,14 @@ class RankedGeometryMemory(GeometryMemory):
         )
         return result, "completed"
 
+    def checked_patch(self, agent, plan, draft, paint, located, edit, validate, mask, gray, info):
+        revised, updated = self.checked_edit(plan, draft, paint, located, edit, validate)
+        _verify_delta(located, draft, updated, mask[::STEP, ::STEP], paint)
+        if getattr(agent, "memory", None) in BOUNDED_MODES and located["action"] == "add":
+            info["support"] = []
+            check_addition(gray(), mask, plan, revised, located, self.protected, info["support"])
+        return revised, updated
+
     def review(self, agent, plan, mask, validate):
         start = time.monotonic()
         agent.check()
@@ -425,8 +434,11 @@ class RankedGeometryMemory(GeometryMemory):
                     alert("uncertain", "Check unresolved window.", items[idx - 1]["box"])
                 )
             draft = _draft(plan, paint.shape)
-            preview = mask[::STEP, ::STEP]
-            gray = None
+
+            @cache
+            def gray():
+                return _gray(agent.source)
+
             seen = Counter()
             for slot, p in enumerate((*result.add, *result.remove), 1):
                 agent.check()
@@ -440,17 +452,9 @@ class RankedGeometryMemory(GeometryMemory):
                     info.update(
                         at=located["at"], distance=round(math.dist(d["at"], located["at"]), 1)
                     )
-                    revised, updated = self.checked_edit(
-                        plan, draft, paint, located, edit, validate
+                    revised, updated = self.checked_patch(
+                        agent, plan, draft, paint, located, edit, validate, mask, gray, info
                     )
-                    _verify_delta(located, draft, updated, preview, paint)
-                    if getattr(agent, "memory", None) in BOUNDED_MODES and d["action"] == "add":
-                        if gray is None:
-                            gray = _gray(agent.source)
-                        info["support"] = []
-                        check_addition(
-                            gray, mask, plan, revised, located, self.protected, info["support"]
-                        )
                 except ValueError as error:
                     info["reason"] = str(error)[:128]
                     if d["outcome"] != "accepted":

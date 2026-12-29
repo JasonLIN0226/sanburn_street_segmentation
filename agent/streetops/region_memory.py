@@ -13,12 +13,15 @@ from pydantic import Field
 
 from .config import ROOT
 from .contracts import Issue, Model, Observation, Point, Ring, Text, check_plan, function_tool
+from .corridors import MAX_CHOICES, CorridorSurvey, corridors
+from .focus import STEP, _draft
 from .geometry_memory import Section
 from .masks import fingerprint
 from .perception import Survey, Unsuitable, survey
 from .provider import pixels, text
-from .ranked_review import RankedGeometryMemory
-from .render import _simple_change, padded_box
+from .ranked_review import RankedGeometryMemory, _verify_delta
+from .render import _simple_change, padded_box, render
+from .review_support import _check_paper
 from .sketch import check_traversal
 from .topology import cut
 
@@ -42,6 +45,14 @@ class Choice(Model):
     evidence: Text
 
 
+CorridorId = Annotated[int, Field(ge=1, le=MAX_CHOICES)]
+
+
+class CorridorChoice(Choice):
+    keep: list[CorridorId] = Field(max_length=MAX_CHOICES)
+    unsure: list[CorridorId] = Field(max_length=MAX_CHOICES)
+
+
 def _centers(sheet):
     """Find spans excluded by both layers. Group before ranking to avoid repeated views."""
     centers = sheet.pairs.mean(axis=1).astype(int)
@@ -57,7 +68,55 @@ def _centers(sheet):
     ]
 
 
+def _corridor_windows(sheet, regions):
+    """Cover dispersed choices before spending more views on one large option."""
+    w, h = sheet.size
+    side = min(2368, w, h)
+    boxes = [(0, 0, w, h)]
+    points = [r["at"] for r in regions] + _centers(sheet)[:2]
+    # Include secondary probes at the ends of long arms.
+    ends = []
+    for r in regions:
+        a, b, u, v = r["box"]
+        if max(u - a, v - b) > side * 0.7:
+            ends.extend([[a, b], [u - 1, v - 1]])
+    if not points:
+        return boxes
+    xy = np.int32(points + ends)
+    weight = np.array([1.0] * len(points) + [0.15] * len(ends))
+
+    # Enumerate candidate translations of a fixed crop, including flush
+    # edges. Interior badges need context on every side.
+    def coverage(coords, extent):
+        positions = np.unique(
+            np.clip(
+                np.concatenate([coords - side * f for f in (0.12, 0.50, 0.88)]).round(),
+                0,
+                extent - side,
+            )
+        ).astype(int)
+        offset = coords[None, :] - positions[:, None]
+        lo = np.where(positions[:, None] == 0, side, offset)
+        hi = np.where(positions[:, None] == extent - side, side, side - offset)
+        margin = np.minimum(lo, hi)
+        return positions, np.where(margin >= side * 0.10, 1 + 0.05 * margin / side, 0)
+
+    left, horiz = coverage(xy[:, 0], w)
+    top, vert = coverage(xy[:, 1], h)
+    for _ in range(10):
+        score = (horiz * weight) @ vert.T
+        if not score.max():
+            break
+        i, j = np.unravel_index(score.argmax(), score.shape)
+        a, b = int(left[i]), int(top[j])
+        boxes.append((a, b, a + side, b + side))
+        weight[(horiz[i] * vert[j]) > 0] = 0
+    return boxes
+
+
 def windows(sheet: Survey, regions):
+    if isinstance(sheet, CorridorSurvey):
+        return _corridor_windows(sheet, regions)
     w, h = sheet.size
     side = min(2240, w, h)
     boxes = [(0, 0, w, h)]
@@ -157,6 +216,8 @@ def _change(sheet, mask, boxes, patch):
     points = [_project(p, boxes[patch.view]) for p in patch.polygon]
     if points[-1] == points[0]:
         points.pop()
+    if isinstance(sheet, CorridorSurvey):
+        return sheet.change(mask, sheet.project(points), patch.action)
     shape = np.array(sheet.ids.shape[::-1])
     polygon = np.int32(np.minimum(np.rint(np.array(points) * shape / sheet.size), shape - 1))
     if len(polygon) < 3 or not _simple_change(polygon, polygon, range(len(polygon))):
@@ -185,7 +246,8 @@ def _change(sheet, mask, boxes, patch):
 
 
 def resolve(sheet, regions, boxes, result):
-    choice = Choice.model_validate(result)
+    flexible = isinstance(sheet, CorridorSurvey)
+    choice = (CorridorChoice if flexible else Choice).model_validate(result)
     if choice.full_survey:
         raise Unsuitable("Complete read requested")
     requested = choice.keep + choice.unsure
@@ -204,15 +266,22 @@ def resolve(sheet, regions, boxes, result):
             )
         )
     outcomes = []
+    blocked = {"add": [], "remove": []}
     for i, patch in enumerate(choice.changes):
         try:
             mask = _change(sheet, mask, boxes, patch)
         except ValueError as exc:
             if patch.view >= len(boxes):
                 raise Unsuitable("Invalid local view") from exc
-            issues.append(
-                Issue(id=f"patch-{i}", box=list(boxes[patch.view]), evidence=patch.evidence)
-            )
+            box = list(boxes[patch.view])
+            if flexible:
+                # Retain the failed edit, not the centre of an unrelated large view.
+                outline = [_project(pt, box) for pt in patch.polygon]
+                box = padded_box(outline, sheet.size, 48)
+                blocked[patch.action].append(
+                    [(a + b) // 2 for a, b in zip(box[:2], box[2:], strict=True)]
+                )
+            issues.append(Issue(id=f"patch-{i}", box=box, evidence=patch.evidence))
             outcomes.append(str(exc))
         else:
             outcomes.append("applied")
@@ -220,11 +289,15 @@ def resolve(sheet, regions, boxes, result):
     if mask[y, x].mean() < 0.48 or mask.mean() < 0.04:
         raise Unsuitable("Insufficient bank agreement")
     plan = sheet.plan(mask)
+    if flexible:
+        sheet.committed = mask
     plan.unresolved.extend(issues)
     points = {
         action: [_project(p, boxes[0]) for p in pts]
         for action, pts in (("add", choice.missing), ("remove", choice.excess))
     }
+    for action, failed in blocked.items():
+        points[action][:0] = failed
     return plan, choice, points, outcomes
 
 
@@ -262,7 +335,20 @@ def _intersects(a, b):
     return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
+def geometry_hashes(sheet):
+    planes = (sheet.core, sheet.ids, sheet.pairs)
+    if isinstance(sheet, CorridorSurvey):
+        planes += (sheet.paper, sheet.paint, sheet.walls)
+    return [hashlib.sha256(memoryview(a)).hexdigest() for a in planes]
+
+
 class RegionMemory(RankedGeometryMemory):
+    choice = Choice
+    instructions = ("evidence", "regions")
+
+    def scan(self, agent):
+        return survey(agent.source, agent.check)
+
     def risks(self, agent, plan, mask, *, reserve=None):
         risks, paint = super().risks(agent, plan, mask, reserve=reserve)
         for action, points in self.probes.items():
@@ -272,7 +358,7 @@ class RegionMemory(RankedGeometryMemory):
 
     def _draft(self, agent):
         start = time.monotonic()
-        sheet = survey(agent.source, agent.check)
+        sheet = self.scan(agent)
         regions = list(sheet.regions())
         boxes = windows(sheet, regions)
         receipt = dict(
@@ -284,19 +370,16 @@ class RegionMemory(RankedGeometryMemory):
             spans=len(sheet.pairs),
             core=int(sheet.core.sum()),
             options=int(cv2.countNonZero(sheet.ids)),
-            geometry=[
-                hashlib.sha256(memoryview(a)).hexdigest()
-                for a in (sheet.core, sheet.ids, sheet.pairs)
-            ],
+            geometry=geometry_hashes(sheet),
         )
         agent.log("perception", receipt)
         tool = "resolve_regions"
         guide = "\n\n".join(
-            (ROOT / "policy" / (p + ".txt")).read_text().strip() for p in ("evidence", "regions")
+            (ROOT / "policy" / (p + ".txt")).read_text().strip() for p in self.instructions
         )
         spec = function_tool(
             tool,
-            Choice,
+            self.choice,
             "Select whole regions. Correct only residual local errors. Flag risks in both directions.",
         )
         answer = agent.gateway.call(
@@ -342,7 +425,10 @@ class RegionMemory(RankedGeometryMemory):
         # Store supported spans only as integrity constraints. Missing pairs
         # outside the offer remain independent search seeds, not hard labels.
         x, y = sheet.pairs.mean(axis=1).astype(int).T
-        for pair in sheet.native(sheet.pairs[sheet.core[y, x] != 0]).tolist():
+        supported = sheet.core[y, x] != 0
+        if isinstance(sheet, CorridorSurvey):
+            supported &= sheet.committed[y, x] != 0
+        for pair in sheet.native(sheet.pairs[supported]).tolist():
             self.sections.append((Section(road_id="core", a=pair[0], b=pair[1]), 2))
         self.probes["add"].extend(_centers(sheet)[:2])
         distance = cv2.distanceTransform(sheet.paint, cv2.DIST_L2, 5)
@@ -367,3 +453,96 @@ class RegionMemory(RankedGeometryMemory):
             check_plan(proposal, agent.notes, agent.source.size)
 
         return self.finish(agent, plan, validate)
+
+
+class CorridorMemory(RegionMemory):
+    """Resolve choices once and reuse the same editable surface for the visual audit."""
+
+    choice = CorridorChoice
+    instructions = ("evidence", "regions", "corridors")
+
+    def scan(self, agent):
+        self.surface = corridors(agent.source, agent.check)
+        self.preview = None
+        return self.surface
+
+    def risks(self, agent, plan, mask, *, reserve=None):
+        risks, paint = super().risks(agent, plan, mask, reserve=reserve)
+        # A declined region with repeated opposing frontages deserves a
+        # fresh inspection. No geometry is added from these votes alone.
+        sheet = self.surface
+        pairs = sheet.pairs[sheet.fronted()]
+        centers = pairs.mean(axis=1).astype(int)
+        native = sheet.native(centers)
+        missing = mask[native[:, 1], native[:, 0]] == 0
+        ids = sheet.ids[centers[:, 1], centers[:, 0]]
+        for i in np.unique(ids[missing]):
+            group = (ids == i) & missing
+            if i and group.sum() >= 3:
+                points = native[group]
+                at = points[np.argmin(np.linalg.norm(points - points.mean(axis=0), axis=1))]
+                widths = np.linalg.norm(np.diff(sheet.native(pairs[group]), axis=1), axis=2)
+                area = int(widths.sum() * min(sheet.size) * 0.012)
+                risks.append(((2, area), "add", at.tolist(), "declined_frontage"))
+        return risks, paint
+
+    def trace(self, agent):
+        try:
+            return super().trace(agent)
+        finally:
+            self.surface = self.preview = None
+
+    def checked_patch(self, agent, plan, draft, paint, located, edit, validate, mask, gray, info):
+        # Appending a road on top of an exclusion cannot reopen a street inside
+        # a block. Rebuild from the exact pre-vectorization grid instead.
+        sheet = self.surface
+        polygon = sheet.project(edit.polygon)
+        candidate = sheet.change(sheet.committed, polygon, located["action"])
+        revised = sheet.plan(candidate)
+        revised.unresolved = list(plan.unresolved)
+        validate(revised)
+        updated = _draft(revised, draft.shape)
+        before = mask if self.preview is None else self.preview
+        _verify_delta(located, draft, updated, before[::STEP, ::STEP], paint)
+        inventory = check_plan(revised, agent.notes, sheet.size)
+        after = render(agent.source, inventory, agent.check, trace_banks=True)[0]
+        info["support"] = []
+        _check_rendered(sheet, edit, located, before, after, gray, self.protected, info["support"])
+        # Commit only when both the vector plan and the rendered pixels agree.
+        sheet.committed, self.preview = candidate, after
+        return revised, updated
+
+
+def _check_rendered(sheet, edit, located, before, after, gray, protected, evidence):
+    a, b, c, d = located["box"]
+    change = before ^ after
+    x, y, w, h = cv2.boundingRect(change)
+    if not w or not (a <= x and b <= y and x + w <= c and y + h <= d):
+        raise ValueError("Rendered correction escapes the review view or is empty")
+    sl = np.s_[b:d, a:c]
+    old = np.uint8(before[sl] != 0)
+    new = np.uint8(after[sl] != 0)
+    delta = old ^ new
+    add = located["action"] == "add"
+    intended = delta & (new if add else old)
+    radius = min(14, max(3, round(min(sheet.size) * 0.002)))
+    u, v = np.int32(located["at"]) - [a, b]
+    if not intended[max(0, v - radius) : v + radius + 1, max(0, u - radius) : u + radius + 1].any():
+        raise ValueError("Correction no longer reaches the selected point")
+    region = cv2.fillPoly(np.zeros_like(old), [np.int32(edit.polygon) - np.int32([a, b])], 1)
+    if (
+        cv2.countNonZero(intended) < max(60 * STEP**2, cv2.countNonZero(delta) * 0.95)
+        or cv2.distanceTransform(1 - region, cv2.DIST_L2, 5)[delta != 0].max() > 2 * radius
+    ):
+        raise ValueError("Rendered correction changes unrelated geometry")
+    if add:
+        if any(a <= u < c and b <= v < d and intended[v - b, u - a] for u, v in protected):
+            raise ValueError("Correction covers protected interior")
+        local = gray()[sl]
+        ink = np.uint8(local < min(165, float(np.percentile(local, 80)) - 40))
+        _check_paper(old, intended, ink, radius, evidence, corridor=True)
+    else:
+        centers = sheet.pairs[sheet.fronted()].mean(axis=1).astype(int)
+        for u, v in sheet.native(centers[sheet.core[centers[:, 1], centers[:, 0]] != 0]):
+            if a <= u < c and b <= v < d and intended[v - b, u - a]:
+                raise ValueError("Correction removes a supported street midpoint")

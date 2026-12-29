@@ -111,7 +111,8 @@ def _layers(paper, gray, s):
     # A square, a yard and a blank margin can all look like wide streets.
     # Keep ambiguous openings separate even when they touch a reliable arm.
     core &= 1 - _open(paper, int(s * 0.024))
-    return _large(core, round(s * 0.0046), 0.0012), offered
+    _frame(wide, margin, 0)
+    return _large(core, round(s * 0.0046), 0.0012), offered, wide
 
 
 def _spans(paper, walls, s):
@@ -174,14 +175,16 @@ def _barrier_cuts(walls, options, scale):
     return out
 
 
-def _options(core, offered, walls, s):
+def _options(core, offered, walls, s, *, radius=0.0028, minimum=0.0004, limit=36, separate=None):
     # A one-pixel seam must not tie a margin to a crossing. Regrow only
     # within the original candidate, with a single owner for each pixel.
-    gap = _open(offered - core, round(s * 0.0028))
-    labels, stats = _components(_barrier_cuts(walls, gap, s))
+    gap = _barrier_cuts(walls, _open(offered - core, round(s * radius)), s)
+    if separate is not None:
+        gap[cv2.morphologyEx(separate, cv2.MORPH_GRADIENT, _disk(1)) != 0] = 0
+    labels, stats = _components(gap)
     order = sorted(range(1, len(stats)), key=lambda i: (-stats[i, 4], i))
-    order = [i for i in order if stats[i, 4] >= core.size * 0.0004]
-    if len(order) > 36:
+    order = [i for i in order if stats[i, 4] >= core.size * minimum]
+    if len(order) > limit:
         raise Unsuitable("Too many independent decisions")
     remap = np.zeros(len(stats), np.uint8)
     remap[order] = np.arange(1, len(order) + 1)
@@ -299,7 +302,7 @@ class Survey:
         return plan
 
 
-def survey(image: Image.Image, check=lambda: None):
+def _scan(image: Image.Image, check):
     width, height = image.size
     factor = min(0.5, 4100 / max(image.size))
     if min(image.size) * factor < 1024:
@@ -318,16 +321,28 @@ def survey(image: Image.Image, check=lambda: None):
     check()
     paper, paint = _paper(rgb, gray, walls, s)
     del rgb
-    core, offered = _layers(paper.copy(), gray, s)
+    core, offered, wide = _layers(paper.copy(), gray, s)
     check()
-    pairs = _spans(paper, walls, s)
-    if len(pairs) < 16 or not 0.045 < offered.mean() < 0.55 or core.sum() < 0.28 * offered.sum():
-        raise Unsuitable("Sparse or ambiguous bank evidence")
-    core, ids = _options(core, offered, walls, s)
+    return gray, walls, paint, paper, core, offered, wide
+
+
+def _support(core, walls, s):
     rim = core - cv2.erode(core, _disk(1))
     if not rim.any():
         raise Unsuitable("No boundary")
     support = float(cv2.dilate(walls, _disk(round(0.0025 * s)))[rim != 0].mean())
     if not np.isfinite(support) or support < 0.42:
         raise Unsuitable("Weak continuous boundary support")
-    return Survey((width, height), core, ids, paper, paint, pairs, support)
+    return support
+
+
+def survey(image: Image.Image, check=lambda: None):
+    gray, walls, paint, paper, core, offered, wide = _scan(image, check)
+    del gray, wide
+    s = min(paper.shape)
+    pairs = _spans(paper, walls, s)
+    if len(pairs) < 16 or not 0.045 < offered.mean() < 0.55 or core.sum() < 0.28 * offered.sum():
+        raise Unsuitable("Sparse or ambiguous bank evidence")
+    core, ids = _options(core, offered, walls, s)
+    support = _support(core, walls, s)
+    return Survey(image.size, core, ids, paper, paint, pairs, support)

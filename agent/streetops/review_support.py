@@ -35,7 +35,29 @@ def _longest(mask):
     return int(np.diff(np.r_[gaps, gaps[0] + len(mask)]).max()) - 1
 
 
-def _evidence(component, street, stroke, radius):
+def _two_banks(rim, mouth, supported, radius):
+    """An open-ended branch needs paired print beyond its street contact."""
+    if len(mouth) < 2 * radius:
+        return False
+    direction = cv2.fitLine(mouth, cv2.DIST_L2, 0, 0.01, 0.01).reshape(-1)[:2]
+    relative = rim - mouth.mean(axis=0)
+    along = relative @ direction
+    depth = relative @ np.array([-direction[1], direction[0]])
+    if depth.mean() < 0:
+        depth = -depth
+    # Matched depth intervals prevent a single curved stroke, alternating
+    # dashes or the end cap from impersonating two continuous banks.
+    bins = np.floor(depth / radius).astype(int)
+    last = int(bins.max()) - 1
+    if last < 4:
+        return False
+    left = bins[supported & (along < -radius)]
+    right = bins[supported & (along > radius)]
+    matched = np.intersect1d(left, right)
+    return bool(np.count_nonzero((matched > 0) & (matched <= last)) >= last * 0.75)
+
+
+def _evidence(component, street, stroke, radius, *, corridor=False):
     rim = cv2.findContours(component, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0][0][:, 0]
     coords = rim[:, 1], rim[:, 0]
     edge, pen = street[coords], stroke[coords]
@@ -51,7 +73,7 @@ def _evidence(component, street, stroke, radius):
     window = 4 * radius + 1
     near = np.pad(np.float32(pen <= radius / 2), window // 2, mode="wrap")
     continuous = np.convolve(near, np.ones(window), mode="valid") >= 0.9 * window
-    return dict(
+    result = dict(
         area=cv2.countNonZero(component),
         rim=len(rim),
         adjoining=int(adjoining.sum()),
@@ -63,9 +85,12 @@ def _evidence(component, street, stroke, radius):
         # centres would discard half a window at each end of a real bank.
         longest=_longest(exposed & (pen <= radius / 2)),
     )
+    if corridor:
+        result["paired_banks"] = _two_banks(rim, contact, exposed & continuous, radius)
+    return result
 
 
-def _check_paper(old, added, ink, radius, evidence):
+def _check_paper(old, added, ink, radius, evidence, *, corridor=False):
     if not _reachable(old, added, ink, radius):
         raise ValueError("Wall separates new paper from street")
     street = cv2.distanceTransform(1 - old, cv2.DIST_L2, 5)
@@ -79,11 +104,15 @@ def _check_paper(old, added, ink, radius, evidence):
             continue
         found = True
         sl = np.s_[y : y + h, x : x + w]
-        p = _evidence(np.uint8(labels[sl] == i), street[sl], stroke[sl], radius)
+        p = _evidence(np.uint8(labels[sl] == i), street[sl], stroke[sl], radius, corridor=corridor)
         evidence.append(p)
         # A broad attachment or flanking approaches distinguish filling a recess
         # from starting a new branch. Check each piece, not the pooled polygon.
-        if p["mouth"] < radius or (3 * p["adjoining"] < p["rim"] and 3 * p["enclosed"] < p["area"]):
+        if p["mouth"] < radius or (
+            3 * p["adjoining"] < p["rim"]
+            and 3 * p["enclosed"] < p["area"]
+            and not p.get("paired_banks")
+        ):
             raise ValueError("No open, bracketing street contact")
         # Recesses bracketed on several sides need not have all of their
         # perimeter printed. Still demand one uninterrupted run at the scale
