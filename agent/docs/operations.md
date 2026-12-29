@@ -43,6 +43,24 @@ export STREETOPS_TRANSPORT=websocket
 
 [首稿验证与成本口径](../evaluation/source-v2.md) · [流程](../streetops/source_v2.py) · [工具规则](../streetops/policy/source_v2.txt)
 
+### V2.1 勘察几何记忆
+
+在提交服务和 worker 启动前，在 V2.0 的环境中再设置以下变量。
+
+~~~sh
+export STREETOPS_SURVEY_GEOMETRY=1
+~~~
+
+该开关可以单独选择原图首稿，也会优先于 `STREETOPS_SOURCE_FIRST`。只影响新建的 **Initial** 作业。回到 V2.0 时保留 `STREETOPS_SOURCE_FIRST=1`，取消 `STREETOPS_SURVEY_GEOMETRY` 并重启两个进程。历史作业保持各自的路由。
+
+一次勘察最多看四块原图。每条街用同一行进方向记录两侧可见端点、拐点与路口角点，坐标对应原始扫描件。遮挡的一侧可以留空。两侧都看不到时必须提交疑点框。工具拒绝越出切片的坐标和越出扫描件的疑点框，保留原有的一次参数纠错机会。
+
+同图会话保留完整工具参数。后续用 `pending_checks` 提醒尚未查看的疑点，完全相同的框合并街道编号。有剩余轮次时，先看局部再提交。一个窗口完整包含疑点框才算看过，允许一张局部图覆盖多个疑点。覆盖只说明提供了局部图，不能证明模型已经看懂。沿用最多八轮、每轮最多四处的限制。轮次用毕时会把未覆盖的框列在 `unseen_at_limit`，提示模型在提交中披露不确定性。程序不自动修补这些位置。
+
+勘察几何可以被模型纠正。绘图接口、街道规则、贴线与渲染沿用 V2.0。审核时检查 `survey_geometry` 记录的去重坐标数、双侧可见记录数和疑点框数，结合 `survey_views` 查看新增覆盖和剩余数量。坐标与疑点只用于本图，下一张从空白记忆开始。
+
+[三版首稿比较](../evaluation/survey-v21.md) · [字段和提示](../streetops/survey_geometry.py) · [勘察与放大](../streetops/source_v2.py)
+
 ### 普通图幅的两次调用
 
 保持 Sol medium。默认配置下，普通 Initial 最多 12 个切片时先用 HTTP 读取全图预览，记下街道、障碍和 0–4 个待看原图的窗口。绘图请求独立开始，只带本图笔记、长边最多 1536 px 的所有切片和所选原尺寸裁图。WebSocket 用于绘图及可能的同轮纠错。两次均需单独做输入计数和费用预留。单步最多纠错一次。超过 12 块、大图分阶段选项和 MAX 仍使用分阶段路径。
