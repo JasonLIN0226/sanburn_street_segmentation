@@ -72,6 +72,7 @@ The four New York checkpoints from 2026-12-25 include measured first drafts. Bos
 | A39 | [330d777](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/330d7775371fc7f0c2a94e29ccc6a3dc35fec9b0/agent) | [Review safeguards](docs/operations.md#a39-复核路口与新增街面) | [Paired review](evaluation/bounded-geometry.md) | Recover crowded gaps at the same view budget. Check snapped polygons against existing streets and printed boundaries. Development only. |
 | A40 | [aa07862](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/aa07862b6a10d6b489b8078963062863bb48cd9b/agent) | [Native detail reuse](docs/operations.md#a40-局部图复用) | [Cold cost analysis](evaluation/strip-geometry.md) | Keep overlapping native context and verify the transmitted area. Offline only. |
 | A41 | [e07fea2](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/e07fea2b40f235ebee41a9d1a7aff9d9eb57b96d/agent) | [Region decisions](docs/operations.md#a41-街道候选与局部决策) | [Paired development evaluation](evaluation/region-geometry.md) | Extract connected street candidates locally, ask for ID decisions and route uncertain scans back to the full survey. |
+| A42 | [19b7ccc](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/19b7ccc450749e6ab84b78e0188010b03de35e0f/agent) | [Editable regions](docs/operations.md#a42-候选补全与拓扑检查) | [Paired development evaluation](evaluation/corridor-geometry.md) | Recover streets under printed text, allow edits to the base mask and check connectivity on the resulting street surface. |
 
 ## Compare safely
 
