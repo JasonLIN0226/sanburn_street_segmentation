@@ -465,6 +465,7 @@ class VisionAgent:
                 "corridor_geometry": CorridorMemory,
                 "local_corridors": CorridorMemory,
                 "barrier_corridors": CorridorMemory,
+                "confirmed_corridors": CorridorMemory,
             }[self.memory]()
             return self.geometry.trace(self)
         size = self.source.size

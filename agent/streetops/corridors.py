@@ -157,24 +157,65 @@ def _partition(gray, walls, paint, paper, core, offered, wide, check, detached):
     return core, ids, paper
 
 
-def _can_trim(old, kept, walls, paint, scale, *, barriers=False):
+class UnverifiedCut(ValueError):
+    """A proposed cut has too little source ink at the new seam."""
+
+
+def _pocket(removed, seam, walls, radius):
+    """A short, unprinted opening is not the perimeter of a printed enclosure.
+
+    Only consider a single interior with an opening narrower than the
+    enclosed space. A long strip of road has two long open ends, even when
+    its sides follow ink. Port and through-route checks still apply.
+    """
+    if removed[[0, -1]].any() or removed[:, [0, -1]].any():
+        raise UnverifiedCut("Pocket touches an exit")
+    _, _, stats, _ = cv2.connectedComponentsWithStats(removed, connectivity=4)
+    area = cv2.countNonZero(removed)
+    if not area or 100 * int(stats[1:, 4].max()) < 99 * area:
+        raise UnverifiedCut("Expected one enclosed surface")
+    depth = float(cv2.distanceTransform(removed, cv2.DIST_L2, 5).max())
+    # A four-connected seam undercounts a diagonal opening. Bound each
+    # connected span by its Euclidean extent as well as its pixel count.
+    spans = cv2.connectedComponentsWithStats(seam, connectivity=8)[2][1:, 2:4]
+    span = np.linalg.norm(spans - 1, axis=1).sum() + len(spans)
+    mouth = max(cv2.countNonZero(seam), int(np.ceil(span)))
+    if depth < 2 * radius or not 0 < mouth < 2 * depth:
+        raise UnverifiedCut("Opening is not narrower than the pocket")
+    perimeter = removed - cv2.erode(removed, CROSS)
+    support = float(cv2.dilate(walls, _disk(radius))[perimeter != 0].mean())
+    if support < 0.8:
+        raise UnverifiedCut("Insufficient printed perimeter")
+    return dict(area=area, opening=mouth, diameter=round(2 * depth, 2), support=round(support, 4))
+
+
+def _can_trim(old, kept, walls, paint, scale, *, barriers=False, preserve_loops=False, pocket=None):
     """Allow a false island or spur to be cut, not a severed through route.
 
     Check inside the edit halo. Every substantial surviving arm belonging to
     one old component must still reach the others, also with clearance. An
     alternate route elsewhere on the sheet cannot mask a severed junction.
     """
-    if cut(old, kept, coarse=True) is None:
-        return
     removed = old - kept
     radius = max(2, round(scale * 0.0025))
+    if preserve_loops or pocket is not None:
+        # A ring around a traffic island or a city block can have long
+        # parallel banks. Removing the whole ring leaves no arms to test.
+        filled = np.pad(removed, 1)
+        cv2.floodFill(filled, None, (0, 0), 1, flags=8)
+        if cv2.erode(1 - filled, _disk(radius)).any():
+            raise ValueError("Removal encloses a protected loop")
+    if pocket is None and cut(old, kept, coarse=True) is None:
+        return
     # Removing a detached component or opening a printed island should not
     # require a colour signal. A new seam through bare paper needs evidence.
     seam = cv2.dilate(kept, CROSS) & removed
-    if seam.any():
+    if pocket is not None:
+        pocket.append(_pocket(removed, seam, walls, radius))
+    elif seam.any():
         ink = cv2.dilate(walls | paint, _disk(2 * radius))
         if ink[seam != 0].mean() < 0.55:
-            raise ValueError("Unverified cut across a street")
+            raise UnverifiedCut("Unverified cut across a street")
     for r in (0, max(1, radius // 2)):
         before = cv2.erode(old, _disk(r)) if r else old
         after = cv2.erode(kept, _disk(r)) if r else kept
@@ -274,6 +315,26 @@ class CorridorSurvey(Survey):
     barriers: bool = False
     cleanups: list[dict] = field(default_factory=list)
 
+    confirm_cuts: bool = False
+    refused: list = field(default_factory=list)
+
+    def agreement(self, polygon, window):
+        """Compare affected grid cells, never boxes or textual explanations."""
+        best = 0.0
+        for previous, view in self.refused:
+            if tuple(window) == view:
+                continue
+            x, y, w, h = cv2.boundingRect(np.vstack((previous, polygon)))
+            street = self.committed[y : y + h, x : x + w]
+            a, b = [
+                cv2.fillPoly(np.zeros_like(street), [p - np.int32([x, y])], 1) & street
+                for p in (previous, polygon)
+            ]
+            union = cv2.countNonZero(a | b)
+            if union:
+                best = max(best, cv2.countNonZero(a & b) / union)
+        return best
+
     def internal_bank(self, mask):
         """Nominate one printed barrier inside the preview for visual review.
 
@@ -335,7 +396,7 @@ class CorridorSurvey(Survey):
             raise ValueError("Non-simple correction")
         return polygon
 
-    def check_rendered_cut(self, before, after, bounds):
+    def check_rendered_cut(self, before, after, bounds, *, pocket=None):
         """A fitted bank can be narrower than the proposal grid. Guard both."""
         x, y, w, h = bounds
         s = min(self.size)
@@ -359,7 +420,16 @@ class CorridorSurvey(Survey):
         # A bare gap, a nearby building or an unsupported ink dot is not enough.
         walls = self.walls[at]
         visible = 1 - (walls & (1 - self.committed[at]))
-        _can_trim(old & visible, new & visible, walls, self.paint[at], s, barriers=self.barriers)
+        _can_trim(
+            old & visible,
+            new & visible,
+            walls,
+            self.paint[at],
+            s,
+            barriers=self.barriers,
+            preserve_loops=self.confirm_cuts,
+            pocket=pocket,
+        )
 
     def overlay(self, candidate):
         """A single clipped extension with a short overlap onto the old surface.
@@ -387,7 +457,7 @@ class CorridorSurvey(Survey):
             return None
         return self.native(ring + [a, b]).tolist()
 
-    def change(self, mask, polygon, action):
+    def change(self, mask, polygon, action, *, pocket=None):
         """A transaction over a bounded, working-resolution copy of the surface."""
         if action not in ("add", "remove"):
             raise ValueError("Unknown action")
@@ -408,7 +478,16 @@ class CorridorSurvey(Survey):
             )
         else:
             updated = old - delta
-            _can_trim(old, updated, self.walls[sl], self.paint[sl], s, barriers=self.barriers)
+            _can_trim(
+                old,
+                updated,
+                self.walls[sl],
+                self.paint[sl],
+                s,
+                barriers=self.barriers,
+                preserve_loops=self.confirm_cuts,
+                pocket=pocket,
+            )
         revised = mask.copy()
         revised[sl] = updated
         if not revised.any():

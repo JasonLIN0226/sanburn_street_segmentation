@@ -40,6 +40,7 @@ BOUNDED_MODES = (
     "corridor_geometry",
     "local_corridors",
     "barrier_corridors",
+    "confirmed_corridors",
 )
 BANK_MODES = ("bank_geometry", *BOUNDED_MODES)
 TAGGED_MODES = ("anchored_geometry", "efficient_geometry", *BANK_MODES)

@@ -277,7 +277,9 @@ def test_local_scan_retains_a_narrow_street_under_detached_print(angle):
     assert not np.any(pool & sheet.paint)
 
 
-@pytest.mark.parametrize("mode", ["corridor_geometry", "local_corridors", "barrier_corridors"])
+@pytest.mark.parametrize(
+    "mode", ["corridor_geometry", "local_corridors", "barrier_corridors", "confirmed_corridors"]
+)
 def test_replay_checks_the_raster_used_to_make_a_decision(monkeypatch, mode):
     import streetops.corridors as scan
     import streetops.region_memory as rm
@@ -314,7 +316,11 @@ def test_replay_checks_the_raster_used_to_make_a_decision(monkeypatch, mode):
     assert mask[405, 400] and not mask[310, 400]
     receipt = next(e["data"] for e in events if e["kind"] == "perception")
     assert len(receipt["geometry"]) == 6
-    alternate = "corridor_geometry" if mode == "local_corridors" else "local_corridors"
+    assert receipt.get("confirm_cuts", False) == (mode == "confirmed_corridors")
+    alternate = {
+        "local_corridors": "corridor_geometry",
+        "confirmed_corridors": "barrier_corridors",
+    }.get(mode, "local_corridors")
     with pytest.raises(ValueError, match="Changed local edit policy"):
         first_mask(calls, events, alternate, im.size, source=im)
     other = _sheet()
@@ -581,3 +587,187 @@ def test_grouping_padding_is_not_evidence_for_a_short_mark(angle):
             assert risk is None
         else:
             assert risk and np.linalg.norm(np.array(risk[1]) - [400, 400]) < 100
+
+
+def _enclosure():
+    sheet = _sheet(800)
+    # A loop over a continuous street. Its two mouths are unprinted.
+    old = sheet.core
+    old[76:164, 107:293] = old[164:190, 110:130] = old[164:190, 270:290] = 1
+    sheet.walls = cv.dilate(old, np.ones((3, 3), np.uint8)) - old
+    sheet.confirm_cuts = sheet.barriers = sheet.local_edits = True
+    return sheet, _box(96, 70, 304, 189)
+
+
+def test_cut_memory_uses_separate_views_and_shared_street_area():
+    sheet, poly = _enclosure()
+    change = dict(
+        action="remove",
+        view=0,
+        evidence="Inside perimeter",
+        polygon=(poly * 2.5).astype(int).tolist(),
+    )
+    boxes = [[0, 0, 800, 800]]
+    req = dict(_choice([]), changes=[change])
+    _, _, _, states = resolve(sheet, [], boxes, req)
+    assert states == ["Unverified cut across a street"]
+    assert len(sheet.refused) == 1
+    assert sheet.agreement(poly, boxes[0]) == 0
+    local = [80, 50, 700, 530]
+    assert sheet.agreement(poly, local) > 0.95
+    assert sheet.agreement(_box(110, 110, 220, 150), local) < 0.5
+    assert sheet.agreement(_box(60, 225, 90, 255), local) == 0
+    resolve(sheet, [], boxes, _choice([]))
+    assert not sheet.refused
+
+
+@pytest.mark.parametrize(
+    "case", ["surrounded", "open", "through", "gap", "color_only", "port", "disconnected"]
+)
+def test_confirmed_pocket_still_rejects_lost_connections_and_unprinted_exits(case):
+    from streetops.corridors import _can_trim
+
+    sheet, poly = _enclosure()
+    old = sheet.core.copy()
+    walls = sheet.walls.copy()
+    paint = sheet.paint.copy()
+    if case == "open":
+        walls[70:170] = 0
+    if case == "through":
+        old[190:218, 194:205] = 0
+    if case == "gap":
+        old[164:190, 110:290] = 1
+    if case == "color_only":
+        paint = walls.copy()
+        walls[:] = 0
+    if case == "port":
+        old[:76, 170:216] = 1
+    if case == "disconnected":
+        old[100:126, 36:68] = 1
+    new = old.copy()
+    new[:190] = 0
+    proof = []
+    if case == "surrounded":
+        with pytest.raises(ValueError, match="Unverified cut"):
+            sheet.change(old, poly, "remove")
+        assert np.array_equal(sheet.change(old, poly, "remove", pocket=proof), new)
+        assert len(proof) == 1 and proof[0]["support"] > 0.8
+        assert proof[0]["opening"] < proof[0]["diameter"]
+    else:
+        with pytest.raises(ValueError, match="severs" if case == "through" else ".*"):
+            _can_trim(old, new, walls, paint, 400, barriers=True, pocket=proof)
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["match", "same_view", "different_surface", "no_history", "probe", "disabled", "no_source"],
+)
+def test_only_corroborated_printed_pocket_can_be_cut_in_review(case):
+    sheet, poly = _enclosure()
+    view = [68, 60, 700, 600]
+    image = Image.new("RGB", sheet.size, (230, 220, 205))
+    agent = SimpleNamespace(source=image, notes=_notes(image), check=lambda: None)
+    sheet.committed = sheet.core.copy()
+    if case != "no_history":
+        prior = _box(170, 140, 203, 164) if case == "different_surface" else poly
+        sheet.refused = [(prior, tuple(view) if case == "same_view" else (0, 0, 800, 800))]
+    if case == "disabled":
+        sheet.confirm_cuts = False
+    if case == "no_source":
+        sheet.walls[:] = 0
+    mem = CorridorMemory()
+    mem.surface = sheet
+    mem.preview = None
+    plan = sheet.plan(sheet.committed)
+
+    def valid(p):
+        return check_plan(p, agent.notes, sheet.size)
+
+    mask = render(image, valid(plan), trace_banks=True)[0]
+    ink = np.zeros((1600 // STEP, 1600 // STEP), np.uint8)
+    located = dict(
+        box=view,
+        at=[397, 248],
+        action="remove",
+        check="visual_probe" if case == "probe" else "internal_bank",
+    )
+    edit = Edit(
+        target=1, name="edge", evidence="outside printed street", polygon=(poly * 2).tolist()
+    )
+    info = {}
+
+    def apply():
+        return mem.checked_patch(
+            agent,
+            plan,
+            _draft(plan, ink.shape),
+            ink,
+            located,
+            edit,
+            valid,
+            mask,
+            lambda: np.asarray(image.convert("L")),
+            info,
+        )
+
+    if case != "match":
+        with pytest.raises(ValueError, match="Unverified|perimeter"):
+            apply()
+        assert np.array_equal(sheet.committed, sheet.core) and mem.preview is None
+        return
+    revised, _ = apply()
+    assert info["confirmation"]["overlap"] == 1
+    assert len(info["confirmation"]["checks"]) == 2
+    assert mask[248, 397] and not mem.preview[248, 397]
+    assert np.all(mem.preview[404, 100:700])
+    assert len(revised.exclusions) == len(plan.exclusions) + 1
+
+
+@pytest.mark.parametrize("angle", [0, 37, 45, 90, 133, 135])
+@pytest.mark.parametrize("kind", ["pocket", "traffic_island", "thin", "severed"])
+def test_confirmation_respects_islands_and_diagonal_openings(angle, kind):
+    from streetops.corridors import _can_trim
+
+    after = np.zeros((600, 600), np.uint8)
+    after[374:441, 77:523] = 1
+    removed = np.zeros_like(after)
+    removed[152:321, 132:468] = 1
+    removed[318:374, 156:196] = removed[318:374, 403:443] = 1
+    if kind == "traffic_island":
+        removed[200:274, 237:366] = 0
+    elif kind == "thin":
+        removed[150:272] = 0
+    elif kind == "severed":
+        after[374:441, 258:331] = 0
+    before = after | removed
+    ink = cv.dilate(before, np.ones((5, 5), np.uint8)) - before
+    rotation = cv.getRotationMatrix2D((300, 300), angle, 1)
+
+    def rotate(a):
+        return cv.warpAffine(a, rotation, (600, 600), flags=cv.INTER_NEAREST)
+
+    old, new, walls = map(rotate, (before, after, ink))
+    proof = []
+
+    def check(*, retry=True):
+        return _can_trim(
+            old,
+            new,
+            walls,
+            np.zeros_like(walls),
+            1200,
+            barriers=True,
+            preserve_loops=True,
+            pocket=proof if retry else None,
+        )
+
+    if kind == "pocket":
+        check()
+        assert len(proof) == 1 and proof[0]["support"] >= 0.8
+        return
+    reason = {"traffic_island": "protected loop", "thin": "Opening", "severed": "severs"}[kind]
+    with pytest.raises(ValueError, match=reason):
+        check()
+    if kind == "traffic_island":
+        with pytest.raises(ValueError, match=reason):
+            check(retry=False)

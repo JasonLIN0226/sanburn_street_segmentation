@@ -24,7 +24,7 @@ from .contracts import (
     check_plan,
     function_tool,
 )
-from .corridors import MAX_CHOICES, CorridorSurvey, corridors
+from .corridors import MAX_CHOICES, CorridorSurvey, UnverifiedCut, corridors
 from .focus import STEP, _draft
 from .geometry_memory import Section
 from .masks import fingerprint
@@ -278,6 +278,8 @@ def resolve(sheet, regions, boxes, result):
         )
     outcomes = []
     blocked = {"add": [], "remove": []}
+    if flexible:
+        sheet.refused.clear()
     for i, patch in enumerate(choice.changes):
         previous = len(sheet.cleanups) if flexible else 0
         try:
@@ -289,6 +291,14 @@ def resolve(sheet, regions, boxes, result):
             if flexible:
                 # Retain the failed edit, not the centre of an unrelated large view.
                 outline = [_project(pt, box) for pt in patch.polygon]
+                if (
+                    sheet.confirm_cuts
+                    and isinstance(exc, UnverifiedCut)
+                    and patch.action == "remove"
+                ):
+                    if outline[-1] == outline[0]:
+                        outline.pop()
+                    sheet.refused.append((sheet.project(outline), tuple(box)))
                 box = padded_box(outline, sheet.size, 48)
                 blocked[patch.action].append(
                     [(a + b) // 2 for a, b in zip(box[:2], box[2:], strict=True)]
@@ -390,6 +400,8 @@ class RegionMemory(RankedGeometryMemory):
             receipt["local_edits"] = True
             if sheet.barriers:
                 receipt["barriers"] = True
+                if sheet.confirm_cuts:
+                    receipt["confirm_cuts"] = True
         agent.log("perception", receipt)
         tool = "resolve_regions"
         guide = "\n\n".join(
@@ -484,8 +496,9 @@ class CorridorMemory(RegionMemory):
     def scan(self, agent):
         self.surface = corridors(agent.source, agent.check)
         mode = getattr(agent, "memory", None)
-        self.surface.local_edits = mode in ("local_corridors", "barrier_corridors")
-        self.surface.barriers = mode == "barrier_corridors"
+        self.surface.confirm_cuts = mode == "confirmed_corridors"
+        self.surface.barriers = self.surface.confirm_cuts or mode == "barrier_corridors"
+        self.surface.local_edits = self.surface.barriers or mode == "local_corridors"
         self.preview = None
         return self.surface
 
@@ -522,7 +535,24 @@ class CorridorMemory(RegionMemory):
         sheet = self.surface
         polygon = sheet.project(edit.polygon)
         start = len(sheet.cleanups)
-        candidate = sheet.change(sheet.committed, polygon, located["action"])
+        pocket = None
+        try:
+            candidate = sheet.change(sheet.committed, polygon, located["action"])
+        except UnverifiedCut:
+            # Require a refusal in the initial turn, a separate review view
+            # and a source-derived bank nomination. Never relax a split veto.
+            if (
+                not sheet.confirm_cuts
+                or located["action"] != "remove"
+                or located.get("check") != "internal_bank"
+            ):
+                raise
+            agreement = sheet.agreement(polygon, located["box"])
+            if agreement < 0.8:
+                raise
+            pocket = []
+            info["confirmation"] = dict(overlap=round(agreement, 4), checks=pocket)
+            candidate = sheet.change(sheet.committed, polygon, "remove", pocket=pocket)
         if len(sheet.cleanups) > start:
             info["cleanup"] = sheet.cleanups.pop()
         if sheet.local_edits and located["action"] == "remove":
@@ -564,7 +594,17 @@ class CorridorMemory(RegionMemory):
         inventory = check_plan(revised, agent.notes, sheet.size)
         after = render(agent.source, inventory, agent.check, trace_banks=True)[0]
         info["support"] = []
-        _check_rendered(sheet, edit, located, before, after, gray, self.protected, info["support"])
+        _check_rendered(
+            sheet,
+            edit,
+            located,
+            before,
+            after,
+            gray,
+            self.protected,
+            info["support"],
+            pocket=pocket,
+        )
         # Commit only when both the vector plan and the rendered pixels agree.
         sheet.committed, self.preview = candidate, after
         return revised, updated
@@ -580,7 +620,7 @@ def _hits_cut(polygon, plan, shape):
     return bool((occupied & patch).any())
 
 
-def _check_rendered(sheet, edit, located, before, after, gray, protected, evidence):
+def _check_rendered(sheet, edit, located, before, after, gray, protected, evidence, *, pocket=None):
     a, b, c, d = located["box"]
     change = before ^ after
     x, y, w, h = cv2.boundingRect(change)
@@ -610,7 +650,7 @@ def _check_rendered(sheet, edit, located, before, after, gray, protected, eviden
         _check_paper(old, intended, ink, radius, evidence, corridor=True)
     else:
         if sheet.local_edits:
-            sheet.check_rendered_cut(before, after, (x, y, w, h))
+            sheet.check_rendered_cut(before, after, (x, y, w, h), pocket=pocket)
         centers = sheet.pairs[sheet.fronted()].mean(axis=1).astype(int)
         for u, v in sheet.native(centers[sheet.core[centers[:, 1], centers[:, 0]] != 0]):
             if a <= u < c and b <= v < d and intended[v - b, u - a]:

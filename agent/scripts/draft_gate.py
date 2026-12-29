@@ -47,7 +47,9 @@ def _submitted(calls, events, memory):
     return plan
 
 
-def region_plan(calls, events, source, *, flexible=False, local=False, barriers=False):
+def region_plan(
+    calls, events, source, *, flexible=False, local=False, barriers=False, confirm_cuts=False
+):
     """Recover the first local geometry from matching source and tool receipts."""
     from streetops.corridors import corridors
     from streetops.perception import survey
@@ -71,6 +73,8 @@ def region_plan(calls, events, source, *, flexible=False, local=False, barriers=
         raise ValueError("Unvalidated region decision")
     q = corridors(source) if flexible or local else survey(source)
     observed = one("perception")
+    if observed.get("confirm_cuts", False) is not confirm_cuts or (confirm_cuts and not barriers):
+        raise ValueError("Changed local edit policy for cut confirmation")
     if observed.get("barriers", False) is not barriers or (barriers and not local):
         raise ValueError("Changed local edit policy")
     if observed.get("local_edits", False) is not local:
@@ -78,6 +82,7 @@ def region_plan(calls, events, source, *, flexible=False, local=False, barriers=
     if local:
         q.local_edits = True
         q.barriers = barriers
+        q.confirm_cuts = confirm_cuts
     digest = geometry_hashes(q)
     if digest != observed["geometry"]:
         raise ValueError("Changed local geometry")
@@ -97,7 +102,13 @@ def region_plan(calls, events, source, *, flexible=False, local=False, barriers=
 
 def first_mask(calls, events, memory, size, *, source=None):
     """Rasterize before snapping, review or repair, with a verified first receipt."""
-    if memory in ("region_geometry", "corridor_geometry", "local_corridors", "barrier_corridors"):
+    if memory in (
+        "region_geometry",
+        "corridor_geometry",
+        "local_corridors",
+        "barrier_corridors",
+        "confirmed_corridors",
+    ):
         if any(e["kind"] == "perception_fallback" for e in events):
             memory = "bounded_geometry"
         elif source is None or size != source.size:
@@ -108,11 +119,18 @@ def first_mask(calls, events, memory, size, *, source=None):
             events,
             source,
             flexible=memory == "corridor_geometry",
-            local=memory in ("local_corridors", "barrier_corridors"),
-            barriers=memory == "barrier_corridors",
+            local=memory in ("local_corridors", "barrier_corridors", "confirmed_corridors"),
+            barriers=memory in ("barrier_corridors", "confirmed_corridors"),
+            confirm_cuts=memory == "confirmed_corridors",
         )
         if memory
-        in ("region_geometry", "corridor_geometry", "local_corridors", "barrier_corridors")
+        in (
+            "region_geometry",
+            "corridor_geometry",
+            "local_corridors",
+            "barrier_corridors",
+            "confirmed_corridors",
+        )
         else _submitted(calls, events, memory)
     )
     check_traversal(plan)
