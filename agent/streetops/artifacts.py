@@ -177,6 +177,13 @@ def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=No
         if mode != "replay":
             config["effort"] = EFFORT
             config["street_policy"] = store.settings.street_policy
+        if mode == "initial" and store.settings.source_first:
+            config.update(
+                route="source_v2",
+                transport=store.settings.transport,
+                street_policy="evidence",
+                surface=False,
+            )
         if config["route"] == "compact":
             config["transport"] = store.settings.transport
             config["trim_overlap"] = store.settings.trim_overlap

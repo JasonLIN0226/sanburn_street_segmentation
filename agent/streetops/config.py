@@ -120,6 +120,7 @@ class Settings:
     live_slots: int = 2
     lane_limit: int = 256
     attempt_seconds: int = 7200
+    source_first: bool = False
 
     def __post_init__(self):
         if type(self.live_slots) is not int or not 1 <= self.live_slots <= 64:
@@ -157,6 +158,7 @@ class Settings:
         values = dict(
             data=path("STREETOPS_DATA") or default_data(),
             live=os.getenv("STREETOPS_LIVE") == "1",
+            source_first=os.getenv("STREETOPS_SOURCE_FIRST") == "1",
             lane_limit=int(os.getenv("STREETOPS_LANE_LIMIT", "256")),
             attempt_seconds=int(os.getenv("STREETOPS_ATTEMPT_SECONDS", "7200")),
             live_slots=int(os.getenv("STREETOPS_LIVE_SLOTS", "2")),

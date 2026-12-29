@@ -709,3 +709,46 @@ def test_fifth_grouped_round_can_answer_a_new_question_without_resending_source(
     assert [v["name"] for v in last["tool_choice"]["tools"]] == ["submit_roads"]
     assert last["previous_response_id"] == "resp_zoom4"
     assert len(last["input"][0]["output"]) == 8
+
+
+def test_source_first_registers_notes_then_sends_only_new_pixels(
+    live, scan, inventory, monkeypatch
+):
+    case = Case(live, scan, inventory)
+    case.store = Store(
+        replace(
+            case.store.settings,
+            source_first=True,
+            street_policy="evidence",
+            memory="confirmed_corridors",
+            guard="bank_alignment",
+        )
+    )
+    original = completed
+
+    def response(inv, action):
+        data = original(inv, action)
+        call = data["output"][0]
+        if action != "crop":
+            body = json.loads(call["arguments"])
+            if action == "notes":
+                call.update(
+                    name="record_source_batch",
+                    arguments=json.dumps({"observations": body["observations"]}),
+                )
+            else:
+                call.update(name="submit_roads", arguments=json.dumps(body["plan"]))
+        return data
+
+    monkeypatch.setitem(Socket.send.__globals__, "completed", response)
+    row = case.run(["notes", "crop", "final"], cap=2 * USD)
+    config = case.store.job(case.id)["config"]
+    assert config["route"] == "source_v2" and not config["surface"]
+    assert not {"memory", "guard", "trim_overlap"}.intersection(config)
+    assert row["state"] == "review" and row["metrics"]["trajectory_pass"]
+    assert row["metrics"]["source_coverage"] == 1
+    assert [
+        json.dumps(request["input"]).count("data:image/png;base64,") for request in case.ws.sent
+    ] == [2, 0, 4]
+    assert len(case.http) == 1
+    assert all("previous_response_id" in msg for msg in case.ws.sent[1:])

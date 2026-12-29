@@ -62,6 +62,14 @@ def execute(store: Store, item, check, gateway_factory):
     job, token = item["id"], item["lease"]
 
     guard = item["config"].get("guard")
+    if item["config"].get("route") == "source_v2" and (
+        item["mode"] != "initial"
+        or guard
+        or item["config"].get("surface")
+        or item["config"].get("memory")
+        or item["config"].get("trim_overlap")
+    ):
+        raise ValueError("Source V2 cannot use legacy postprocessing")
     strict = guard == "reconstruct" or guard in MATERIAL_GUARDS
     compact = item["mode"] == "initial" and item["config"].get("route") == "compact"
     skipped = []

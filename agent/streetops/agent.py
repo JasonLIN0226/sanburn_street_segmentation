@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import time
+from functools import cached_property
 
 from opentelemetry import trace
 from PIL import Image
@@ -151,12 +152,19 @@ class VisionAgent:
         self.log = log
         self.check = check
         self.tiles = tiles(*source.size)
-        self.index = overview(source, "source overview")
         self.notes = []
         self.requested = set()
         self.detail_rounds = 0
 
+    @cached_property
+    def index(self):
+        return overview(self.source, "source overview")
+
     def instructions(self, role, names):
+        if role == "source_v2":
+            from .source_v2 import TOOLS
+
+            return (ROOT / "policy/source_v2.txt").read_text().strip(), TOOLS, names, TOOLBOX
         toolbox = REVIEW_TOOLS if role in REVIEW_TOOLS else TOOLBOX
         declared, allowed = names, None
         if role == "plan" and "view_source_details" not in names:
@@ -249,7 +257,7 @@ class VisionAgent:
                 # original source windows and survey, omit the corrupt payload.
                 if not isinstance(error, RepeatedEdge):
                     correction["previous_attempt"] = raw["arguments"]
-                elif role in ("sections", "network_index"):
+                elif role in ("sections", "network_index", "source_v2"):
                     # An independent prompt omits the cyclic proposal held by a live socket.
                     step = "retrace." + step
                 correction["instruction"] = (
@@ -614,6 +622,12 @@ class VisionAgent:
         return inventory
 
     def run(self, mode, route="staged"):
+        if route == "source_v2":
+            from .source_v2 import run
+
+            if mode != "initial" or self.guard != "off" or self.trim_overlap:
+                raise ValueError("Source V2 requires a standalone, untrimmed initial draft")
+            return run(self)
         if route == "compact" and mode != "initial":
             raise ValueError("MAX requires staged review")
         if route not in {"staged", "compact"}:
