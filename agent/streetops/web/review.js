@@ -36,6 +36,7 @@ export const sheetName = (j) =>
 export const routeLabel = (j) => {
   if (j.mode === "replay") return "Offline replay"
   if (j.mode === "self_review") return "Self-review"
+  if (j.route === "source_v21") return "Initial · V2.1 survey geometry"
   if (j.route === "source_v2") return "Initial · V2.0 source draft"
   const flow = j.route !== "compact" ? "staged" : j.events?.some((e) => e.kind === "sheet_memory") ? "survey and trace" : "joint"
   return modeLabel(j.mode) + " · " + flow

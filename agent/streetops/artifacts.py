@@ -177,9 +177,9 @@ def submit(store: Store, stream, name, mode, actor, idem, *, replay=None, cap=No
         if mode != "replay":
             config["effort"] = EFFORT
             config["street_policy"] = store.settings.street_policy
-        if mode == "initial" and store.settings.source_first:
+        if mode == "initial" and (store.settings.source_first or store.settings.survey_geometry):
             config.update(
-                route="source_v2",
+                route="source_v21" if store.settings.survey_geometry else "source_v2",
                 transport=store.settings.transport,
                 street_policy="evidence",
                 surface=False,

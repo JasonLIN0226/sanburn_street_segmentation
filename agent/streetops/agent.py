@@ -161,10 +161,15 @@ class VisionAgent:
         return overview(self.source, "source overview")
 
     def instructions(self, role, names):
-        if role == "source_v2":
+        if role in ("source_v2", "source_v21"):
             from .source_v2 import TOOLS
 
-            return (ROOT / "policy/source_v2.txt").read_text().strip(), TOOLS, names, TOOLBOX
+            toolbox = TOOLBOX
+            if role == "source_v21":
+                from .survey_geometry import SURVEY, SurveyBatch
+
+                toolbox = {**TOOLBOX, "record_source_batch": (SurveyBatch, SURVEY)}
+            return (ROOT / "policy/source_v2.txt").read_text().strip(), TOOLS, names, toolbox
         toolbox = REVIEW_TOOLS if role in REVIEW_TOOLS else TOOLBOX
         declared, allowed = names, None
         if role == "plan" and "view_source_details" not in names:
@@ -257,7 +262,7 @@ class VisionAgent:
                 # original source windows and survey, omit the corrupt payload.
                 if not isinstance(error, RepeatedEdge):
                     correction["previous_attempt"] = raw["arguments"]
-                elif role in ("sections", "network_index", "source_v2"):
+                elif role in ("sections", "network_index", "source_v2", "source_v21"):
                     # An independent prompt omits the cyclic proposal held by a live socket.
                     step = "retrace." + step
                 correction["instruction"] = (
@@ -622,12 +627,12 @@ class VisionAgent:
         return inventory
 
     def run(self, mode, route="staged"):
-        if route == "source_v2":
+        if route in ("source_v2", "source_v21"):
             from .source_v2 import run
 
             if mode != "initial" or self.guard != "off" or self.trim_overlap:
                 raise ValueError("Source V2 requires a standalone, untrimmed initial draft")
-            return run(self)
+            return run(self, route)
         if route == "compact" and mode != "initial":
             raise ValueError("MAX requires staged review")
         if route not in {"staged", "compact"}:

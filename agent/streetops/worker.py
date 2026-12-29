@@ -62,7 +62,7 @@ def execute(store: Store, item, check, gateway_factory):
     job, token = item["id"], item["lease"]
 
     guard = item["config"].get("guard")
-    if item["config"].get("route") == "source_v2" and (
+    if item["config"].get("route") in ("source_v2", "source_v21") and (
         item["mode"] != "initial"
         or guard
         or item["config"].get("surface")

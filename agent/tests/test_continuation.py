@@ -752,3 +752,60 @@ def test_source_first_registers_notes_then_sends_only_new_pixels(
     ] == [2, 0, 4]
     assert len(case.http) == 1
     assert all("previous_response_id" in msg for msg in case.ws.sent[1:])
+
+
+@pytest.mark.parametrize("fallback", [False, True])
+def test_survey_geometry_uses_parent_or_recovers_from_same_sheet(
+    live, scan, inventory, monkeypatch, fallback
+):
+    case = Case(live, scan, inventory)
+    case.store = Store(replace(case.store.settings, survey_geometry=True))
+    original = completed
+    mark = dict(
+        id="oak",
+        bank_a=[[0, 40], [179, 40]],
+        bank_b=[[0, 80], [179, 80]],
+        check_box=[10, 2, 44, 55],
+    )
+
+    def response(inv, action):
+        obj = original(inv, action)
+        call = obj["output"][0]
+        if action == "notes":
+            notes = json.loads(call["arguments"])["observations"]
+            notes[0]["roads"] = [mark]
+            call.update(name="record_source_batch", arguments=json.dumps({"observations": notes}))
+        elif action == "final":
+            call.update(
+                name="submit_roads", arguments=json.dumps(json.loads(call["arguments"])["plan"])
+            )
+        return obj
+
+    monkeypatch.setitem(Socket.send.__globals__, "completed", response)
+    row = case.run(
+        ["notes", "missing"] if fallback else ["notes", "crop", "final"],
+        fallback=["crop", "final"] if fallback else [],
+        cap=2 * USD,
+    )
+    assert row["state"] == "review" and row["route"] == "source_v21"
+    assert row["metrics"]["trajectory_pass"]
+    received = case.ws.sent[1]
+    assert [t["name"] for t in received["tool_choice"]["tools"]] == ["view_source_details"]
+    addition = received["input"][0]["output"]
+    assert len(addition) == 1
+    data = json.loads(addition[0]["text"])
+    assert data["pending_checks"] == [dict(roads=["oak"], box=mark["check_box"])]
+    assert "saved_observations" not in data
+    if fallback:
+        retried = next(b for url, b, _ in case.http if url == ENDPOINT)
+        assert "previous_response_id" not in retried
+        receipt = json.loads(retried["input"][1]["content"][-1]["text"])
+        assert receipt["saved_observations"][0]["roads"] == [mark]
+    else:
+        assert [json.dumps(q["input"]).count("data:image/png;base64,") for q in case.ws.sent] == [
+            2,
+            0,
+            4,
+        ]
+        assert all(q["tools"] == case.ws.sent[0]["tools"] for q in case.ws.sent)
+        assert len(case.http) == 1 and case.opens == 1
