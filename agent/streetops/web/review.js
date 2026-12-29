@@ -33,10 +33,13 @@ export const sheetName = (j) =>
     : j.name === "NEW_YORK_2"
       ? "New York · Sheet 2" + (j.trial_label ? " · " + j.trial_label : "")
       : j.name
-export const routeLabel = (j) =>
-  j.mode === "replay"
-    ? "Offline replay"
-    : j.mode === "self_review" ? "Self-review" : modeLabel(j.mode) + " · " + (j.route !== "compact" ? "staged" : j.events?.some((e) => e.kind === "sheet_memory") ? "survey and trace" : "joint")
+export const routeLabel = (j) => {
+  if (j.mode === "replay") return "Offline replay"
+  if (j.mode === "self_review") return "Self-review"
+  if (j.route === "source_v2") return "Initial · V2.0 source draft"
+  const flow = j.route !== "compact" ? "staged" : j.events?.some((e) => e.kind === "sheet_memory") ? "survey and trace" : "joint"
+  return modeLabel(j.mode) + " · " + flow
+}
 
 const risks = {
   boundary: "Boundary convention",
