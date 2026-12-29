@@ -16,7 +16,7 @@ from streetops.masks import binary, fingerprint, validate_size
 from streetops.sketch import Atlas, InferredStart, Sketch, TaggedSketch, check_traversal
 
 
-def first_mask(calls, events, memory, size):
+def _submitted(calls, events, memory):
     """Rasterize the first submitted polygons, before snapping, review or repair.
 
     Use ledger order. A rejected first submission must not silently turn into a
@@ -44,6 +44,61 @@ def first_mask(calls, events, memory, size):
         raise ValueError("First submission was rejected or lacks a matching receipt")
     sketch = formats[memory].model_validate(args)
     plan = (sketch.expand() if isinstance(sketch, Atlas) else sketch).to_plan()
+    return plan
+
+
+def region_plan(calls, events, source):
+    """Recover the first local geometry from matching source and tool receipts."""
+    from streetops.perception import survey
+    from streetops.region_memory import resolve, windows
+
+    def one(kind):
+        rows = [e["data"] for e in events if e["kind"] == kind]
+        if len(rows) != 1:
+            raise ValueError("Missing or ambiguous " + kind + " receipt")
+        return rows[0]
+
+    attempts = [c for c in calls if c["step"] == "perception.0"]
+    if len(attempts) != 1 or attempts[0]["state"] != "done":
+        raise ValueError("Missing region decision")
+    response = attempts[0]["result"]
+    args = response["arguments"]
+    proof = dict(step="perception.0", tool="resolve_regions", input_sha256=fingerprint(args))
+    if response["name"] != proof["tool"] or not any(
+        e["kind"] == "tool_valid" and e["data"] == proof for e in events
+    ):
+        raise ValueError("Unvalidated region decision")
+    q = survey(source)
+    observed = one("perception")
+    digest = [hashlib.sha256(memoryview(a)).hexdigest() for a in (q.core, q.ids, q.pairs)]
+    if digest != observed["geometry"]:
+        raise ValueError("Changed local geometry")
+    regions = list(q.regions())
+    boxes = windows(q, regions)
+    if regions != observed["regions"] or fingerprint(boxes) != fingerprint(observed["windows"]):
+        raise ValueError("Changed region mapping")
+    plan = resolve(q, regions, boxes, args)[0]
+    if not (
+        fingerprint(plan.model_dump())
+        == one("regions_resolved")["plan_sha256"]
+        == one("geometry_review")["draft_sha256"]
+    ):
+        raise ValueError("Changed region draft")
+    return plan
+
+
+def first_mask(calls, events, memory, size, *, source=None):
+    """Rasterize before snapping, review or repair, with a verified first receipt."""
+    if memory == "region_geometry":
+        if any(e["kind"] == "perception_fallback" for e in events):
+            memory = "bounded_geometry"
+        elif source is None or size != source.size:
+            raise ValueError("Need original source for region geometry")
+    plan = (
+        region_plan(calls, events, source)
+        if memory == "region_geometry"
+        else _submitted(calls, events, memory)
+    )
     check_traversal(plan)
     if not any(
         e["kind"] == "geometry_review"

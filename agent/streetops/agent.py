@@ -454,12 +454,14 @@ class VisionAgent:
             from .geometry_memory import GeometryMemory
             from .network_index import IndexedGeometryMemory
             from .ranked_review import RankedGeometryMemory
+            from .region_memory import RegionMemory
 
             self.geometry = {
                 "geometry": GeometryMemory,
                 "ranked_geometry": RankedGeometryMemory,
                 **dict.fromkeys(TAGGED_MODES, RankedGeometryMemory),
                 "network_index": IndexedGeometryMemory,
+                "region_geometry": RegionMemory,
             }[self.memory]()
             return self.geometry.trace(self)
         size = self.source.size
