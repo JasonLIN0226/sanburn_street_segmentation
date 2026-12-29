@@ -74,6 +74,7 @@ The four New York checkpoints from 2026-12-25 include measured first drafts. Bos
 | A41 | [e07fea2](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/e07fea2b40f235ebee41a9d1a7aff9d9eb57b96d/agent) | [Region decisions](docs/operations.md#a41-街道候选与局部决策) | [Paired development evaluation](evaluation/region-geometry.md) | Extract connected street candidates locally, ask for ID decisions and route uncertain scans back to the full survey. |
 | A42 | [19b7ccc](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/19b7ccc450749e6ab84b78e0188010b03de35e0f/agent) | [Editable regions](docs/operations.md#a42-候选补全与拓扑检查) | [Paired development evaluation](evaluation/corridor-geometry.md) | Recover streets under printed text, allow edits to the base mask and check connectivity on the resulting street surface. |
 | A42.1 | [036ad3c](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/036ad3c3db215b7d9d4d4419d706897ab41187a4/agent) | [Local corridors](docs/operations.md#a421-局部补删与拓扑复核) | [Paired controls](evaluation/local-corridors.md) | Keep small fringe defects from invalidating sound extensions and check local cuts against the printed banks. |
+| A42.2 | [5fca6df](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/5fca6dfff3f47d45df766e30cc8caa9f20f87cc9/agent) | [Internal bank review](docs/operations.md#a422-掩码内部实线复核) | [Paired development checks](evaluation/barrier-corridors.md) | Reserve a review window for a printed barrier and protect real exits when assessing thin remnants. |
 
 ## Compare safely
 
