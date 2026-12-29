@@ -11,14 +11,14 @@ from test_region_memory import _choice, _grid
 from streetops.agent import VisionAgent
 from streetops.config import Settings
 from streetops.contracts import Observation, check_plan, tiles
-from streetops.corridors import CorridorSurvey, _frontage, _islands, corridors
+from streetops.corridors import CorridorSurvey, _frontage, _grow, _islands, _recover_core, corridors
 from streetops.focus import STEP, _draft
 from streetops.geometry_memory import Edit
 from streetops.perception import Unsuitable
 from streetops.ranked_review import RankedGeometryMemory
 from streetops.region_memory import CorridorChoice, CorridorMemory, resolve, windows
 from streetops.render import render
-from streetops.topology import cut
+from streetops.topology import cut, expansion
 
 OPTIONS = dict(memory="corridor_geometry", guard="bank_alignment", street_policy="evidence")
 
@@ -181,8 +181,10 @@ def test_wide_and_narrow_arms_do_not_cross_printed_blocks(angle):
 
 
 @pytest.mark.parametrize("obstacle", ["open", "one_side", "wall", "protected"])
-def test_review_restores_only_a_supported_arm_inside_an_exclusion(obstacle):
+@pytest.mark.parametrize("local", [False, True])
+def test_review_restores_only_a_supported_arm_inside_an_exclusion(obstacle, local):
     sheet = _sheet()
+    sheet.local_edits = local
     sheet.core.fill(0)
     sheet.core[45:350, 45:355] = 1
     sheet.core[90:305, 90:310] = 0
@@ -275,7 +277,8 @@ def test_local_scan_retains_a_narrow_street_under_detached_print(angle):
     assert not np.any(pool & sheet.paint)
 
 
-def test_replay_checks_the_raster_used_to_make_a_decision(monkeypatch):
+@pytest.mark.parametrize("mode", ["corridor_geometry", "local_corridors"])
+def test_replay_checks_the_raster_used_to_make_a_decision(monkeypatch, mode):
     import streetops.corridors as scan
     import streetops.region_memory as rm
     from scripts.draft_gate import first_mask
@@ -302,20 +305,23 @@ def test_replay_checks_the_raster_used_to_make_a_decision(monkeypatch):
         SimpleNamespace(call=ask),
         lambda kind, data, *a: events.append(dict(kind=kind, data=data)),
         lambda: None,
-        **OPTIONS,
+        **(OPTIONS | {"memory": mode}),
     )
     assert agent.compact()["roads"]
     assert [r["step"] for r in calls] == ["perception.0", "geometry_review.0"]
     assert agent.geometry.surface is None and agent.geometry.preview is None
-    mask = first_mask(calls, events, "corridor_geometry", im.size, source=im)
+    mask = first_mask(calls, events, mode, im.size, source=im)
     assert mask[405, 400] and not mask[310, 400]
     receipt = next(e["data"] for e in events if e["kind"] == "perception")
     assert len(receipt["geometry"]) == 6
+    alternate = "corridor_geometry" if mode == "local_corridors" else "local_corridors"
+    with pytest.raises(ValueError, match="Changed local edit policy"):
+        first_mask(calls, events, alternate, im.size, source=im)
     other = _sheet()
     other.paper[120, 120] = 0
     monkeypatch.setattr(scan, "corridors", lambda *args: other)
     with pytest.raises(ValueError, match="Changed local geometry"):
-        first_mask(calls, events, "corridor_geometry", im.size, source=im)
+        first_mask(calls, events, mode, im.size, source=im)
 
 
 def test_absent_region_with_repeated_frontages_is_reopened_not_auto_filled(monkeypatch):
@@ -333,3 +339,151 @@ def test_absent_region_with_repeated_frontages_is_reopened_not_auto_filled(monke
     assert not mask[216, 334]
     sheet.paint[:, 181:] = 0
     assert mem.risks(None, None, mask)[0] == []
+
+
+@pytest.mark.parametrize("turn", range(4))
+def test_only_the_fringe_is_discarded_and_the_old_network_is_immutable(turn):
+    base = np.zeros((384, 384), np.uint8)
+    base[242:268, 65:319] = 1
+    full = base.copy()
+    full[92:246, 179:205] = 1
+    proposed = full.copy()
+    proposed[145, 205:208] = 1
+    proposed[143:148, 208:213] = 1
+    before, extended, after = [
+        np.ascontiguousarray(np.rot90(q, turn)) for q in (base, full, proposed)
+    ]
+    assert expansion(before, after) == "pinch"
+    with pytest.raises(ValueError, match="pinch"):
+        _grow(before, after - before, np.ones_like(before), 384)
+    audit = []
+    revised = _grow(before, after - before, np.ones_like(before), 384, audit=audit)
+    assert audit == [dict(proposed=3928, trimmed=28, reason="pinch")]
+    assert np.array_equal(revised, extended)
+    assert expansion(before, revised) is None and before.sum() == base.sum()
+
+
+@pytest.mark.parametrize("case", ["large", "neck", "island", "plain", "long"])
+def test_recovery_cannot_erase_a_real_side_arm_or_invent_a_connection(case):
+    before = _sheet().core
+    proposed = before.copy()
+    proposed[28:193, 100:166] = 1
+    if case == "neck":
+        proposed[177:190] = 0
+        proposed[177:190, 135] = 1
+    if case == "large":
+        proposed[93, 166:173] = 1
+        # Less than one percent by area but has a material interior.
+        proposed[90:97, 173:180] = 1
+    if case == "island":
+        proposed[90:118, 238:272] = 1
+    if case == "long":
+        proposed[93, 166:297] = 1
+    assert _recover_core(before, proposed) is None
+
+
+def test_native_cut_checks_the_snapped_junction_and_spurious_empty_network():
+    sheet = _sheet()
+    before = np.repeat(np.repeat(sheet.core, 2, 0), 2, 1) * 255
+    sheet.committed = sheet.core.copy()
+    # On the grid the edit would shave a wide shoulder. After edge fit this
+    # part of the through street has narrowed to the width of the edit.
+    sheet.change(sheet.core, _box(170, 190, 200, 198), "remove")
+    before[398:436, 345:395] = 0
+    after = before.copy()
+    after[380:398, 340:401] = 0
+    sheet.walls[180:235, 155:210] = 1
+    with pytest.raises(ValueError, match="severs"):
+        sheet.check_rendered_cut(before, after, cv.boundingRect(before ^ after))
+    with pytest.raises(ValueError, match="empties"):
+        sheet.check_rendered_cut(before, 0 * before, cv.boundingRect(before))
+
+
+@pytest.mark.parametrize("action", ["add", "remove"])
+@pytest.mark.parametrize("reject", [True, False])
+def test_local_review_is_atomic_and_preserves_nonlocal_points(action, reject):
+    sheet = _sheet()
+    sheet.local_edits = True
+    if action == "remove":
+        sheet.core[200:330, 188:214] = 1
+    sheet.committed = sheet.core.copy()
+    source = Image.new("RGB", sheet.size, (226, 221, 207))
+    draw = ImageDraw.Draw(source)
+    draw.line([(376, 436), (376, 658), (426, 658), (426, 436)], fill=(20, 20, 20), width=3)
+    agent = SimpleNamespace(source=source, notes=_notes(source), check=lambda: None)
+    mem = CorridorMemory()
+    mem.surface = sheet
+    mem.preview = None
+    plan = sheet.plan(sheet.core)
+    original = plan.model_dump()
+
+    def validate(p):
+        return check_plan(p, agent.notes, sheet.size)
+
+    mask = render(source, validate(plan), trace_banks=True)[0]
+    paint = np.zeros((800 // STEP, 800 // STEP), np.uint8)
+    draft = _draft(plan, paint.shape)
+    locate = dict(box=[292, 340, 514, 742], at=[312, 359] if reject else [402, 560], action=action)
+    polygon = _box(376, 414, 426, 658) if action == "add" else _box(369, 486, 434, 688)
+    edit = Edit(target=1, name="spur", polygon=polygon.tolist(), evidence="facing banks")
+    info = {}
+
+    def apply():
+        return mem.checked_patch(
+            agent,
+            plan,
+            draft,
+            paint,
+            locate,
+            edit,
+            validate,
+            mask,
+            lambda: np.asarray(source.convert("L")),
+            info,
+        )
+
+    if reject:
+        with pytest.raises(ValueError, match="Anchor"):
+            apply()
+        assert np.array_equal(sheet.committed, sheet.core)
+        assert mem.preview is None
+    else:
+        next_plan, changed = apply()
+        assert info["local_add" if action == "add" else "local_cut"]
+        assert bool(mem.preview[560, 402]) == (action == "add")
+        assert bool(changed[560 // STEP, 402 // STEP]) == (action == "add")
+        assert bool(sheet.committed[280, 201]) == (action == "add")
+        diff = mask ^ mem.preview
+        diff[340:742, 292:514] = 0
+        assert not diff.any()
+        assert np.array_equal(render(source, validate(next_plan), trace_banks=True)[0], mem.preview)
+    assert plan.model_dump() == original
+
+
+@pytest.mark.parametrize("bank, gap", [(True, True), (True, False), (False, True), (False, False)])
+def test_only_printed_and_preexisting_barriers_can_discount_a_snapped_bridge(bank, gap):
+    sheet = _sheet()
+    sheet.committed = sheet.core.copy()
+    if gap:
+        sheet.committed[190:218, 190:194] = 0
+    if bank:
+        sheet.walls[165:235, 190:194] = 1
+    sheet.paint[185:225, 164:212] = 1
+    before = np.repeat(np.repeat(sheet.core, 2, 0), 2, 1) * 255
+    after = before.copy()
+    after[380:436, 370:405] = 0
+    bounds = cv.boundingRect(before ^ after)
+    if bank and gap:
+        sheet.check_rendered_cut(before, after, bounds)
+    else:
+        with pytest.raises(ValueError, match="severs"):
+            sheet.check_rendered_cut(before, after, bounds)
+
+
+def test_local_add_keeps_ring_hierarchy_when_the_new_part_has_a_hole():
+    sheet = _sheet()
+    sheet.committed = sheet.core.copy()
+    change = sheet.core.copy()
+    change[112:201, 114:174] = 1
+    change[128:159, 129:153] = 0
+    assert sheet.overlay(change) is None

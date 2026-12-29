@@ -47,7 +47,7 @@ def _submitted(calls, events, memory):
     return plan
 
 
-def region_plan(calls, events, source, *, flexible=False):
+def region_plan(calls, events, source, *, flexible=False, local=False):
     """Recover the first local geometry from matching source and tool receipts."""
     from streetops.corridors import corridors
     from streetops.perception import survey
@@ -69,8 +69,12 @@ def region_plan(calls, events, source, *, flexible=False):
         e["kind"] == "tool_valid" and e["data"] == proof for e in events
     ):
         raise ValueError("Unvalidated region decision")
-    q = corridors(source) if flexible else survey(source)
+    q = corridors(source) if flexible or local else survey(source)
     observed = one("perception")
+    if observed.get("local_edits", False) is not local:
+        raise ValueError("Changed local edit policy")
+    if local:
+        q.local_edits = True
     digest = geometry_hashes(q)
     if digest != observed["geometry"]:
         raise ValueError("Changed local geometry")
@@ -90,14 +94,20 @@ def region_plan(calls, events, source, *, flexible=False):
 
 def first_mask(calls, events, memory, size, *, source=None):
     """Rasterize before snapping, review or repair, with a verified first receipt."""
-    if memory in ("region_geometry", "corridor_geometry"):
+    if memory in ("region_geometry", "corridor_geometry", "local_corridors"):
         if any(e["kind"] == "perception_fallback" for e in events):
             memory = "bounded_geometry"
         elif source is None or size != source.size:
             raise ValueError("Need original source for region geometry")
     plan = (
-        region_plan(calls, events, source, flexible=memory == "corridor_geometry")
-        if memory in ("region_geometry", "corridor_geometry")
+        region_plan(
+            calls,
+            events,
+            source,
+            flexible=memory == "corridor_geometry",
+            local=memory == "local_corridors",
+        )
+        if memory in ("region_geometry", "corridor_geometry", "local_corridors")
         else _submitted(calls, events, memory)
     )
     check_traversal(plan)

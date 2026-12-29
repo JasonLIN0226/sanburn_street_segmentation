@@ -12,7 +12,18 @@ from PIL import Image
 from pydantic import Field
 
 from .config import ROOT
-from .contracts import Issue, Model, Observation, Point, Ring, Text, check_plan, function_tool
+from .contracts import (
+    Exclusion,
+    Issue,
+    Model,
+    Observation,
+    Point,
+    Ring,
+    Road,
+    Text,
+    check_plan,
+    function_tool,
+)
 from .corridors import MAX_CHOICES, CorridorSurvey, corridors
 from .focus import STEP, _draft
 from .geometry_memory import Section
@@ -268,6 +279,7 @@ def resolve(sheet, regions, boxes, result):
     outcomes = []
     blocked = {"add": [], "remove": []}
     for i, patch in enumerate(choice.changes):
+        previous = len(sheet.cleanups) if flexible else 0
         try:
             mask = _change(sheet, mask, boxes, patch)
         except ValueError as exc:
@@ -284,6 +296,8 @@ def resolve(sheet, regions, boxes, result):
             issues.append(Issue(id=f"patch-{i}", box=box, evidence=patch.evidence))
             outcomes.append(str(exc))
         else:
+            if flexible and len(sheet.cleanups) > previous:
+                sheet.cleanups[-1]["slot"] = i + 1
             outcomes.append("applied")
     x, y = sheet.pairs.mean(axis=1).astype(int).T
     if mask[y, x].mean() < 0.48 or mask.mean() < 0.04:
@@ -372,6 +386,8 @@ class RegionMemory(RankedGeometryMemory):
             options=int(cv2.countNonZero(sheet.ids)),
             geometry=geometry_hashes(sheet),
         )
+        if isinstance(sheet, CorridorSurvey) and sheet.local_edits:
+            receipt["local_edits"] = True
         agent.log("perception", receipt)
         tool = "resolve_regions"
         guide = "\n\n".join(
@@ -411,6 +427,8 @@ class RegionMemory(RankedGeometryMemory):
                 plan_sha256=fingerprint(plan.model_dump()),
             ),
         )
+        if isinstance(sheet, CorridorSurvey) and sheet.cleanups:
+            agent.log("region_cleanup", dict(edits=sheet.cleanups.copy()))
         agent.notes.extend(notes)
         agent.log(
             "observed",
@@ -463,6 +481,7 @@ class CorridorMemory(RegionMemory):
 
     def scan(self, agent):
         self.surface = corridors(agent.source, agent.check)
+        self.surface.local_edits = getattr(agent, "memory", None) == "local_corridors"
         self.preview = None
         return self.surface
 
@@ -493,13 +512,44 @@ class CorridorMemory(RegionMemory):
             self.surface = self.preview = None
 
     def checked_patch(self, agent, plan, draft, paint, located, edit, validate, mask, gray, info):
-        # Appending a road on top of an exclusion cannot reopen a street inside
-        # a block. Rebuild from the exact pre-vectorization grid instead.
         sheet = self.surface
         polygon = sheet.project(edit.polygon)
+        start = len(sheet.cleanups)
         candidate = sheet.change(sheet.committed, polygon, located["action"])
-        revised = sheet.plan(candidate)
-        revised.unresolved = list(plan.unresolved)
+        if len(sheet.cleanups) > start:
+            info["cleanup"] = sheet.cleanups.pop()
+        if sheet.local_edits and located["action"] == "remove":
+            # A subtraction is representable as a single cut. Re-simplifying
+            # the surrounding network can move vertices outside the window.
+            # The grid check above and the native checks below both still apply.
+            revised = plan.model_copy(deep=True)
+            revised.exclusions.append(
+                Exclusion(polygon=edit.polygon, radius=0, evidence=edit.evidence)
+            )
+            info["local_cut"] = True
+        else:
+            # Never draw through a prior exclusion by appending a polygon.
+            # Those cases require rebuilding the enclosing ring as in A42.
+            overlay = sheet.overlay(candidate) if sheet.local_edits else None
+            if overlay and not _hits_cut(overlay, plan, draft.shape):
+                revised = plan.model_copy(deep=True)
+                revised.roads.append(
+                    Road(
+                        id=f"local-{len(plan.roads)}",
+                        name=edit.name,
+                        polygon=overlay,
+                        radius=min(14, max(3, round(min(sheet.size) * 0.002))),
+                        evidence=edit.evidence,
+                        continuation="Extend the adjacent street",
+                        exits=[],
+                        obstacles=[],
+                        fixed_edges=[],
+                    )
+                )
+                info["local_add"] = True
+            else:
+                revised = sheet.plan(candidate)
+                revised.unresolved = list(plan.unresolved)
         validate(revised)
         updated = _draft(revised, draft.shape)
         before = mask if self.preview is None else self.preview
@@ -511,6 +561,16 @@ class CorridorMemory(RegionMemory):
         # Commit only when both the vector plan and the rendered pixels agree.
         sheet.committed, self.preview = candidate, after
         return revised, updated
+
+
+def _hits_cut(polygon, plan, shape):
+    if not plan.exclusions:
+        return False
+    occupied = np.zeros(shape, np.uint8)
+    for item in plan.exclusions:
+        cv2.fillPoly(occupied, [np.int32(item.polygon) // STEP], 1)
+    patch = cv2.fillPoly(np.zeros_like(occupied), [np.int32(polygon) // STEP], 1)
+    return bool((occupied & patch).any())
 
 
 def _check_rendered(sheet, edit, located, before, after, gray, protected, evidence):
@@ -542,6 +602,8 @@ def _check_rendered(sheet, edit, located, before, after, gray, protected, eviden
         ink = np.uint8(local < min(165, float(np.percentile(local, 80)) - 40))
         _check_paper(old, intended, ink, radius, evidence, corridor=True)
     else:
+        if sheet.local_edits:
+            sheet.check_rendered_cut(before, after, (x, y, w, h))
         centers = sheet.pairs[sheet.fronted()].mean(axis=1).astype(int)
         for u, v in sheet.native(centers[sheet.core[centers[:, 1], centers[:, 0]] != 0]):
             if a <= u < c and b <= v < d and intended[v - b, u - a]:

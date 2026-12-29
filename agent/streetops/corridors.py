@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import cv2
 import numpy as np
@@ -20,7 +20,7 @@ from .perception import (
     _support,
 )
 from .render import _simple_change
-from .topology import CROSS, cut, expansion
+from .topology import CLEARANCE, CROSS, NEIGHBORS, cut, expansion
 
 MAX_CHOICES = 48
 
@@ -189,7 +189,32 @@ def _can_trim(old, kept, walls, paint, scale):
             raise ValueError("Removal severs a street")
 
 
-def _grow(old, area, paper, scale):
+def _recover_core(old, proposed):
+    """Recheck the same edit without tiny fringes, never bridge a narrow neck.
+
+    Opening the entire network could drop an old through street. Only newly
+    proposed pixels may disappear, and each retained interior must connect
+    to an existing street interior at the standard clearance.
+    """
+    core = cv2.erode(proposed, NEIGHBORS)
+    n, labels = cv2.connectedComponents(core, connectivity=4)
+    linked = np.zeros(n, bool)
+    linked[labels[cv2.erode(old, NEIGHBORS) != 0]] = True
+    linked[0] = False
+    connected = cv2.dilate(np.uint8(linked[labels]), NEIGHBORS)
+    clipped = old | (proposed & connected)
+    lost = proposed - clipped
+    area = cv2.countNonZero(proposed - old)
+    count = cv2.countNonZero(lost)
+    # Do not silently discard a substantial side arm or a separate parcel.
+    if not count or 100 * count > area or cv2.erode(lost, CLEARANCE).any():
+        return None
+    if expansion(old, clipped) is not None:
+        return None
+    return clipped, dict(proposed=area, trimmed=count, reason="pinch")
+
+
+def _grow(old, area, paper, scale, *, audit=None):
     """Snap a near miss only through a short, traversable mouth."""
     radius = max(1, round(scale * 0.002))
     kernel = _disk(radius)
@@ -209,7 +234,21 @@ def _grow(old, area, paper, scale):
     if cv2.countNonZero(added) > 1.25 * inside:
         raise ValueError("Correction depends on an excessive gap")
     updated = old | added
-    if reason := expansion(old, updated):
+    reason = expansion(old, updated)
+    if reason == "pinch" and audit is not None:
+        recovery = _recover_core(old, updated)
+        if recovery is not None:
+            clipped, receipt = recovery
+            actual = clipped - old
+            inside = cv2.countNonZero(actual & area)
+            if (
+                inside > 0
+                and 2 * inside >= cv2.countNonZero(area & (1 - old))
+                and cv2.countNonZero(actual) <= 1.25 * inside
+            ):
+                audit.append(receipt)
+                return clipped
+    if reason:
         raise ValueError("Unsafe street connection: " + reason)
     return updated
 
@@ -218,6 +257,8 @@ def _grow(old, area, paper, scale):
 class CorridorSurvey(Survey):
     walls: np.ndarray
     committed: np.ndarray | None = None
+    local_edits: bool = False
+    cleanups: list[dict] = field(default_factory=list)
 
     def fronted(self):
         """Stronger checks require evidence on both developed sides of a span."""
@@ -243,6 +284,58 @@ class CorridorSurvey(Survey):
             raise ValueError("Non-simple correction")
         return polygon
 
+    def check_rendered_cut(self, before, after, bounds):
+        """A fitted bank can be narrower than the proposal grid. Guard both."""
+        x, y, w, h = bounds
+        s = min(self.size)
+        margin = max(10, round(0.028 * s))
+        a, b = max(0, x - margin), max(0, y - margin)
+        sl = np.s_[b : y + h + margin, a : x + w + margin]
+        old, new = np.uint8(before[sl] != 0), np.uint8(after[sl] != 0)
+        if (new > old).any() or not cv2.countNonZero(after):
+            raise ValueError("Rendered cut adds pixels or empties the network")
+        rows, cols = self.core.shape
+        i = np.minimum(
+            np.rint(np.arange(b, b + len(old)) * rows / self.size[1]).astype(int), rows - 1
+        )
+        j = np.minimum(
+            np.rint(np.arange(a, a + old.shape[1]) * cols / self.size[0]).astype(int), cols - 1
+        )
+        at = np.ix_(i, j)
+        # Closing and simplification can paint a bridge over a printed bank.
+        # Exclude such a link from connectivity ONLY if the source wall and
+        # the original, pre-vectorization street surface both rule it out.
+        # A bare gap, a nearby building or an unsupported ink dot is not enough.
+        walls = self.walls[at]
+        visible = 1 - (walls & (1 - self.committed[at]))
+        _can_trim(old & visible, new & visible, walls, self.paint[at], s)
+
+    def overlay(self, candidate):
+        """A single clipped extension with a short overlap onto the old surface.
+
+        A hole or multiple arms require the original ring hierarchy. Never fill
+        a bounding box or discard a disconnected part to make one polygon.
+        """
+        delta = candidate - self.committed
+        x, y, w, h = cv2.boundingRect(delta)
+        r = max(3, round(min(delta.shape) * 0.004))
+        a, b = max(0, x - r - 1), max(0, y - r - 1)
+        sl = np.s_[b : y + h + r + 1, a : x + w + r + 1]
+        old, proposal = self.committed[sl], delta[sl]
+        patch = proposal | (old & cv2.dilate(proposal, _disk(r)))
+        rings, _ = cv2.findContours(patch, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+        if len(rings) != 1:
+            return None
+        ring = cv2.approxPolyDP(rings[0], 1.25, True).reshape(-1, 2)
+        if not 3 <= len(ring) <= 384 or not _simple_change(ring, ring, range(len(ring))):
+            return None
+        fitted = cv2.fillPoly(old.copy(), [ring], 1)
+        if expansion(old, fitted) or cv2.countNonZero(
+            fitted ^ candidate[sl]
+        ) > 0.03 * cv2.countNonZero(proposal):
+            return None
+        return self.native(ring + [a, b]).tolist()
+
     def change(self, mask, polygon, action):
         """A transaction over a bounded, working-resolution copy of the surface."""
         if action not in ("add", "remove"):
@@ -259,7 +352,9 @@ class CorridorSurvey(Survey):
         if not 0 < cv2.countNonZero(delta) <= mask.size * 0.035:
             raise ValueError("Empty or oversized change")
         if add:
-            updated = _grow(old, area, self.paper[sl], s)
+            updated = _grow(
+                old, area, self.paper[sl], s, audit=self.cleanups if self.local_edits else None
+            )
         else:
             updated = old - delta
             _can_trim(old, updated, self.walls[sl], self.paint[sl], s)

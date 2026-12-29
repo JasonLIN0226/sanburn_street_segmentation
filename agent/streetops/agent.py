@@ -463,6 +463,7 @@ class VisionAgent:
                 "network_index": IndexedGeometryMemory,
                 "region_geometry": RegionMemory,
                 "corridor_geometry": CorridorMemory,
+                "local_corridors": CorridorMemory,
             }[self.memory]()
             return self.geometry.trace(self)
         size = self.source.size
