@@ -6,6 +6,8 @@
 
 [原版逐步降本实验](evaluation/original-lab.md)记录每一步的开销、首稿退化和回退依据。可离线从匿名请求用量复算。
 
+[G1 几何记忆](evaluation/original-geometry.md)检查勘察时已确认的路沿在提交多边形时是否偏移。实测出现新增漏画与建筑误涂，已回退。实验单独保留，默认流程不变。
+
 ![在公开示例 Camden 第 16 图上检查路口和街道边界。](docs/workspace.png)
 
 ## 两分钟体验

@@ -4,6 +4,8 @@ The four New York checkpoints from 2026-12-25 include measured first drafts. Bos
 
 The [original Initial cost study](evaluation/original-lab.md) tracks isolated experiments and their rollback decisions separately from releases. All current defaults remain unchanged.
 
+[G1 survey geometry](evaluation/original-geometry.md) tests same-sheet coordinate recall and a single pre-build consistency check in the original Initial workflow. New omissions and building intrusions triggered rollback. The experiment remains opt-in.
+
 | Version | Source | Trial | Report | Change |
 |---|---|---|---|---|
 | A01 | [27d528b](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/27d528b9b073765b3228ded36758fc4923f6eff3/agent) | [Protocol](evaluation/trials/ny2-a01.json) | [NY2](evaluation/reports/ny2-a01.json) | Inspect four tiles at a time, merge observations into a plan, then render and review locally. |

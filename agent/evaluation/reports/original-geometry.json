@@ -1,0 +1,1088 @@
+{
+ "sample": "Three paired development sheets. These are not independent held-out results.",
+ "model": "Sol / medium / standard",
+ "columns": [
+  "stage",
+  "input",
+  "cached",
+  "written_30m",
+  "output_without_reasoning",
+  "reasoning"
+ ],
+ "units": "f1 fractions, time in seconds, monetary amounts in nanodollars",
+ "runs": {
+  "NOV": {
+   "S1": {
+    "charged_nanos": 351544400,
+    "elapsed_s": 346.859,
+    "main": 0.9990536967870862,
+    "interior": 0.9857807686771983,
+    "passed": 19,
+    "segments": 19,
+    "building_probes": 0,
+    "boxes": [],
+    "inspected": true,
+    "major": 0,
+    "unresolved_major": 0,
+    "calls": [
+     [
+      "open",
+      1694,
+      0,
+      1691,
+      20,
+      0
+     ],
+     [
+      "open",
+      3963,
+      1691,
+      2269,
+      23,
+      0
+     ],
+     [
+      "survey",
+      16660,
+      3960,
+      12697,
+      864,
+      43
+     ],
+     [
+      "survey",
+      30197,
+      16657,
+      13537,
+      806,
+      118
+     ],
+     [
+      "survey",
+      43680,
+      30194,
+      13483,
+      809,
+      0
+     ],
+     [
+      "detail",
+      44521,
+      43677,
+      841,
+      105,
+      0
+     ],
+     [
+      "detail",
+      47885,
+      44518,
+      3364,
+      101,
+      169
+     ],
+     [
+      "detail",
+      53831,
+      47882,
+      5946,
+      104,
+      776
+     ],
+     [
+      "detail",
+      58478,
+      53828,
+      4647,
+      112,
+      219
+     ],
+     [
+      "submit",
+      65330,
+      58475,
+      6852,
+      4665,
+      1024
+     ],
+     [
+      "retry",
+      70022,
+      65327,
+      4692,
+      3997,
+      26
+     ]
+    ]
+   },
+   "S2": {
+    "charged_nanos": 303512400,
+    "elapsed_s": 328.132,
+    "main": 0.9983167725737465,
+    "interior": 0.9921100499032091,
+    "passed": 19,
+    "segments": 19,
+    "building_probes": 4,
+    "boxes": [],
+    "inspected": true,
+    "major": 0,
+    "unresolved_major": 0,
+    "calls": [
+     [
+      "open",
+      1694,
+      0,
+      1691,
+      20,
+      0
+     ],
+     [
+      "open",
+      3903,
+      1691,
+      2209,
+      23,
+      0
+     ],
+     [
+      "survey",
+      16590,
+      3900,
+      12687,
+      986,
+      129
+     ],
+     [
+      "survey",
+      30257,
+      16587,
+      13667,
+      1207,
+      121
+     ],
+     [
+      "survey",
+      44139,
+      30254,
+      13882,
+      1227,
+      0
+     ],
+     [
+      "detail",
+      45398,
+      44136,
+      1259,
+      117,
+      121
+     ],
+     [
+      "detail",
+      49939,
+      45395,
+      4541,
+      121,
+      101
+     ],
+     [
+      "detail",
+      54538,
+      49936,
+      4599,
+      112,
+      516
+     ],
+     [
+      "submit",
+      59321,
+      54535,
+      4783,
+      6025,
+      2226
+     ]
+    ]
+   },
+   "S3": {
+    "charged_nanos": 327076800,
+    "elapsed_s": 330.163,
+    "main": 0.9885519150947844,
+    "interior": 0.9861659680200834,
+    "passed": 24,
+    "segments": 26,
+    "building_probes": 3,
+    "boxes": [],
+    "inspected": true,
+    "major": 0,
+    "unresolved_major": 0,
+    "calls": [
+     [
+      "open",
+      1694,
+      0,
+      1691,
+      20,
+      0
+     ],
+     [
+      "open",
+      3959,
+      1691,
+      2265,
+      23,
+      0
+     ],
+     [
+      "survey",
+      16649,
+      3956,
+      12690,
+      949,
+      75
+     ],
+     [
+      "survey",
+      30275,
+      16646,
+      13626,
+      895,
+      18
+     ],
+     [
+      "survey",
+      43854,
+      30272,
+      13579,
+      1124,
+      0
+     ],
+     [
+      "detail",
+      45010,
+      43851,
+      1156,
+      98,
+      0
+     ],
+     [
+      "detail",
+      48638,
+      45007,
+      3628,
+      110,
+      191
+     ],
+     [
+      "detail",
+      52082,
+      48635,
+      3444,
+      113,
+      337
+     ],
+     [
+      "detail",
+      55961,
+      52079,
+      3879,
+      110,
+      569
+     ],
+     [
+      "detail",
+      60641,
+      55958,
+      4680,
+      113,
+      516
+     ],
+     [
+      "submit",
+      66086,
+      60638,
+      5445,
+      6409,
+      923
+     ]
+    ]
+   }
+  },
+  "O0": {
+   "S1": {
+    "charged_nanos": 385143500,
+    "elapsed_s": 293.536,
+    "main": 0.9947257717237019,
+    "interior": 0.9939728118674291,
+    "passed": 19,
+    "segments": 19,
+    "building_probes": 4,
+    "boxes": [
+     "H0"
+    ],
+    "inspected": true,
+    "major": 1,
+    "unresolved_major": 0,
+    "calls": [
+     [
+      "open",
+      1694,
+      0,
+      1691,
+      20,
+      0
+     ],
+     [
+      "open",
+      3963,
+      1691,
+      2269,
+      23,
+      0
+     ],
+     [
+      "survey",
+      16660,
+      3960,
+      12697,
+      946,
+      0
+     ],
+     [
+      "survey",
+      30281,
+      16657,
+      13621,
+      744,
+      0
+     ],
+     [
+      "survey",
+      43704,
+      30278,
+      13423,
+      803,
+      0
+     ],
+     [
+      "detail",
+      44539,
+      43701,
+      835,
+      117,
+      167
+     ],
+     [
+      "detail",
+      52030,
+      44536,
+      7491,
+      116,
+      37
+     ],
+     [
+      "detail",
+      57156,
+      52027,
+      5126,
+      115,
+      246
+     ],
+     [
+      "detail",
+      60687,
+      57153,
+      3531,
+      126,
+      885
+     ],
+     [
+      "detail",
+      65379,
+      60684,
+      4692,
+      74,
+      299
+     ],
+     [
+      "submit",
+      68105,
+      65376,
+      2726,
+      5199,
+      339
+     ],
+     [
+      "retry",
+      73673,
+      68102,
+      5568,
+      4768,
+      624
+     ]
+    ]
+   },
+   "S2": {
+    "charged_nanos": 283067900,
+    "elapsed_s": 235.464,
+    "main": 0.984889087545021,
+    "interior": 0.9820152597073727,
+    "passed": 18,
+    "segments": 19,
+    "building_probes": 18,
+    "boxes": [],
+    "inspected": true,
+    "major": 3,
+    "unresolved_major": 0,
+    "calls": [
+     [
+      "open",
+      1694,
+      0,
+      1691,
+      20,
+      0
+     ],
+     [
+      "open",
+      3903,
+      1691,
+      2209,
+      23,
+      0
+     ],
+     [
+      "survey",
+      16590,
+      3900,
+      12687,
+      842,
+      74
+     ],
+     [
+      "survey",
+      30189,
+      16587,
+      13599,
+      912,
+      110
+     ],
+     [
+      "survey",
+      43888,
+      30186,
+      13699,
+      933,
+      76
+     ],
+     [
+      "detail",
+      44929,
+      43885,
+      1041,
+      105,
+      0
+     ],
+     [
+      "detail",
+      47956,
+      44926,
+      3027,
+      111,
+      118
+     ],
+     [
+      "detail",
+      52187,
+      47953,
+      4231,
+      112,
+      44
+     ],
+     [
+      "detail",
+      54470,
+      52184,
+      2283,
+      90,
+      729
+     ],
+     [
+      "submit",
+      56571,
+      54467,
+      2101,
+      5714,
+      1188
+     ]
+    ]
+   },
+   "S3": {
+    "charged_nanos": 276242700,
+    "elapsed_s": 226.28,
+    "main": 0.9847832738523642,
+    "interior": 0.9803208283816995,
+    "passed": 23,
+    "segments": 26,
+    "building_probes": 0,
+    "boxes": [],
+    "inspected": true,
+    "major": 0,
+    "unresolved_major": 0,
+    "calls": [
+     [
+      "open",
+      1694,
+      1691,
+      0,
+      20,
+      0
+     ],
+     [
+      "open",
+      3959,
+      1691,
+      2265,
+      23,
+      0
+     ],
+     [
+      "survey",
+      16649,
+      3956,
+      12690,
+      901,
+      83
+     ],
+     [
+      "survey",
+      30312,
+      16646,
+      13663,
+      803,
+      72
+     ],
+     [
+      "survey",
+      43873,
+      30309,
+      13561,
+      1019,
+      75
+     ],
+     [
+      "detail",
+      44999,
+      43870,
+      1126,
+      102,
+      0
+     ],
+     [
+      "detail",
+      50795,
+      44996,
+      5796,
+      103,
+      238
+     ],
+     [
+      "detail",
+      55139,
+      50792,
+      4344,
+      108,
+      203
+     ],
+     [
+      "submit",
+      60694,
+      55136,
+      5555,
+      5756,
+      872
+     ]
+    ]
+   }
+  },
+  "OG1": {
+   "S1": {
+    "charged_nanos": 362002800,
+    "elapsed_s": 699.007,
+    "main": 0.9951835769625601,
+    "interior": 0.9888754702950937,
+    "passed": 19,
+    "segments": 19,
+    "building_probes": 1,
+    "boxes": [],
+    "inspected": true,
+    "major": 1,
+    "unresolved_major": 0,
+    "calls": [
+     [
+      "open",
+      1694,
+      0,
+      1691,
+      20,
+      0
+     ],
+     [
+      "open",
+      3963,
+      1691,
+      2269,
+      23,
+      0
+     ],
+     [
+      "survey",
+      16660,
+      3960,
+      12697,
+      904,
+      42
+     ],
+     [
+      "survey",
+      30281,
+      16657,
+      13621,
+      784,
+      59
+     ],
+     [
+      "survey",
+      43803,
+      30278,
+      13522,
+      791,
+      178
+     ],
+     [
+      "detail",
+      44804,
+      43800,
+      1001,
+      107,
+      0
+     ],
+     [
+      "detail",
+      48544,
+      44801,
+      3740,
+      106,
+      194
+     ],
+     [
+      "detail",
+      52546,
+      48541,
+      4002,
+      111,
+      798
+     ],
+     [
+      "detail",
+      54976,
+      52543,
+      2430,
+      108,
+      289
+     ],
+     [
+      "submit",
+      57952,
+      54973,
+      2976,
+      5763,
+      701
+     ],
+     [
+      "retry",
+      64446,
+      57949,
+      6494,
+      5065,
+      488
+     ]
+    ]
+   },
+   "S2": {
+    "charged_nanos": 298458300,
+    "elapsed_s": 279.016,
+    "main": 0.9888285830054144,
+    "interior": 0.9857847386633722,
+    "passed": 18,
+    "segments": 19,
+    "building_probes": 0,
+    "boxes": [],
+    "inspected": true,
+    "major": 1,
+    "unresolved_major": 0,
+    "calls": [
+     [
+      "open",
+      1694,
+      0,
+      1691,
+      20,
+      0
+     ],
+     [
+      "open",
+      3903,
+      1691,
+      2209,
+      23,
+      0
+     ],
+     [
+      "survey",
+      16590,
+      3900,
+      12687,
+      809,
+      84
+     ],
+     [
+      "survey",
+      30166,
+      16587,
+      13576,
+      1030,
+      149
+     ],
+     [
+      "survey",
+      44022,
+      30163,
+      13856,
+      989,
+      378
+     ],
+     [
+      "detail",
+      45421,
+      44019,
+      1399,
+      104,
+      0
+     ],
+     [
+      "detail",
+      48506,
+      45418,
+      3085,
+      105,
+      125
+     ],
+     [
+      "detail",
+      53215,
+      48503,
+      4709,
+      111,
+      1161
+     ],
+     [
+      "submit",
+      60449,
+      53212,
+      7234,
+      6408,
+      798
+     ]
+    ]
+   },
+   "S3": {
+    "charged_nanos": 299160800,
+    "elapsed_s": 240.909,
+    "main": 0.9863658483939162,
+    "interior": 0.9782545091635857,
+    "passed": 24,
+    "segments": 26,
+    "building_probes": 0,
+    "boxes": [],
+    "inspected": true,
+    "major": 3,
+    "unresolved_major": 0,
+    "calls": [
+     [
+      "open",
+      1694,
+      0,
+      1691,
+      20,
+      0
+     ],
+     [
+      "open",
+      3959,
+      1691,
+      2265,
+      23,
+      0
+     ],
+     [
+      "survey",
+      16649,
+      3956,
+      12690,
+      789,
+      117
+     ],
+     [
+      "survey",
+      30234,
+      16646,
+      13585,
+      791,
+      246
+     ],
+     [
+      "survey",
+      43957,
+      30231,
+      13723,
+      978,
+      104
+     ],
+     [
+      "detail",
+      45071,
+      43954,
+      1114,
+      99,
+      0
+     ],
+     [
+      "detail",
+      49336,
+      45068,
+      4265,
+      111,
+      167
+     ],
+     [
+      "detail",
+      53354,
+      49333,
+      4018,
+      106,
+      647
+     ],
+     [
+      "detail",
+      56131,
+      53351,
+      2777,
+      112,
+      967
+     ],
+     [
+      "submit",
+      61773,
+      56128,
+      5642,
+      5649,
+      538
+     ]
+    ]
+   }
+  }
+ },
+ "offline": {
+  "perturbed": {
+   "noise": {
+    "count": 703,
+    "exact": 0,
+    "near": 0,
+    "warned": 1
+   },
+   "drift": {
+    "count": 702,
+    "exact": 424,
+    "near": 430,
+    "warned": 430
+   }
+  },
+  "inspected_runs": 18,
+  "alerts": 4,
+  "frames": 87,
+  "fixed_replay_images": 3
+ },
+ "geometry": {
+  "S1": {
+   "NOV": {
+    "first_f1": 0.9855455975232008,
+    "first_main": 0.9988088853818768,
+    "confirmed_xy": 103,
+    "first_drift": 0,
+    "mask_drift": 0,
+    "missing": 15972,
+    "excess": 265,
+    "shared": {
+     "count": 74,
+     "base_first": 0,
+     "geometry_first": 0,
+     "base_mask": 0,
+     "geometry_mask": 0,
+     "recalled": 13
+    }
+   },
+   "O0": {
+    "first_f1": 0.9936648523083885,
+    "first_main": 0.9944797666822148,
+    "confirmed_xy": 110,
+    "first_drift": 0,
+    "mask_drift": 0,
+    "missing": 7930,
+    "excess": 85827,
+    "shared": {
+     "count": 72,
+     "base_first": 0,
+     "geometry_first": 0,
+     "base_mask": 0,
+     "geometry_mask": 0,
+     "recalled": 13
+    }
+   },
+   "OG1": {
+    "first_f1": 0.9886500629613323,
+    "first_main": 0.9951017212603446,
+    "confirmed_xy": 95,
+    "first_drift": 0,
+    "mask_drift": 0,
+    "missing": 2151,
+    "excess": 82380,
+    "reminded": 18,
+    "reminded_near_reference": 15,
+    "conflicts": 0,
+    "upload_s": 340.23,
+    "client_processing_s": 61.921
+   }
+  },
+  "S2": {
+   "NOV": {
+    "first_f1": 0.9921215854471811,
+    "first_main": 0.998326497641779,
+    "confirmed_xy": 129,
+    "first_drift": 1,
+    "mask_drift": 1,
+    "missing": 611,
+    "excess": 48743,
+    "shared": {
+     "count": 93,
+     "base_first": 1,
+     "geometry_first": 0,
+     "base_mask": 1,
+     "geometry_mask": 0,
+     "recalled": 14
+    }
+   },
+   "O0": {
+    "first_f1": 0.9819542842907041,
+    "first_main": 0.984821839162383,
+    "confirmed_xy": 115,
+    "first_drift": 1,
+    "mask_drift": 1,
+    "missing": 220393,
+    "excess": 219409,
+    "shared": {
+     "count": 86,
+     "base_first": 1,
+     "geometry_first": 0,
+     "base_mask": 1,
+     "geometry_mask": 0,
+     "recalled": 13
+    }
+   },
+   "OG1": {
+    "first_f1": 0.985625982608235,
+    "first_main": 0.9886663064351122,
+    "confirmed_xy": 118,
+    "first_drift": 1,
+    "mask_drift": 1,
+    "missing": 257206,
+    "excess": 64857,
+    "reminded": 24,
+    "reminded_near_reference": 17,
+    "conflicts": 0,
+    "upload_s": 22.77,
+    "client_processing_s": 61.402
+   }
+  },
+  "S3": {
+   "NOV": {
+    "first_f1": 0.9861260183607732,
+    "first_main": 0.9885223839885876,
+    "confirmed_xy": 113,
+    "first_drift": 0,
+    "mask_drift": 0,
+    "missing": 231896,
+    "excess": 20360,
+    "shared": {
+     "count": 79,
+     "base_first": 0,
+     "geometry_first": 0,
+     "base_mask": 0,
+     "geometry_mask": 0,
+     "recalled": 5
+    }
+   },
+   "O0": {
+    "first_f1": 0.9801969239436499,
+    "first_main": 0.9846623694532465,
+    "confirmed_xy": 120,
+    "first_drift": 0,
+    "mask_drift": 0,
+    "missing": 320139,
+    "excess": 13209,
+    "shared": {
+     "count": 87,
+     "base_first": 0,
+     "geometry_first": 0,
+     "base_mask": 0,
+     "geometry_mask": 0,
+     "recalled": 4
+    }
+   },
+   "OG1": {
+    "first_f1": 0.978148311245974,
+    "first_main": 0.9862404336675596,
+    "confirmed_xy": 108,
+    "first_drift": 2,
+    "mask_drift": 2,
+    "missing": 207573,
+    "excess": 95435,
+    "reminded": 8,
+    "reminded_near_reference": 6,
+    "conflicts": 0,
+    "upload_s": 3.97,
+    "client_processing_s": 62.255
+   }
+  }
+ },
+ "printed_interior": {
+  "role": "exploratory_after_verdict",
+  "metric": "interior_excess_px_25px_pink_square",
+  "reviewed_cells": 47,
+  "runs": {
+   "S1": {
+    "NOV": 0,
+    "O0": 594,
+    "OG1": 1890
+   },
+   "S2": {
+    "NOV": 6918,
+    "O0": 46580,
+    "OG1": 167
+   },
+   "S3": {
+    "NOV": 4300,
+    "O0": 420,
+    "OG1": 23377
+   }
+  }
+ }
+}
