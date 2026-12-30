@@ -4,6 +4,8 @@
 
 [启动与运行](docs/operations.md) · [GT v1 与同图复用](evaluation/efficiency.md) · [技术栈](docs/tech-stack.md) · [工程依据](docs/industry.md) · [版本记录](CHANGELOG.md)
 
+[原版逐步降本实验](evaluation/original-lab.md)记录每一步的开销、首稿退化和回退依据。可离线从匿名请求用量复算。
+
 ![在公开示例 Camden 第 16 图上检查路口和街道边界。](docs/workspace.png)
 
 ## 两分钟体验

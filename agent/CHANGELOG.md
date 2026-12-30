@@ -2,6 +2,8 @@
 
 The four New York checkpoints from 2026-12-25 include measured first drafts. Boston uses separate development protocols with fixed-answer replays and first-draft evidence stored separately. The Camden trial adds one live visual review to a frozen initial draft. A01 through A03 were imported in order from the local development repository. Public reports use trial aliases in place of internal job IDs. Trial scans, manual labels and raw model responses remain private.
 
+The [original Initial cost study](evaluation/original-lab.md) tracks isolated experiments and their rollback decisions separately from releases. All current defaults remain unchanged.
+
 | Version | Source | Trial | Report | Change |
 |---|---|---|---|---|
 | A01 | [27d528b](https://github.com/JasonLIN0226/sanburn_street_segmentation/tree/27d528b9b073765b3228ded36758fc4923f6eff3/agent) | [Protocol](evaluation/trials/ny2-a01.json) | [NY2](evaluation/reports/ny2-a01.json) | Inspect four tiles at a time, merge observations into a plan, then render and review locally. |
